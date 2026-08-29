@@ -31,6 +31,7 @@ int main() {
     if(a0!=b0||a1!=b1||a2!=b2||a3!=b3||a4!=b4||a5!=b5)fail++;
     file=fopen("comprimido.bin","wb");if(file==0)fail++;else{fputc(4,file);fclose(file);if(codecDecode())fail++;}
     file=fopen("comprimido.bin","wb");if(file==0)fail++;else{fputc(4,file);fputc(192,file);fputc(31,file);fputc(192,file);fclose(file);if(codecDecode())fail++;}
+    file=fopen("comprimido.bin","wb");if(file==0)fail++;else{fputc(1,file);fputc(69,file);fputc(64,file);fclose(file);if(codecDecode())fail++;}
     if(fail!=0){printf("CODEC_TEST FAIL %d\n",fail);return 1;}
     printf("CODEC_TEST PASS\n");
     return 0;

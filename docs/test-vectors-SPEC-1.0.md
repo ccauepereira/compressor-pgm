@@ -16,3 +16,5 @@ Hex é byte por byte, incluindo padding. Todos têm N=4, `N_BITS=8` e
 O teste automático compara cada byte a estes vetores e faz encode/decode.
 O teste básico MSB-first escreve 3 bits `101` e 5 bits `00101`, produzindo
 `A5`; ele também atravessa uma fronteira de byte. Não há PAL nesta SPEC.
+O harness também rejeita um AP codificado com N=1, offset AP inválido e arquivo
+truncado.

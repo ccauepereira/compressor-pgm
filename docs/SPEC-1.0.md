@@ -44,3 +44,6 @@ O seletor calcula payload real de RAW, CONST, AP e DELTA; em caminho adaptativo
 acrescenta MODE(2). O caminho RAW custa PATH(1)+8N depois de N. Falha de I/O,
 N fora de 1..4, payload inválido, truncamento ou trailing data fazem o decoder
 falhar com status diferente de zero antes de informar `DECODE OK`.
+
+Embora todos os quatro IDs estejam ocupados, um ID semanticamente impossível
+também é rejeitado: AP e DELTA não são válidos para N=1.
