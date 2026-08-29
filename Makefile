@@ -20,7 +20,7 @@ check: all
 	printf 'abc\n' | ./simulador >/dev/null; test $$? -ne 0
 
 clean:
-	rm -f simulador rodar_testes rodar_testes_adicionais
+	rm -f simulador rodar_testes rodar_testes_adicionais fase074rb testes_fase074rb
 
 benchmark: src/benchmark.c src/custos.c
 	gcc -std=c11 -Wall -Wextra -pedantic src/benchmark.c src/custos.c -o benchmark
@@ -30,5 +30,15 @@ testes_benchmark: tests/testes_benchmark.c src/custos.c src/benchmark.c
 
 benchmark-check: benchmark testes_benchmark
 	./testes_benchmark
+
+fase074rb: src/fase074rb.c src/custos.c
+	$(CC) $(CFLAGS) src/fase074rb.c src/custos.c -o fase074rb
+
+testes-fase074rb: tests/testes_fase074rb.c src/fase074rb.c src/custos.c
+	$(CC) $(CFLAGS) -Isrc tests/testes_fase074rb.c src/custos.c -o testes_fase074rb
+
+rb-check: fase074rb testes-fase074rb
+	./testes_fase074rb
+	./fase074rb >/dev/null
 
 check-all: check benchmark-check
