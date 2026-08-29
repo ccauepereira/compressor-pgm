@@ -21,3 +21,14 @@ check: all
 
 clean:
 	rm -f simulador rodar_testes rodar_testes_adicionais
+
+benchmark: src/benchmark.c src/custos.c
+	gcc -std=c11 -Wall -Wextra -pedantic src/benchmark.c src/custos.c -o benchmark
+
+testes_benchmark: tests/testes_benchmark.c src/custos.c src/benchmark.c
+	gcc -std=c11 -Wall -Wextra -pedantic tests/testes_benchmark.c src/custos.c -o testes_benchmark
+
+benchmark-check: benchmark testes_benchmark
+	./testes_benchmark
+
+check-all: check benchmark-check
