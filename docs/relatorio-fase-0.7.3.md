@@ -33,7 +33,7 @@ O corpus estruturado conteve os 14 conjuntos obrigatórios:
 14. ASCII_ESTRUTURADO
 
 ## 7. Métricas
-O relatório avalia as métricas clássicas: tamanho final (Oracle Intrinsic Bits), Bits Saved, e as suas correspondentes Reduction, Bits Per Byte e Compression Ratio. Também estipula métricas de Utilidade: Vitórias exclusivas, Tie Participation, Contribuição Marginal, e Análise do "Palette Potential" (ablation das paletas).
+O relatório avalia custos intrínsecos do oráculo de modelos candidatos, não tamanhos finais de um codec: Oracle Intrinsic Bits, Bits Saved, Reduction, Bits Per Byte e Compression Ratio. Também estipula métricas de utilidade: vitórias exclusivas, Tie Participation, contribuição marginal e Palette Potential (ablation das paletas).
 
 ## 8. Resultados B=2
 - **Blocks**: 84000
@@ -71,12 +71,12 @@ O relatório avalia as métricas clássicas: tamanho final (Oracle Intrinsic Bit
 ## 12. Vitórias e empates
 A presença do RAW como fallback gerou imensos empates nas condições em que nenhum modelo consegue economizar.
 A avaliação dos empates revela:
-* RLE é frequentemente substituído estruturalmente e empata sem nunca se isolar na vitória.
+* RLE não possui vitórias exclusivas nem participação em empates pelo mínimo no agregado deste corpus. Isso não é uma afirmação sobre todos os corpora possíveis.
 * MASK e PAL2 dividem as atenções fortemente em B=3 e B=4 quando o contexto possui restrições alfabéticas de baixo $K$. Em B=4, há uma grande pulverização onde múltiplos algoritmos conquistam vitórias exclusivas (RAW inclusive ganha 5754 blocos de modo isolado onde nenhum outro consegue o empatar).
 
 ## 13. Contribuição marginal por modelo
 * **RAW**: N/A
-* **CONST**: Cresce a cada $B$, chegando a marginal de 13162 em B=4, justificando a sua permanência.
+* **CONST**: Possui marginal de 21609 em B=2, 28182 em B=3 e 13162 em B=4. Portanto cresce de B=2 para B=3, mas cai em B=4; sua utilidade depende da segmentação.
 * **AP**: Marginal = 0 em B=2 (Invariante validada); marginaliza muito forte em B=3 e gigantesca em B=4 (27343).
 * **FoR**: Bastante humilde em B=3 (1634), mas com relevância em B=4 (6734).
 * **DELTA**: Forte motor do core: Marginal 23966 em B=2, 17109 em B=3, mas cai a 8691 em B=4 por perder algumas cadeias estendidas onde AP e For absorvem melhor o bloco.
@@ -86,9 +86,9 @@ A avaliação dos empates revela:
 * **PAL3**: Marginal 0 em B=3 (Invariante); 15050 em B=4.
 
 ## 14. Distribuição dos gaps
-A distribuição revela robustez nas distâncias, embora em B=4 o número de empates baixe (5208) em contraponto aos saltos amplos. A categoria de "Gap 5+" assume peso de 8505 blocos no B=4, o que prediz que uma grande parte destas classificações sobreviverá a punições relativas aos overheads de Header.
+A distribuição revela robustez nas distâncias, embora em B=4 o número de empates baixe (5208) em contraponto aos saltos amplos. A categoria de "Gap 5+" assume peso de 8505 blocos no B=4, o que indica maior robustez potencial a diferenças de custos de roteamento; não garante sobrevivência ao framing futuro.
 - B=2: Maioria Tie ou Gap=1. Maior gap = 2.
-- B=3: Predominância de Gap 2 (22665 blocos). Maior gap = 6.
+- B=3: Gap 0 é o maior bucket geral (23410); entre os blocos com vencedor estrito, Gap 2 é uma classe particularmente frequente (22665). Maior gap = 6.
 - B=4: Alta variabilidade com Gap 2 (15110) e Gap 5+ (8505). Maior gap = 13.
 
 ## 15. Ablation sem PAL2/PAL3
@@ -97,13 +97,13 @@ Ao suprimir temporalmente os modelos PAL do oráculo, obtém-se o Palette Potent
 - **B=3**: 24000 bits
 - **B=4**: 54050 bits
 
-A ausência das paletas causaria uma perda intrínseca gigantesca em blocos maiores. É um resultado vital que sugere que o sacrifício de implementar o complexo algoritmo PAL seria extremamente recompensador no B=4. Se descartássemos as paletas, é expectável que algoritmos como o MASK passariam a ter uma contribuição marginal importante.
+A ausência das paletas aumenta o custo candidato intrínseco em 54050 bits no corpus B=4. Isso mede potencial dentro do oráculo atual, antes de IDs, framing, ranking, unranking, encoder, decoder e complexidade de implementação; não mede economia final. Sem PAL2, MASK pode tornar-se vencedor exclusivo em blocos como `10 10 20 20`, embora o melhor custo desse exemplo permaneça 19.
 
 ## 16. Micro-corpus textual
-A passagem do compressor por pequenos strings demonstra a versatilidade: a sequência `AAAAAAAAAA` colapsa de forma esmagadora perante o seu estado bruto. Em B=4 (N=10), a redução atinge 70.00%. Isto consagra a universalidade do pipeline base sem apelo a semântica de texto.
+A passagem do simulador por pequenos exemplos textuais demonstra que os modelos operam sobre bytes ASCII e exploram estruturas nessas sequências. Em B=4 (N=10), `AAAAAAAAAA` tem redução intrínseca de 70.00%; isso não demonstra universalidade experimental do pipeline.
 
 ## 17. Diagnóstico exaustivo
-O diagnóstico provou, em B=4, vitórias isoladas impressionantes para o DELTA (51033) provando o quão natural a sua premissa reativa é num espaço denso de blocos $16^4$. Validaram-se todos os invariantes sobre redundância (RLE, MASK nunca atingiram Marginal > 0 isolados das paletas).
+O diagnóstico reproduziu, em B=4, 51033 vitórias exclusivas para DELTA no domínio restrito $0..15^4$. Esse domínio de faixa estreita favorece deltas pequenos e não demonstra superioridade universal. Validaram-se RLE e MASK com marginal zero no conjunto completo atual; a redundância de MASK depende da presença das palettes.
 
 ## 18. Invariantes verificadas
 - **RLE Marginal == 0**: Verificado rigorosamente.
@@ -116,7 +116,7 @@ O diagnóstico provou, em B=4, vitórias isoladas impressionantes para o DELTA (
 Nenhuma anomalia matemática que contrarie a especificação foi registada. Os invariantes previstos suportaram a prova.
 
 ## 20. Limitações
-O corpus de validação baseia-se num espectro perfeitamente modelizado de $12000$ bytes para assegurar paridade de divisão por $B \in \{2, 3, 4\}$. Trata-se de dados predominantemente sintéticos destinados a caracterizar de modo laboratorial a resistência dos métodos a condições de salto, delta, lcg, e ciclos perfeitos. As performances aqui registadas são o Teto Teórico.
+O corpus de validação baseia-se num espectro de $12000$ bytes para assegurar paridade de divisão por $B \in \{2, 3, 4\}$. Trata-se de dados predominantemente sintéticos para caracterizar os modelos em condições controladas. As performances registradas são um oráculo intrínseco dentro do conjunto de modelos candidatos, ignorando overhead de roteamento e framing; não são teto teórico de Shannon nem previsão para entradas desconhecidas.
 
 ## 21. O que podemos concluir
 Podemos concluir que RLE é redundante na presença da totalidade dos candidatos. MASK partilha desta condição enquanto PAL2/PAL3 forem suportados. DELTA, AP e Paletas constituem os pesos pesados de bits economizados nos blocos B=3 e B=4.
@@ -134,4 +134,4 @@ B=4 apresentou o menor custo intrínseco, com mais de 41% de redução sobre o c
 * Não foi medido throughput.
 
 ## 23. Próxima etapa
-Submissão para revisão e eventual seguimento para oráculo de Framing onde os $h_i$ serão implementados, os tamanhos definitivos computados, e onde finalmente a decisão sobre o B poderá acontecer.
+Resultados disponíveis para a próxima decisão experimental, mediante autorização explícita do usuário.

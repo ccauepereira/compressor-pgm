@@ -26,13 +26,18 @@ void testar_gerador() {
 
     // LCG
     lcg_estado = 37;
-    int esperados[] = {26, 107, 232, 33, 102, 199, 20, 221, 114, 227, 0, 89};
-    for (int i = 0; i < 12; i++) {
-        if (gerarValor(13, i) != esperados[i]) {
-            printf("LCG FALHOU %d %d\n", gerarValor(13, i), esperados[i]);
-            falhas++;
-        }
-    }
+    if (gerarValor(13, 0) != 26) falhas++;
+    if (gerarValor(13, 1) != 107) falhas++;
+    if (gerarValor(13, 2) != 232) falhas++;
+    if (gerarValor(13, 3) != 33) falhas++;
+    if (gerarValor(13, 4) != 102) falhas++;
+    if (gerarValor(13, 5) != 199) falhas++;
+    if (gerarValor(13, 6) != 20) falhas++;
+    if (gerarValor(13, 7) != 221) falhas++;
+    if (gerarValor(13, 8) != 114) falhas++;
+    if (gerarValor(13, 9) != 227) falhas++;
+    if (gerarValor(13, 10) != 0) falhas++;
+    if (gerarValor(13, 11) != 89) falhas++;
 }
 
 void testar_reprodutibilidade() {
@@ -59,12 +64,21 @@ void testar_contagens() {
             
             
             if (ds_oracleIntrinsicBits > ds_originalBits) falhas++;
+            if (benchmarkFalhou) falhas++;
             
             unsigned long long sum_gap = ds_gap0 + ds_gap1 + ds_gap2 + ds_gap3a4 + ds_gap5mais;
             if (sum_gap != ds_totalBlocks) falhas++;
 
             unsigned long long sum_status = ds_rawCompress + ds_rawEqual + ds_rawExpands + ds_rawInapp + ds_rawUnsupp;
             if (sum_status != ds_totalBlocks) falhas++;
+            if (ds_const_mCompress + ds_const_mEqual + ds_const_mExpands + ds_const_mInapp + ds_const_mUnsupp != ds_totalBlocks) falhas++;
+            if (ds_apCompress + ds_apEqual + ds_apExpands + ds_apInapp + ds_apUnsupp != ds_totalBlocks) falhas++;
+            if (ds_for_mCompress + ds_for_mEqual + ds_for_mExpands + ds_for_mInapp + ds_for_mUnsupp != ds_totalBlocks) falhas++;
+            if (ds_deltaCompress + ds_deltaEqual + ds_deltaExpands + ds_deltaInapp + ds_deltaUnsupp != ds_totalBlocks) falhas++;
+            if (ds_rleCompress + ds_rleEqual + ds_rleExpands + ds_rleInapp + ds_rleUnsupp != ds_totalBlocks) falhas++;
+            if (ds_maskCompress + ds_maskEqual + ds_maskExpands + ds_maskInapp + ds_maskUnsupp != ds_totalBlocks) falhas++;
+            if (ds_pal2Compress + ds_pal2Equal + ds_pal2Expands + ds_pal2Inapp + ds_pal2Unsupp != ds_totalBlocks) falhas++;
+            if (ds_pal3Compress + ds_pal3Equal + ds_pal3Expands + ds_pal3Inapp + ds_pal3Unsupp != ds_totalBlocks) falhas++;
         }
         
         if (agg_originalBits != 1344000) falhas++;

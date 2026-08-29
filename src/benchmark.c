@@ -2,6 +2,7 @@
 #include "custos.h"
 
 int lcg_estado = 37;
+int benchmarkFalhou = 0;
 
 int gerarValor(int datasetIndex, int indice) {
     if (datasetIndex == 1) {
@@ -324,12 +325,79 @@ void add_to_agg(void) {
 }
 
 
-void contabilizar_status(int cRaw, int cVal, unsigned long long *comp, unsigned long long *eq, unsigned long long *exp, unsigned long long *inapp, unsigned long long *unsupp) {
-    if (cVal == -1) (*inapp)++;
-    else if (cVal == -2) (*unsupp)++;
-    else if (cVal < cRaw) (*comp)++;
-    else if (cVal == cRaw) (*eq)++;
-    else (*exp)++;
+void contabilizar_status(int modelo, int cRaw, int cVal) {
+    int categoria = 0;
+    if (cVal == -1) categoria = 4;
+    else if (cVal == -2) categoria = 5;
+    else if (cVal < cRaw) categoria = 1;
+    else if (cVal == cRaw) categoria = 2;
+    else categoria = 3;
+
+    switch (modelo) {
+        case 1:
+            if (categoria == 1) ds_rawCompress++;
+            else if (categoria == 2) ds_rawEqual++;
+            else if (categoria == 3) ds_rawExpands++;
+            else if (categoria == 4) ds_rawInapp++;
+            else ds_rawUnsupp++;
+            break;
+        case 2:
+            if (categoria == 1) ds_const_mCompress++;
+            else if (categoria == 2) ds_const_mEqual++;
+            else if (categoria == 3) ds_const_mExpands++;
+            else if (categoria == 4) ds_const_mInapp++;
+            else ds_const_mUnsupp++;
+            break;
+        case 3:
+            if (categoria == 1) ds_apCompress++;
+            else if (categoria == 2) ds_apEqual++;
+            else if (categoria == 3) ds_apExpands++;
+            else if (categoria == 4) ds_apInapp++;
+            else ds_apUnsupp++;
+            break;
+        case 4:
+            if (categoria == 1) ds_for_mCompress++;
+            else if (categoria == 2) ds_for_mEqual++;
+            else if (categoria == 3) ds_for_mExpands++;
+            else if (categoria == 4) ds_for_mInapp++;
+            else ds_for_mUnsupp++;
+            break;
+        case 5:
+            if (categoria == 1) ds_deltaCompress++;
+            else if (categoria == 2) ds_deltaEqual++;
+            else if (categoria == 3) ds_deltaExpands++;
+            else if (categoria == 4) ds_deltaInapp++;
+            else ds_deltaUnsupp++;
+            break;
+        case 6:
+            if (categoria == 1) ds_rleCompress++;
+            else if (categoria == 2) ds_rleEqual++;
+            else if (categoria == 3) ds_rleExpands++;
+            else if (categoria == 4) ds_rleInapp++;
+            else ds_rleUnsupp++;
+            break;
+        case 7:
+            if (categoria == 1) ds_maskCompress++;
+            else if (categoria == 2) ds_maskEqual++;
+            else if (categoria == 3) ds_maskExpands++;
+            else if (categoria == 4) ds_maskInapp++;
+            else ds_maskUnsupp++;
+            break;
+        case 8:
+            if (categoria == 1) ds_pal2Compress++;
+            else if (categoria == 2) ds_pal2Equal++;
+            else if (categoria == 3) ds_pal2Expands++;
+            else if (categoria == 4) ds_pal2Inapp++;
+            else ds_pal2Unsupp++;
+            break;
+        case 9:
+            if (categoria == 1) ds_pal3Compress++;
+            else if (categoria == 2) ds_pal3Equal++;
+            else if (categoria == 3) ds_pal3Expands++;
+            else if (categoria == 4) ds_pal3Inapp++;
+            else ds_pal3Unsupp++;
+            break;
+    }
 }
 
 void process_block(int n, int x0, int x1, int x2, int x3) {
@@ -344,15 +412,15 @@ void process_block(int n, int x0, int x1, int x2, int x3) {
     int cPal2 = custoPal2(n, x0, x1, x2, x3);
     int cPal3 = custoPal3e(n, x0, x1, x2, x3);
 
-    contabilizar_status(cRaw, cRaw, &ds_rawCompress, &ds_rawEqual, &ds_rawExpands, &ds_rawInapp, &ds_rawUnsupp);
-    contabilizar_status(cRaw, cConst, &ds_const_mCompress, &ds_const_mEqual, &ds_const_mExpands, &ds_const_mInapp, &ds_const_mUnsupp);
-    contabilizar_status(cRaw, cAp, &ds_apCompress, &ds_apEqual, &ds_apExpands, &ds_apInapp, &ds_apUnsupp);
-    contabilizar_status(cRaw, cFor, &ds_for_mCompress, &ds_for_mEqual, &ds_for_mExpands, &ds_for_mInapp, &ds_for_mUnsupp);
-    contabilizar_status(cRaw, cDelta, &ds_deltaCompress, &ds_deltaEqual, &ds_deltaExpands, &ds_deltaInapp, &ds_deltaUnsupp);
-    contabilizar_status(cRaw, cRle, &ds_rleCompress, &ds_rleEqual, &ds_rleExpands, &ds_rleInapp, &ds_rleUnsupp);
-    contabilizar_status(cRaw, cMask, &ds_maskCompress, &ds_maskEqual, &ds_maskExpands, &ds_maskInapp, &ds_maskUnsupp);
-    contabilizar_status(cRaw, cPal2, &ds_pal2Compress, &ds_pal2Equal, &ds_pal2Expands, &ds_pal2Inapp, &ds_pal2Unsupp);
-    contabilizar_status(cRaw, cPal3, &ds_pal3Compress, &ds_pal3Equal, &ds_pal3Expands, &ds_pal3Inapp, &ds_pal3Unsupp);
+    contabilizar_status(1, cRaw, cRaw);
+    contabilizar_status(2, cRaw, cConst);
+    contabilizar_status(3, cRaw, cAp);
+    contabilizar_status(4, cRaw, cFor);
+    contabilizar_status(5, cRaw, cDelta);
+    contabilizar_status(6, cRaw, cRle);
+    contabilizar_status(7, cRaw, cMask);
+    contabilizar_status(8, cRaw, cPal2);
+    contabilizar_status(9, cRaw, cPal3);
 
     int bestCost = cRaw;
     if (cConst >= 0 && cConst < bestCost) bestCost = cConst;
@@ -363,6 +431,8 @@ void process_block(int n, int x0, int x1, int x2, int x3) {
     if (cMask >= 0 && cMask < bestCost) bestCost = cMask;
     if (cPal2 >= 0 && cPal2 < bestCost) bestCost = cPal2;
     if (cPal3 >= 0 && cPal3 < bestCost) bestCost = cPal3;
+
+    if (bestCost > cRaw) benchmarkFalhou = 1;
 
     ds_oracleIntrinsicBits += bestCost;
 
@@ -512,6 +582,27 @@ void process_block(int n, int x0, int x1, int x2, int x3) {
     if (gap > (int)ds_maiorGap) ds_maiorGap = gap;
 }
 
+int validar_dataset(void) {
+    unsigned long long statusRaw = ds_rawCompress + ds_rawEqual + ds_rawExpands + ds_rawInapp + ds_rawUnsupp;
+    unsigned long long statusConst = ds_const_mCompress + ds_const_mEqual + ds_const_mExpands + ds_const_mInapp + ds_const_mUnsupp;
+    unsigned long long statusAp = ds_apCompress + ds_apEqual + ds_apExpands + ds_apInapp + ds_apUnsupp;
+    unsigned long long statusFor = ds_for_mCompress + ds_for_mEqual + ds_for_mExpands + ds_for_mInapp + ds_for_mUnsupp;
+    unsigned long long statusDelta = ds_deltaCompress + ds_deltaEqual + ds_deltaExpands + ds_deltaInapp + ds_deltaUnsupp;
+    unsigned long long statusRle = ds_rleCompress + ds_rleEqual + ds_rleExpands + ds_rleInapp + ds_rleUnsupp;
+    unsigned long long statusMask = ds_maskCompress + ds_maskEqual + ds_maskExpands + ds_maskInapp + ds_maskUnsupp;
+    unsigned long long statusPal2 = ds_pal2Compress + ds_pal2Equal + ds_pal2Expands + ds_pal2Inapp + ds_pal2Unsupp;
+    unsigned long long statusPal3 = ds_pal3Compress + ds_pal3Equal + ds_pal3Expands + ds_pal3Inapp + ds_pal3Unsupp;
+    unsigned long long vencedores = ds_rawWins + ds_const_mWins + ds_apWins + ds_for_mWins + ds_deltaWins + ds_rleWins + ds_maskWins + ds_pal2Wins + ds_pal3Wins + ds_blocksWithTie;
+    unsigned long long gaps = ds_gap0 + ds_gap1 + ds_gap2 + ds_gap3a4 + ds_gap5mais;
+
+    if (ds_oracleIntrinsicBits > ds_originalBits) return 1;
+    if (statusRaw != ds_totalBlocks || statusConst != ds_totalBlocks || statusAp != ds_totalBlocks) return 1;
+    if (statusFor != ds_totalBlocks || statusDelta != ds_totalBlocks || statusRle != ds_totalBlocks) return 1;
+    if (statusMask != ds_totalBlocks || statusPal2 != ds_totalBlocks || statusPal3 != ds_totalBlocks) return 1;
+    if (vencedores != ds_totalBlocks || gaps != ds_totalBlocks) return 1;
+    return 0;
+}
+
 void runDataset(int B, int datasetIndex, int N, int is_micro) {
     reset_dataset_vars();
     lcg_estado = 37;
@@ -533,6 +624,12 @@ void runDataset(int B, int datasetIndex, int N, int is_micro) {
         process_block(n, x0, x1, x2, x3);
 
         processados += n;
+    }
+
+    if (validar_dataset()) {
+        benchmarkFalhou = 1;
+        printf("ERRO DE INVARIANTE NO DATASET %d B=%d\n", datasetIndex, B);
+        return;
     }
 
     if (!is_micro) {
@@ -637,6 +734,7 @@ int main(void) {
         reset_agg_vars();
         for (int i = 1; i <= 14; i++) {
             runDataset(b, i, 12000, 0);
+            if (benchmarkFalhou) return 1;
         }
         printAgg(b);
     }
@@ -650,6 +748,7 @@ int main(void) {
         runDataset(b, 19, 10, 1);
         runDataset(b, 20, 10, 1);
         runDataset(b, 21, 9, 1);
+        if (benchmarkFalhou) return 1;
     }
     
     printf("\n--- DIAGNÓSTICO EXAUSTIVO ---\n");

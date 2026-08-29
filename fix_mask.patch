@@ -1,0 +1,15 @@
+--- src/framing_benchmark.c
++++ src/framing_benchmark.c
+@@ -62,11 +62,7 @@
+         return 0;
+     }
+     if (mode == MODE_MASK) {
+-        int r = (x0 == 0 || x0 == 255);
+-        if (n >= 2) r = r && (x1 == 0 || x1 == 255);
+-        if (n >= 3) r = r && (x2 == 0 || x2 == 255);
+-        if (n >= 4) r = r && (x3 == 0 || x3 == 255);
+-        return r;
++        return 1;
+     }
+     if (mode == MODE_PAL2) {
+         int k = calcularK(n, x0, x1, x2, x3);

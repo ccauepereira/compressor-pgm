@@ -1,0 +1,31 @@
+--- src/framing_benchmark.c
++++ src/framing_benchmark.c
+@@ -38,12 +38,20 @@
+         return 1;
+     }
+     if (mode == MODE_DELTA) {
+-        int maxD = 0; int minD = 0;
+-        int d1 = x1 - x0; if (d1 > maxD) maxD = d1; if (d1 < minD) minD = d1;
+-        if (n >= 3) { int d2 = x2 - x1; if (d2 > maxD) maxD = d2; if (d2 < minD) minD = d2; }
+-        if (n >= 4) { int d3 = x3 - x2; if (d3 > maxD) maxD = d3; if (d3 < minD) minD = d3; }
+-        int R = maxD - minD;
+-        int kD = bitsUnsigned(R);
+-        if (kD == 0 || kD == 9) return 0;
++        int z_max = 0;
++        if (n >= 2) {
++            int d = x1 - x0; int z = (d >= 0) ? 2*d : -2*d - 1;
++            if (z > z_max) z_max = z;
++        }
++        if (n >= 3) {
++            int d = x2 - x1; int z = (d >= 0) ? 2*d : -2*d - 1;
++            if (z > z_max) z_max = z;
++        }
++        if (n >= 4) {
++            int d = x3 - x2; int z = (d >= 0) ? 2*d : -2*d - 1;
++            if (z > z_max) z_max = z;
++        }
++        int kD = bitsUnsigned(z_max);
++        if (kD == 0 || kD >= 9) return 0;
+         return 1;
+     }
+     if (mode == MODE_RLE) {
