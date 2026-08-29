@@ -26,7 +26,7 @@ check: all testes-codec08 rb-check
 	./testes_codec08
 
 clean:
-	rm -f simulador rodar_testes rodar_testes_adicionais fase074rb testes_fase074rb codificador decodificador testes_codec08 comprimido.bin codec-bit-test.bin runtime-test.bin testes_runtime_primitives testes_runtime_conformance testes_runtime_hostile testes_runtime_deep testes_runtime_xdeep
+	rm -f simulador rodar_testes rodar_testes_adicionais benchmark testes_benchmark fase074rb testes_fase074rb codificador decodificador testes_codec08 comprimido.bin codec-bit-test.bin runtime-test.bin testes_runtime_primitives testes_runtime_conformance testes_runtime_hostile testes_runtime_deep testes_runtime_xdeep
 
 benchmark: src/benchmark.c src/custos.c
 	gcc -std=c11 -Wall -Wextra -pedantic src/benchmark.c src/custos.c -o benchmark
