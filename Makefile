@@ -2,6 +2,9 @@ CC = gcc
 CFLAGS = -Wall -Wextra -pedantic -std=c11
 SRC_DIR = src
 TEST_DIR = tests
+COMMON_RUNTIME = src/runtime/comum/inteiros.c
+ENC_RUNTIME = src/runtime/codificador/main.c src/runtime/codificador/estado.c src/runtime/codificador/seletor.c src/runtime/codificador/bit_writer.c src/runtime/codificador/uleb128_writer.c src/runtime/codificador/codificador.c src/runtime/codificador/modos/raw_encode.c src/runtime/codificador/modos/const_encode.c src/runtime/codificador/modos/ap_encode.c src/runtime/codificador/modos/delta_encode.c
+DEC_RUNTIME = src/runtime/decodificador/main.c src/runtime/decodificador/estado.c src/runtime/decodificador/bit_reader.c src/runtime/decodificador/uleb128_reader.c src/runtime/decodificador/decodificador.c src/runtime/decodificador/modos/raw_decode.c src/runtime/decodificador/modos/const_decode.c src/runtime/decodificador/modos/ap_decode.c src/runtime/decodificador/modos/delta_decode.c
 
 all: simulador testes testes-adicionais
 
@@ -44,11 +47,11 @@ rb-check: fase074rb testes-fase074rb
 
 check-all: check benchmark-check
 
-codificador: apps/codificador.c src/codec08.c src/codec08.h
-	$(CC) $(CFLAGS) -Isrc apps/codificador.c src/codec08.c -o codificador
+codificador: $(ENC_RUNTIME) $(COMMON_RUNTIME)
+	$(CC) $(CFLAGS) -Iinclude $(ENC_RUNTIME) $(COMMON_RUNTIME) -o codificador
 
-decodificador: apps/decodificador.c src/codec08.c src/codec08.h
-	$(CC) $(CFLAGS) -Isrc apps/decodificador.c src/codec08.c -o decodificador
+decodificador: $(DEC_RUNTIME) $(COMMON_RUNTIME)
+	$(CC) $(CFLAGS) -Iinclude $(DEC_RUNTIME) $(COMMON_RUNTIME) -o decodificador
 
 codec: codificador decodificador
 

@@ -1,0 +1,9 @@
+#include "runtime/comum/inteiros.h"
+#include "runtime/comum/spec_1_0.h"
+#include "runtime/decodificador/decodificador.h"
+#include "runtime/decodificador/estado.h"
+#include "runtime/decodificador/modos.h"
+#include "runtime/decodificador/reader.h"
+int decodificadorDecodificar(FILE *arquivo){int path,mode,ok=1;decodificadorResetarEstado();if(arquivo==0){decError=CODEC_ERR_IO;return 0;}readerResetar(arquivo);decN=readerUleb128();if(decN<1||decN>SPEC_PROFILE_N_MAX){if(decError==CODEC_OK)decError=CODEC_ERR_N;ok=0;}path=readerBits(1);if(path<0)ok=0;if(ok&&path==SPEC_STREAM_RAW)ok=decodeRaw();else if(ok){mode=readerBits(2);if(mode<0)ok=0;else if(mode==SPEC_MODE_RAW)ok=decodeRaw();else if(mode==SPEC_MODE_CONST)ok=decodeConst();else if(mode==SPEC_MODE_AP)ok=decodeAp();else ok=decodeDelta();}if(!readerFinalizar())ok=0;return ok;}
+int decodificadorReconstruirSemantico(int n,int mode,int x0,int aux,int z1,int z2,int z3){int p,value,previous,z,states,dmin,dmax;decodificadorResetarEstado();decN=n;if(n<1||n>4)return 0;if(mode==SPEC_MODE_RAW){decOut0=x0;decOut1=aux;decOut2=z1;decOut3=z2;return 1;}if(mode==SPEC_MODE_CONST){for(p=0;p<n;p++)decodificadorDefinirSaida(p,x0);return 1;}if(mode==SPEC_MODE_AP){if(n<2)return 0;dmin=-(x0/(n-1));dmax=(255-x0)/(n-1);states=dmax-dmin+1;if(aux<0||aux>=states)return 0;for(p=0;p<n;p++){value=x0+p*(aux+dmin);if(value<0||value>255)return 0;decodificadorDefinirSaida(p,value);}return 1;}if(mode!=SPEC_MODE_DELTA||n<2||aux<1||aux>8)return 0;decOut0=x0;previous=x0;for(p=1;p<n;p++){if(p==1)z=z1;else if(p==2)z=z2;else z=z3;if(z<0||z>=(1<<aux))return 0;value=previous+runtimeUnzigzag(z);if(value<0||value>255)return 0;decodificadorDefinirSaida(p,value);previous=value;}return 1;}
+int decodificadorN(void){return decN;}int decodificadorValor(int p){if(p==0)return decOut0;if(p==1)return decOut1;if(p==2)return decOut2;return decOut3;}int decodificadorErro(void){return decError;}
