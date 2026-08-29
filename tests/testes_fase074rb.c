@@ -37,6 +37,36 @@ int main() {
     }
     huffBuild(15,100,50,10,10,0,0,0,0,0);
     if(!kraftValid(packedSet(packedSet(packedSet(packedSet(0,0,hLength(0)),1,hLength(1)),2,hLength(2)),3,hLength(3)),15))fail++;
+    if(archMask(0)!=511||archMask(1)!=479||archMask(2)!=415||archMask(3)!=95||archMask(4)!=31||archMask(5)!=407||archMask(6)!=23)fail++;
+    for(n=0;n<7;n++) for(pos=0;pos<9;pos++) {
+        int expected=0;
+        if(n==0)expected=1;
+        else if(n==1&&pos!=5)expected=1;
+        else if(n==2&&(pos==0||pos==1||pos==2||pos==3||pos==4||pos==7||pos==8))expected=1;
+        else if(n==3&&(pos==0||pos==1||pos==2||pos==3||pos==4||pos==6))expected=1;
+        else if(n==4&&pos<=4)expected=1;
+        else if(n==5&&(pos==0||pos==1||pos==2||pos==4||pos==7||pos==8))expected=1;
+        else if(n==6&&(pos==0||pos==1||pos==2||pos==4))expected=1;
+        if(activeMode(n,pos)!=expected)fail++;
+    }
+    {
+        unsigned long long p=0, fixedBlock, prefixBlock, fixedRoute, fixedLogical, fixedPadding, fixedStorage;
+        p=packedSet(p,0,2);p=packedSet(p,1,2);p=packedSet(p,2,2);p=packedSet(p,4,2);
+        evalStream(10,12000,6,2,p,0,1,0);
+        fixedBlock=g_blockBits;
+        if(g_evalArch!=6||g_evalB!=2)fail++;
+        evalStream(10,12000,6,2,p,1,1,0);
+        prefixBlock=g_blockBits;
+        if(g_evalArch!=6||g_evalB!=2||fixedBlock!=prefixBlock)fail++;
+        reportConfig(6,2,0,1,3,0,p);
+        fixedRoute=g_reportBlocks;fixedLogical=g_reportLogical;fixedPadding=g_reportPadding;fixedStorage=g_reportStorage;
+        reportConfig(6,2,1,1,3,0,p);
+        if(fixedRoute!=g_reportBlocks||fixedLogical!=g_reportLogical||fixedPadding!=g_reportPadding||fixedStorage!=g_reportStorage)fail++;
+        evalStream(10,12000,0,2,p,0,1,0);
+        if(g_evalArch!=0||g_evalB!=2)fail++;
+        evalStream(10,12000,6,3,p,0,1,0);
+        if(g_evalArch!=6||g_evalB!=3)fail++;
+    }
     if(fail!=0){printf("RB_TEST FAIL %d\n",fail);return 1;}
     printf("RB_TEST PASS\n");
     return 0;

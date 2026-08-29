@@ -8,9 +8,11 @@ int h_a0, h_a1, h_a2, h_a3, h_a4, h_a5, h_a6, h_a7, h_a8;
 int h_l0, h_l1, h_l2, h_l3, h_l4, h_l5, h_l6, h_l7, h_l8;
 
 unsigned long long g_blockBits, g_sum, g_wsum;
+unsigned long long g_reportBlocks, g_reportLogical, g_reportPadding, g_reportStorage;
 unsigned long long g_f0, g_f1, g_f2, g_f3, g_f4, g_f5, g_f6, g_f7, g_f8;
 int g_countFreq;
 int g_lcg;
+int g_evalArch, g_evalB;
 
 int hWeight(int s) {
     switch (s) {
@@ -273,25 +275,25 @@ int blockCost(int mode,int n,int a,int b,int c,int d) {
 }
 void resetFreq(void) { g_f0=0;g_f1=0;g_f2=0;g_f3=0;g_f4=0;g_f5=0;g_f6=0;g_f7=0;g_f8=0; }
 void addFreq(int m) { if(m==0)g_f0++; else if(m==1)g_f1++; else if(m==2)g_f2++; else if(m==3)g_f3++; else if(m==4)g_f4++; else if(m==5)g_f5++; else if(m==6)g_f6++; else if(m==7)g_f7++; else g_f8++; }
-int evalStream(int ds,int n,int arch,unsigned long long p,int prefix,int hold,int accumulate) {
-    int i,a,b,c,d,m,best,bestm,idlen,nn,cost; g_blockBits=0;g_sum=0;g_wsum=0; if(accumulate && g_countFreq==0){resetFreq();g_countFreq=1;}
+int evalStream(int ds,int n,int arch,int B,unsigned long long p,int prefix,int hold,int accumulate) {
+    int i,a,b,c,d,m,best,bestm,idlen,nn,cost; g_blockBits=0;g_sum=0;g_wsum=0;g_evalArch=arch;g_evalB=B; if(accumulate && g_countFreq==0){resetFreq();g_countFreq=1;}
     if (hold) g_lcg=91; else g_lcg=37;
-    for(i=0;i<n;i+=4) {
+    for(i=0;i<n;i+=B) {
         if (hold) a=holdoutValue(ds,i); else a=trainValue(ds,i);
         b=a;c=a;d=a;
-        if (i+1<n) { if(hold)b=holdoutValue(ds,i+1);else b=trainValue(ds,i+1); }
-        if (i+2<n) { if(hold)c=holdoutValue(ds,i+2);else c=trainValue(ds,i+2); }
-        if (i+3<n) { if(hold)d=holdoutValue(ds,i+3);else d=trainValue(ds,i+3); }
-        nn=4; if(i+1>=n)nn=1; else if(i+2>=n)nn=2; else if(i+3>=n)nn=3;
+        if (B>=2 && i+1<n) { if(hold)b=holdoutValue(ds,i+1);else b=trainValue(ds,i+1); }
+        if (B>=3 && i+2<n) { if(hold)c=holdoutValue(ds,i+2);else c=trainValue(ds,i+2); }
+        if (B>=4 && i+3<n) { if(hold)d=holdoutValue(ds,i+3);else d=trainValue(ds,i+3); }
+        nn=B; if(n-i<B)nn=n-i;
         if (prefix) idlen=(int)packedGet(p,0); else idlen=fixedBits(arch);
         best=blockCost(0,nn,a,b,c,d)+idlen;bestm=0;
         for(m=1;m<9;m++) if(activeMode(arch,m)) { cost=blockCost(m,nn,a,b,c,d); if(cost>=0){if(prefix)idlen=(int)packedGet(p,m);else idlen=fixedBits(arch);cost+=idlen;if(cost<best){best=cost;bestm=m;}} }
         g_blockBits+=(unsigned long long)best;
         g_sum+=(unsigned long long)a;
         g_wsum+=(unsigned long long)(i+1)*a;
-        if (i+1<n) { g_sum+=(unsigned long long)b; g_wsum+=(unsigned long long)(i+2)*b; }
-        if (i+2<n) { g_sum+=(unsigned long long)c; g_wsum+=(unsigned long long)(i+3)*c; }
-        if (i+3<n) { g_sum+=(unsigned long long)d; g_wsum+=(unsigned long long)(i+4)*d; }
+        if (B>=2 && i+1<n) { g_sum+=(unsigned long long)b; g_wsum+=(unsigned long long)(i+2)*b; }
+        if (B>=3 && i+2<n) { g_sum+=(unsigned long long)c; g_wsum+=(unsigned long long)(i+3)*c; }
+        if (B>=4 && i+3<n) { g_sum+=(unsigned long long)d; g_wsum+=(unsigned long long)(i+4)*d; }
         if(accumulate)addFreq(bestm);
     }
     return 0;
@@ -302,7 +304,7 @@ unsigned long long trainPrefix(int arch,int B) {
     for(it=0;it<16;it++) {
         g_countFreq=0;
         unsigned long long total=0; resetFreq();
-        for(m=1;m<=14;m++){evalStream(m,12000,B, p,1,0,1);total+=g_blockBits;}
+        for(m=1;m<=14;m++){evalStream(m,12000,arch,B,p,1,0,1);total+=g_blockBits;}
         if(!have||total<bestBits){best=p;bestBits=total;have=1;}
         next=huffBuild(archMask(arch),g_f0,g_f1,g_f2,g_f3,g_f4,g_f5,g_f6,g_f7,g_f8);
         printf("ITER;ARCH=");printArch(arch);printf(";B=%d;STEP=%d;PACKED=%llu;TRAIN_BITS=%llu;STATUS=",B,it,p,total);
@@ -315,22 +317,23 @@ unsigned long long trainPrefix(int arch,int B) {
     return best;
 }
 unsigned long long frequencyMode(int mode) { if(mode==0)return g_f0;if(mode==1)return g_f1;if(mode==2)return g_f2;if(mode==3)return g_f3;if(mode==4)return g_f4;if(mode==5)return g_f5;if(mode==6)return g_f6;if(mode==7)return g_f7;return g_f8; }
-void computeFrequencies(int B,unsigned long long p) { int ds;g_countFreq=0;for(ds=1;ds<=14;ds++)evalStream(ds,12000,B,p,1,0,1); }
-void printCodebook(int arch,int B,unsigned long long p) { int m;computeFrequencies(B,p);for(m=0;m<9;m++)if(activeMode(arch,m)) { printf("CODEBOOK;ARCH=");printArch(arch);printf(";B=%d;MODE=",B);printMode(m);printf(";FREQ=%llu;LEN=%llu;CODE=%u\n",frequencyMode(m),packedGet(p,m),codeCanonical(p,archMask(arch),m)); } }
+void computeFrequencies(int arch,int B,unsigned long long p) { int ds;g_countFreq=0;for(ds=1;ds<=14;ds++)evalStream(ds,12000,arch,B,p,1,0,1); }
+void printCodebook(int arch,int B,unsigned long long p) { int m;computeFrequencies(arch,B,p);for(m=0;m<9;m++)if(activeMode(arch,m)) { printf("CODEBOOK;ARCH=");printArch(arch);printf(";B=%d;MODE=",B);printMode(m);printf(";FREQ=%llu;LEN=%llu;CODE=%u\n",frequencyMode(m),packedGet(p,m),codeCanonical(p,archMask(arch),m)); } }
 int headerBits(int scenario,int n) { if(scenario==0)return 0;if(scenario==1)return 16;if(scenario==2)return 32;if(scenario==3){int v=n,b=0;while(v>0){b++;v>>=7;}return b*8;} if(n<=0)return 0;return 2*bitsUnsigned(n)-1; }
 void printN(int s) { if(s==0)printf("N_EXTERNAL"); else if(s==1)printf("N_U16"); else if(s==2)printf("N_U32"); else if(s==3)printf("N_ULEB128"); else printf("N_GAMMA"); }
 void printIds(int prefix) { if(prefix)printf("PREFIX");else printf("FIXED"); }
 void printCorpus(int hold) { if(hold)printf("HOLDOUT");else printf("TRAIN"); }
 void printBypass(int bypass) { if(bypass==0)printf("GLOBAL_BYPASS");else printf("BLOCK_ONLY"); }
-void printFingerprints(int hold) { int ds,B; for(ds=1;ds<=14;ds++)for(B=2;B<=4;B++){evalStream(ds,12000,B,0,0,hold,0);printf("FINGERPRINT;CORPUS=");printCorpus(hold);printf(";DATASET=%d;B=%d;SUM=%llu;WSUM=%llu\n",ds,B,g_sum,g_wsum);} }
+void printFingerprints(int hold) { int ds,B; for(ds=1;ds<=14;ds++)for(B=2;B<=4;B++){evalStream(ds,12000,0,B,0,0,hold,0);printf("FINGERPRINT;CORPUS=");printCorpus(hold);printf(";DATASET=%d;B=%d;SUM=%llu;WSUM=%llu\n",ds,B,g_sum,g_wsum);} }
 void reportConfig(int arch,int B,int prefix,int hold,int scenario,int bypass,unsigned long long p) {
     int ds,raw,adaptive,logical,pad; unsigned long long total=0,storage=0,blocks=0;
-    for(ds=1;ds<=14;ds++){evalStream(ds,12000,B,p,prefix,hold,0);blocks+=g_blockBits;adaptive=headerBits(scenario,12000)+(int)g_blockBits;raw=headerBits(scenario,12000)+1+8*12000;if(bypass==0){if(raw<adaptive)logical=raw;else logical=adaptive;}else logical=adaptive;pad=(8-(logical%8))%8;total+=(unsigned long long)logical;storage+=(unsigned long long)(logical+pad);}
+    for(ds=1;ds<=14;ds++){evalStream(ds,12000,arch,B,p,prefix,hold,0);blocks+=g_blockBits;adaptive=headerBits(scenario,12000)+(int)g_blockBits;raw=headerBits(scenario,12000)+1+8*12000;if(bypass==0){if(raw<adaptive)logical=raw;else logical=adaptive;}else logical=adaptive;pad=(8-(logical%8))%8;total+=(unsigned long long)logical;storage+=(unsigned long long)(logical+pad);}
+    g_reportBlocks=blocks;g_reportLogical=total;g_reportPadding=storage-total;g_reportStorage=storage;
     printf("RESULT;ARCH=");printArch(arch);printf(";B=%d;IDS=",B);printIds(prefix);printf(";CORPUS=");printCorpus(hold);printf(";N_SCENARIO=");printN(scenario);printf(";BYPASS=");printBypass(bypass);printf(";BLOCK_BITS=%llu;LOGICAL=%llu;PADDING=%llu;STORAGE=%llu\n",blocks,total,storage-total,storage);
 }
 void reportDynamic(int arch,int prefix,int hold,int scenario,int bypass,unsigned long long p2,unsigned long long p3,unsigned long long p4) {
     int ds,chosen,raw,adaptive,logical,pad,chosenBits; unsigned long long total=0,storage=0,blocks=0,b2,b3,b4;
-    for(ds=1;ds<=14;ds++){evalStream(ds,12000,2,p2,prefix,hold,0);b2=g_blockBits;evalStream(ds,12000,3,p3,prefix,hold,0);b3=g_blockBits;evalStream(ds,12000,4,p4,prefix,hold,0);b4=g_blockBits;chosen=2;if(b3<b2)chosen=3;if(chosen==2)chosenBits=(int)b2;else chosenBits=(int)b3;if(b4<(unsigned long long)chosenBits)chosen=4;if(chosen==4)chosenBits=(int)b4;blocks+=(unsigned long long)chosenBits;adaptive=headerBits(scenario,12000)+2+chosenBits;raw=headerBits(scenario,12000)+1+8*12000;if(bypass==0){if(raw<adaptive)logical=raw;else logical=adaptive;}else logical=adaptive;pad=(8-(logical%8))%8;total+=(unsigned long long)logical;storage+=(unsigned long long)(logical+pad);printf("DYNAMIC;ARCH=");printArch(arch);printf(";IDS=");printIds(prefix);printf(";CORPUS=");printCorpus(hold);printf(";DATASET=%d;B_CHOSEN=%d;N_SCENARIO=",ds,chosen);printN(scenario);printf(";BYPASS=");printBypass(bypass);printf(";BLOCK_BITS=%d;LOGICAL=%d;PADDING=%d;STORAGE=%d\n",chosenBits,logical,pad,logical+pad);}
+    for(ds=1;ds<=14;ds++){evalStream(ds,12000,arch,2,p2,prefix,hold,0);b2=g_blockBits;evalStream(ds,12000,arch,3,p3,prefix,hold,0);b3=g_blockBits;evalStream(ds,12000,arch,4,p4,prefix,hold,0);b4=g_blockBits;chosen=2;if(b3<b2)chosen=3;if(chosen==2)chosenBits=(int)b2;else chosenBits=(int)b3;if(b4<(unsigned long long)chosenBits)chosen=4;if(chosen==4)chosenBits=(int)b4;blocks+=(unsigned long long)chosenBits;adaptive=headerBits(scenario,12000)+2+chosenBits;raw=headerBits(scenario,12000)+1+8*12000;if(bypass==0){if(raw<adaptive)logical=raw;else logical=adaptive;}else logical=adaptive;pad=(8-(logical%8))%8;total+=(unsigned long long)logical;storage+=(unsigned long long)(logical+pad);printf("DYNAMIC;ARCH=");printArch(arch);printf(";IDS=");printIds(prefix);printf(";CORPUS=");printCorpus(hold);printf(";DATASET=%d;B_CHOSEN=%d;N_SCENARIO=",ds,chosen);printN(scenario);printf(";BYPASS=");printBypass(bypass);printf(";BLOCK_BITS=%d;LOGICAL=%d;PADDING=%d;STORAGE=%d\n",chosenBits,logical,pad,logical+pad);}
     printf("DYNAMIC_SUM;ARCH=");printArch(arch);printf(";IDS=");printIds(prefix);printf(";CORPUS=");printCorpus(hold);printf(";N_SCENARIO=");printN(scenario);printf(";BLOCK_BITS=%llu;LOGICAL=%llu;STORAGE=%llu\n",blocks,total,storage);
 }
 void testLcg(void){int i,ok=1,v;printf("LCG;SEED=91;VALUES=");g_lcg=91;for(i=0;i<12;i++){v=(109*g_lcg+89)%256;g_lcg=v;if(i>0)printf(" ");printf("%d",v);if(i==0&&v!=24)ok=0;}printf(";STATUS=");if(ok)printf("PASS\n");else printf("FAIL\n");}
