@@ -1,0 +1,6 @@
+build/
+codificador
+decodificador
+comprimido.bin
+runtime-test.bin
+testes_runtime_*
