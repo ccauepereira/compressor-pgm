@@ -1,20 +1,32 @@
 #include <stdio.h>
 #include "custos.h"
 
-void imprimirCusto(const char *nome, int custo) {
+void imprimirCusto(int modelo, int custo) {
+    switch (modelo) {
+        case 1: printf("RAW       = "); break;
+        case 2: printf("CONST     = "); break;
+        case 3: printf("AP        = "); break;
+        case 4: printf("FOR       = "); break;
+        case 5: printf("DELTA     = "); break;
+        case 6: printf("RLE       = "); break;
+        case 7: printf("MASK      = "); break;
+        case 8: printf("PAL2      = "); break;
+        case 9: printf("PAL3E     = "); break;
+        default: printf("DESCONHECIDO = "); break;
+    }
     if (custo == -1) {
-        printf("%-9s = INAPLICAVEL\n", nome);
+        printf("INAPLICAVEL\n");
     } else if (custo == -2) {
-        printf("%-9s = PERFIL_NAO_SUPORTADO\n", nome);
+        printf("PERFIL_NAO_SUPORTADO\n");
     } else {
-        printf("%-9s = %d\n", nome, custo);
+        printf("%d\n", custo);
     }
 }
 
 int main(void) {
     int N;
     if (scanf("%d", &N) != 1) {
-        return 0;
+        return 1;
     }
     
     if (N <= 0) {
@@ -58,15 +70,15 @@ int main(void) {
         int cPal2 = custoPal2(n, x0, x1, x2, x3);
         int cPal3e = custoPal3e(n, x0, x1, x2, x3);
         
-        imprimirCusto("RAW", cRaw);
-        imprimirCusto("CONST", cConst);
-        imprimirCusto("AP", cAp);
-        imprimirCusto("FOR", cFor);
-        imprimirCusto("DELTA", cDelta);
-        imprimirCusto("RLE", cRle);
-        imprimirCusto("MASK", cMask);
-        imprimirCusto("PAL2", cPal2);
-        imprimirCusto("PAL3E", cPal3e);
+        imprimirCusto(1, cRaw);
+        imprimirCusto(2, cConst);
+        imprimirCusto(3, cAp);
+        imprimirCusto(4, cFor);
+        imprimirCusto(5, cDelta);
+        imprimirCusto(6, cRle);
+        imprimirCusto(7, cMask);
+        imprimirCusto(8, cPal2);
+        imprimirCusto(9, cPal3e);
         
         int menorCusto = cRaw;
         if (cConst >= 0 && cConst < menorCusto) menorCusto = cConst;
@@ -110,14 +122,16 @@ int main(void) {
         
         if (menorCusto < cRaw) {
             int economia = cRaw - menorCusto;
-            double percentual = (economia * 100.0) / cRaw;
-            printf("\nECONOMIA:\n%d bits\n%g %%\n", economia, percentual);
+            int percentualCentesimos = (economia * 10000) / cRaw;
+            printf("\nECONOMIA:\n%d bits\n%d.%02d %%\n", economia,
+                   percentualCentesimos / 100, percentualCentesimos % 100);
         } else if (menorCusto == cRaw) {
             printf("\nECONOMIA:\n0 bits\n0 %%\n");
         } else {
             int piora = menorCusto - cRaw;
-            double percentual = (piora * 100.0) / cRaw;
-            printf("\nEXPANSÃO:\n%d bits\n%g %%\n", piora, percentual);
+            int percentualCentesimos = (piora * 10000) / cRaw;
+            printf("\nEXPANSÃO:\n%d bits\n%d.%02d %%\n", piora,
+                   percentualCentesimos / 100, percentualCentesimos % 100);
         }
         
         printf("========================================\n");

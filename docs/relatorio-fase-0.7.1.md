@@ -19,6 +19,7 @@ Os seguintes arquivos foram implementados na estrutura do repositório:
 - `src/custos.c`: Implementação escalar das funções para B=4 (ou blocos menores).
 - `src/main.c`: Lógica de entrada, leitura e verificação de melhor modelo por bloco (sem uso de arrays).
 - `tests/testes.c`: Rotinas de teste de unidade em C dos Casos Ouro e Bloco Parcial.
+- `tests/testes_adicionais.c`: Regressões de extremos, blocos parciais envenenados e auditoria exaustiva escalar.
 - `Makefile`: Script simples de automação para compilação.
 - `docs/relatorio-fase-0.7.1.md`: Este relatório.
 
@@ -41,12 +42,15 @@ Devido às restrições do projeto:
 - O processamento foi fixado conceitualmente para blocos de tamanho máximo $B=4$.
 - No lugar de um array local iterado por laço, a verificação interna (ex: mínimo e máximo em FoR, ou deltas) usa sequências de condições `if` encadeadas testando `n >= 2`, `n >= 3`, etc., atuando sobre as variáveis declaradas explicitamente `x0`, `x1`, `x2`, `x3`.
 - A entrada é processada continuamente via laço em `main.c`, consumindo apenas até 4 variáveis por vez e reutilizando espaço, mantendo a memória local constante ($O(1)$) em relação a $N$.
-- Valores de porcentagem para fins de visualização de economia foram impressos usando `double` apenas na macro de formatação visual para manter precisão de exibição, conforme a sugestão, uma vez que a lógica em si não depende disso e variáveis de ponto flutuante para formatação não violam a premissa fundamental de restrição à estruturas de dados.
+- A porcentagem de economia é calculada em centésimos usando somente inteiros.
+- Os nomes dos modelos e dos testes são emitidos por literais em fluxos controlados por inteiros, sem parâmetros `char *`.
 
 ## 6. Resultado dos testes
 Testes executados: 48
 Passaram: 48
 Falharam: 0
+
+Após a revisão adversarial, também foram acrescentadas 720966 verificações escalares, todas aprovadas, incluindo 65536 blocos exaustivos no domínio `0..15` e todos os 65536 pares possíveis para AP com `n=2`.
 
 ## 7. Tabela ouro
 Os resultados dos casos de uso para validação produziram a resposta exata listada:
@@ -70,6 +74,8 @@ Não houve divergências severas matemáticas. No teste 2 (AP para bloco 2), not
 - O tamanho fixo de bloco foi ajustado em hardware virtual como `B=4` nesta etapa.
 - IDs de modelo e custos de representação de dicionário/global ou os cabeçalhos não estão contabilizados.
 - Não há bitstream gerado, apenas quantificação isolada puramente teórica e matemática.
+- Em FoR, `k_F=0` é um custo diagnóstico degenerado e `k_F=8` exige futuramente uma convenção como `storedK=k_F-1`, com CONST absorvendo o caso zero.
+- Em Delta, `k_D=0` também é diagnóstico degenerado; `k_D=9` continua explicitamente fora do perfil operacional e resulta em `PERFIL_NAO_SUPORTADO`.
 
 ## 11. Próxima etapa
 Aguardando revisão do Codex antes da Fase 0.7.2.

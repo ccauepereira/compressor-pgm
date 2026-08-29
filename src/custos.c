@@ -101,17 +101,23 @@ int custoDelta(int n, int x0, int x1, int x2, int x3) {
     
     if (n >= 2) {
         int d = x1 - x0;
-        int z = (d >= 0) ? (2 * d) : (-2 * d - 1);
+        int z;
+        if (d >= 0) z = 2 * d;
+        else z = -2 * d - 1;
         if (z > z_max) z_max = z;
     }
     if (n >= 3) {
         int d = x2 - x1;
-        int z = (d >= 0) ? (2 * d) : (-2 * d - 1);
+        int z;
+        if (d >= 0) z = 2 * d;
+        else z = -2 * d - 1;
         if (z > z_max) z_max = z;
     }
     if (n >= 4) {
         int d = x3 - x2;
-        int z = (d >= 0) ? (2 * d) : (-2 * d - 1);
+        int z;
+        if (d >= 0) z = 2 * d;
+        else z = -2 * d - 1;
         if (z > z_max) z_max = z;
     }
     

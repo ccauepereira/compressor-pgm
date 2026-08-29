@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -pedantic -std=c11
 SRC_DIR = src
 TEST_DIR = tests
 
-all: simulador testes
+all: simulador testes testes-adicionais
 
 simulador: $(SRC_DIR)/main.c $(SRC_DIR)/custos.c
 	$(CC) $(CFLAGS) $(SRC_DIR)/main.c $(SRC_DIR)/custos.c -o simulador
@@ -11,5 +11,13 @@ simulador: $(SRC_DIR)/main.c $(SRC_DIR)/custos.c
 testes: $(TEST_DIR)/testes.c $(SRC_DIR)/custos.c
 	$(CC) $(CFLAGS) $(TEST_DIR)/testes.c $(SRC_DIR)/custos.c -o rodar_testes
 
+testes-adicionais: $(TEST_DIR)/testes_adicionais.c $(SRC_DIR)/custos.c
+	$(CC) $(CFLAGS) $(TEST_DIR)/testes_adicionais.c $(SRC_DIR)/custos.c -o rodar_testes_adicionais
+
+check: all
+	./rodar_testes
+	./rodar_testes_adicionais
+	printf 'abc\n' | ./simulador >/dev/null; test $$? -ne 0
+
 clean:
-	rm -f simulador rodar_testes
+	rm -f simulador rodar_testes rodar_testes_adicionais
