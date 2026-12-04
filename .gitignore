@@ -1,0 +1,50 @@
+# Build
+build/
+*.o
+*.a
+*.so
+*.out
+
+# Executáveis gerados
+codificador
+decodificador
+fase074rb
+testes_*
+benchmark_*
+
+# Arquivos binários/temporários
+*.bin
+*.dat
+*.tmp
+*.log
+comprimido.bin
+
+# Resultados e documentação gerada
+resultados/
+docs/
+
+# Patches/backups
+*.patch
+*.orig
+*.rej
+*.bak
+*~
+
+# Python
+*.py
+*.pyc
+__pycache__/
+
+# IDE
+.vscode/
+.idea/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Sanitizers / coverage
+*.gcda
+*.gcno
+*.gcov
+coverage/

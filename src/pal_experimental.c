@@ -12,15 +12,18 @@ int pal2Rank(int n, int x0, int x1, int x2, int x3) {
     int mask = 0;
     
     if (n >= 2) {
-        int bit = (x1 == b) ? 1 : 0;
+        int bit = 0;
+        if (x1 == b) bit = 1;
         mask = (mask << 1) | bit;
     }
     if (n >= 3) {
-        int bit = (x2 == b) ? 1 : 0;
+        int bit = 0;
+        if (x2 == b) bit = 1;
         mask = (mask << 1) | bit;
     }
     if (n >= 4) {
-        int bit = (x3 == b) ? 1 : 0;
+        int bit = 0;
+        if (x3 == b) bit = 1;
         mask = (mask << 1) | bit;
     }
     
@@ -34,7 +37,8 @@ int pal2DecodificarValor(int n, int a, int b, int rank, int posicao) {
     int shift = n - 1 - posicao;
     int bit = (mask >> shift) & 1;
     
-    return bit ? b : a;
+    if (bit) return b;
+    return a;
 }
 
 int pal3ObterB(int n, int x0, int x1, int x2, int x3) {
