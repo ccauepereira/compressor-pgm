@@ -33,20 +33,23 @@ imagem_original.pgm + bitstream + reconstruída  ▼
 
 ### O que já funciona e compila hoje
 
-O primeiro módulo do trabalho final — **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) — já está implementado com compilação separada:
+Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) estão implementados com compilação separada:
 
-- `make check-bitstream` — compila separadamente `src/bitstream.c` e `tests/test_bitstream.c`, linka `build/test_bitstream` e executa a suíte de verificação de bits (MSB-first, padding, erros e contextos intercalados).
+- `make check-bitstream` — compila separadamente e executa a suíte de verificação de bits (MSB-first, padding, erros e contextos intercalados).
+- `make check-pgm` — compila separadamente e executa a suíte unitária e negativa de leitura/escrita PGM (`P2` e `P5`).
+- `make all` — compila os binários de teste em `build/`.
+- `make check` — executa todas as suítes ativas (`check-bitstream` e `check-pgm`).
 
-O módulo de bitstream está implementado e pode ser compilado e verificado com `make check-bitstream`. `make all` compila o teste e `make check` o executa. O código de sensores está no commit `cdb55d4` da branch `fase-1.0-runtime-hardening`.
+Para testar o módulo PGM sobre cópias dos lotes oficiais extraídos fora do repositório, execute `find DIRETORIO -name '*.pgm' | sort | xargs ./build/test_pgm`. O código histórico de sensores permanece no commit `cdb55d4` da branch `fase-1.0-runtime-hardening`.
 
 ### O que ainda está planejado (pendente de implementação)
 
-O módulo `bitstream` já foi criado em `include/bitstream.h`, `src/bitstream.c` e `tests/test_bitstream.c`. Os demais módulos do compressor AMBTC/PGM permanecem pendentes (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
+Os módulos `bitstream` e `pgm` já estão implementados e testados. Os demais módulos do compressor AMBTC permanecem pendentes (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
 
 - **Pontos de entrada (`apps/`):** `encoder.c`, `decoder.c`, `avaliador.c`.
-- **Interfaces (`include/`):** `pgm.h`, `ambtc.h`, `metricas.h`.
-- **Implementações (`src/`):** `pgm.c`, `ambtc.c`, `metricas.c`.
-- **Testes (`tests/`):** testes unitários de PGM, AMBTC, métricas e testes ponta a ponta (`encoder → decoder → avaliador`).
+- **Interfaces (`include/`):** `ambtc.h`, `metricas.h`.
+- **Implementações (`src/`):** `ambtc.c`, `metricas.c`.
+- **Testes (`tests/`):** testes unitários de AMBTC, métricas e testes ponta a ponta (`encoder → decoder → avaliador`).
 - **Experimento posterior:** estudo de filtro aprendido pós-decodificação (registrado em `docs/arquitetura.md` e `docs/equipe/caue.md` como etapa futura, fora do núcleo mínimo).
 
 ---
@@ -55,17 +58,18 @@ O módulo `bitstream` já foi criado em `include/bitstream.h`, `src/bitstream.c`
 
 ```text
 apps/               # Pontos de entrada do trabalho final (encoder, decoder, avaliador - pendentes)
-include/            # Headers públicos (bitstream.h implementado; demais pendentes)
-src/                # Implementações dos módulos (bitstream.c implementado; demais pendentes)
-tests/              # Suíte de testes do trabalho final (test_bitstream.c implementado)
+include/            # Headers públicos (bitstream.h e pgm.h implementados; demais pendentes)
+src/                # Implementações dos módulos (bitstream.c e pgm.c implementados; demais pendentes)
+tests/              # Suíte de testes do trabalho final (test_bitstream.c e test_pgm.c implementados)
 docs/
   arquitetura.md    # Responsabilidades dos módulos, contratos e decisões técnicas
   bitstream.md      # Contrato, estrutura e testes do módulo de bitstream
+  pgm.md            # Contrato, política de validação e testes do módulo PGM
   desafio.md        # Resumo do enunciado oficial do trabalho final
   equipe/
     SKILL.md        # Guia de uso de IA e prompt inicial para a equipe
     caue.md         # Auditoria, exemplo didático de bits e ideias de melhorias
-Makefile            # Alvos do trabalho final (check-bitstream) e alvos legados ativos
+Makefile            # Alvos do trabalho final (all, check-bitstream, check-pgm, check, clean)
 README.md           # Este documento
 .gitignore          # Ignora binários de compilação e arquivos temporários
 ```
@@ -91,6 +95,7 @@ Os executáveis produzidos na raiz, objetos e temporários são ignorados pelo `
 - [`docs/desafio.md`](docs/desafio.md): resumo normativo do enunciado oficial do trabalho final (`trabalho_final.pdf`).
 - [`docs/arquitetura.md`](docs/arquitetura.md): divisão modular, contratos a combinar pela equipe (começando pelo formato binário) e registro do filtro aprendido como experimento posterior.
 - [`docs/bitstream.md`](docs/bitstream.md): documentação técnica do módulo de bits adaptado do legado, structs, contratos e casos testados.
+- [`docs/pgm.md`](docs/pgm.md): documentação técnica do módulo PGM (`P2`/`P5`), posse de memória, regras de validação e decisões pendentes.
 - [`docs/equipe/SKILL.md`](docs/equipe/SKILL.md): boas práticas para uso assistido por IA no desenvolvimento em C e prompt inicial reutilizável.
 - [`docs/equipe/caue.md`](docs/equipe/caue.md): auditoria do legado, exemplo passo a passo do módulo de bits e registro de ideias futuras.
 
@@ -128,3 +133,12 @@ Na adaptação das primitivas de bits do legado para o compressor AMBTC, foi uti
 ### Revisão e limpeza com Codex
 
 Codex revisou o bitstream, reforçou a verificação de falhas de criação de arquivos temporários nos testes e atualizou Makefile e documentação para retirar a árvore de sensores. A equipe deve revisar os resultados e preencher os dados de identificação dos fontes.
+
+### Módulo PGM (implementação e auditoria independente)
+
+O exemplo do professor em `pgm.zip` inspirou a representação de dimensões e buffer linear; a leitura, escrita e validação foram reimplementadas do zero.
+
+- **Implementação inicial (Codex):** criou `include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c` e os alvos de compilação PGM no `Makefile`, validando a leitura dos 39 PGMs oficiais e dos cinco exemplos com ruído.
+- **Auditoria independente e correções (Antigravity / Gemini):** auditou o código PGM em cópia temporária (`/tmp`) com sanitizers (`-fsanitize=address,undefined`) e testes extras sobre os 39 PGMs oficiais e os cinco exemplos, identificando e corrigindo: rejeição de bytes NUL (`0x00`) dentro de tokens do cabeçalho/amostras P2, códigos de erro específicos de overflow por campo (`PGM_DIMENSOES`, `PGM_MAXVAL`, `PGM_AMOSTRA`), encerramento de comentários em `CR` ou `LF`, quebra de linhas P2 em até 70 caracteres, remoção de arquivo parcial em erro de escrita, refatoração de `src/pgm.c` em funções auxiliares menores, ampliação de `tests/test_pgm.c`, consolidação do `Makefile` e criação de [`docs/pgm.md`](docs/pgm.md).
+
+**Pendência de revisão humana:** a equipe deve revisar o código e os testes, preencher os cabeçalhos obrigatórios (§6 do PDF), confirmar com o professor a política de `maxval` e do `LF` final em `P5`, e remover comentários do corpo na versão de apresentação (`main`).

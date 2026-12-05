@@ -48,7 +48,7 @@ Após retirar a compilação do legado do alvo padrão, confirmei em uma cópia 
 
 ### Estado e decisões para a equipe
 
-O módulo de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c` e alvo `make check-bitstream` no [Makefile](../../Makefile)) já está **implementado e testado** como primeiro passo do plano de limpeza (detalhes técnicos em [`docs/bitstream.md`](../bitstream.md)). Os demais diretórios (`apps/` e o restante de `src/`, `include/` e `tests/`) continuam com `.gitkeep`. Leitura e escrita P2/P5, núcleo AMBTC, executáveis (`encoder`, `decoder`, `avaliador`), métricas e testes ponta a ponta do trabalho final permanecem **pendentes**. Limiar de menor erro, blocos adaptativos e restauração aprendida por imagem continuam registrados apenas como **ideias a testar** depois da versão básica.
+Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) já estão **implementados e testados** via `make check` no [Makefile](../../Makefile) (detalhes em [`docs/bitstream.md`](../bitstream.md) e [`docs/pgm.md`](../pgm.md)). Os demais módulos (núcleo AMBTC, executáveis `encoder`, `decoder`, `avaliador`, métricas e testes ponta a ponta) permanecem **pendentes**. Limiar de menor erro, blocos adaptativos e restauração aprendida por imagem continuam registrados apenas como **ideias a testar** depois da versão básica.
 
 - **O que entra primeiro.** Feche as interfaces e o contrato binário com assinatura, versão, dimensões, `maxval` ou faixa declarada, tamanho de bloco, ordem de pixels e campos, ordem de bytes, padding, parâmetros e validação de EOF. A ordem proposta para implementar e validar esses módulos está no plano abaixo.
 - **O que fica no legado.** Codec08, protocolo e CLIs 1.0, ULEB128 do perfil, modos RAW/CONST/AP/DELTA, simuladores, fórmulas de custo e vetores específicos de sensores. Preserve a comparação de custo e a estratégia de testes como referência.
@@ -111,8 +111,8 @@ Com as mesmas funções, gravar o bloco da Figura 3 (`escrever_byte(&e, 194)`, `
 
 #### O que já está implementado vs. ideias futuras
 
-- **Já implementado:** módulo genérico de bitstream (`include/bitstream.h`, `src/bitstream.c`), suíte unitária/negativa (`tests/test_bitstream.c`, `make check-bitstream` com 187 verificações passando) e documentação em [`docs/bitstream.md`](../bitstream.md).
-- **Ainda pendente (núcleo base):** leitura/escrita PGM P2/P5, algoritmo AMBTC 4×4 básico, cabeçalho do bitstream da imagem, executáveis (`encoder`, `decoder`, `avaliador`) e geração de `resultados.csv`.
+- **Já implementado:** módulos de bitstream (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e PGM (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), executáveis por `make check` e documentados em [`docs/bitstream.md`](../bitstream.md) e [`docs/pgm.md`](../pgm.md).
+- **Ainda pendente (núcleo base):** algoritmo AMBTC 4×4 básico, cabeçalho do bitstream da imagem, executáveis (`encoder`, `decoder`, `avaliador`), métricas e geração de `resultados.csv`.
 - **Ideias ainda a testar (experimentos futuros):** limiar de menor erro, quantização de tons / modos adaptativos (categorias A e B) e filtro de restauração aprendido por imagem descritos abaixo.
 
 ### Teste proposto com bytes calculados à mão
@@ -152,3 +152,7 @@ Compare duas versões completas sob o mesmo orçamento em bytes por imagem. Uma 
 ## Revisão do bitstream e limpeza
 
 O módulo de bits da árvore principal mantém a ordem MSB, o preenchimento em zero e os testes com bytes exatos e entradas truncadas. O histórico do projeto de sensores está em `cdb55d4`, consultável com `git show cdb55d4:src/runtime/codificador/bit_writer.c`. CONST, DELTA e o filtro aprendido permanecem como experimentos futuros descritos acima.
+
+## Exemplo de leitura PGM
+
+Uma imagem P2 `2 1` com `maxval 15` e pixels `3 15` gera largura 2, altura 1 e vetor `[3, 15]`. Inicialize `ImagemPGM imagem = {0}`, chame `pgm_ler("imagem.pgm", &imagem)` e confira o retorno com `pgm_mensagem`. No sucesso, `imagem.pixels[0]` vale 3. Libere com `pgm_liberar(&imagem)`. O mesmo vetor pode ser escrito em P2 ou P5 com `pgm_escrever`. Para P5, o leitor consome exatamente o raster antes de tratar o LF final aceito nos arquivos oficiais.

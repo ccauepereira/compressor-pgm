@@ -6,10 +6,12 @@ LDFLAGS = -lm
 # ============================================================================
 # Trabalho Final — Compressor de imagens PGM baseado em AMBTC
 # ============================================================================
-# Modulo de bitstream ativo; demais modulos (pgm, ambtc, metricas, apps)
-# serao adicionados conforme forem implementados.
+# Modulos ativos: bitstream e pgm.
+# Demais modulos (ambtc, metricas e apps) serao adicionados conforme avancarem.
 BUILD_DIR = build
 INC_DIR = include
+
+.PHONY: all check check-bitstream check-pgm clean help
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -23,20 +25,33 @@ $(BUILD_DIR)/test_bitstream.o: tests/test_bitstream.c include/bitstream.h | $(BU
 $(BUILD_DIR)/test_bitstream: $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/test_bitstream.o
 	$(CC) $(CFLAGS) $^ -o $@
 
+$(BUILD_DIR)/pgm.o: src/pgm.c include/pgm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -c src/pgm.c -o $@
+
+$(BUILD_DIR)/test_pgm.o: tests/test_pgm.c include/pgm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -c tests/test_pgm.c -o $@
+
+$(BUILD_DIR)/test_pgm: $(BUILD_DIR)/pgm.o $(BUILD_DIR)/test_pgm.o
+	$(CC) $(CFLAGS) $^ -o $@
+
+all: $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm
+
 check-bitstream: $(BUILD_DIR)/test_bitstream
 	./$(BUILD_DIR)/test_bitstream
 
-.PHONY: all check check-bitstream clean help
+check-pgm: $(BUILD_DIR)/test_pgm
+	./$(BUILD_DIR)/test_pgm
 
-all: $(BUILD_DIR)/test_bitstream
-
-check: check-bitstream
+check: check-bitstream check-pgm
 
 help:
-	@echo "all             - compila o teste de bitstream"
+	@echo "all             - compila os testes de bitstream e PGM"
 	@echo "check-bitstream - compila e executa os testes de bits"
-	@echo "check           - executa os testes disponíveis"
-	@echo "clean           - remove os arquivos gerados de bitstream"
+	@echo "check-pgm       - compila e executa os testes PGM"
+	@echo "check           - executa todos os testes disponiveis"
+	@echo "clean           - remove os objetos, binarios e temporarios de build/"
 
 clean:
-	rm -f $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/test_bitstream.o $(BUILD_DIR)/test_bitstream
+	rm -f $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/test_bitstream.o $(BUILD_DIR)/test_bitstream \
+		$(BUILD_DIR)/pgm.o $(BUILD_DIR)/test_pgm.o $(BUILD_DIR)/test_pgm \
+		$(BUILD_DIR)/pgm_fixture.tmp $(BUILD_DIR)/pgm_saida.tmp

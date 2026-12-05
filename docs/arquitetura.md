@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** o módulo de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) foi implementado e validado com compilação separada (`make check-bitstream`). Os demais módulos (`pgm`, `ambtc`, `metricas` e `apps/`) permanecem **pendentes de implementação**. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) foram implementados e validados com compilação separada (`make check`). Os demais módulos (`ambtc`, `metricas` e `apps/`) permanecem **pendentes de implementação**. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -21,14 +21,15 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
 
 ## 2. Módulos pendentes e responsabilidades
 
-### 2.1 `include/pgm.h` e `src/pgm.c` — Manipulação de imagens PGM *(pendente)*
+### 2.1 `include/pgm.h` e `src/pgm.c` — Manipulação de imagens PGM *(implementado)*
 
 - **Responsabilidade:** leitura, validação e escrita de imagens em tons de cinza no formato PGM (`P2` ASCII e `P5` binário).
-- **Escopo previsto:**
-  - Estrutura de dados da imagem (largura, altura, valor máximo `maxval`, ponteiro para pixels `uint8_t *`).
-  - Ignorar comentários (`# ...`) corretamente durante o parsing do cabeçalho PGM.
-  - Validar dimensões positivas, `maxval` compatível (ex.: `1..255` para 8 bits por pixel) e tamanho real dos dados contra EOF prematuro ou estouro de alocação.
-  - Funções de alocação e liberação explícita de memória sem vazamentos.
+- **Implementado:**
+  - Estrutura `ImagemPGM` (`largura`, `altura`, `maxval`, `uint8_t *pixels`) e códigos de erro `ErroPGM` com descrições via `pgm_mensagem`.
+  - Parser de cabeçalho e amostras `P2`/`P5` com suporte a comentários (`#` até LF ou CR), rejeição de bytes NUL em tokens, proteção contra overflow de dimensões/`maxval`/amostras e leitura segura de bytes especiais (`0x23`, `0x0A`, `0x20`) no raster `P5`.
+  - Política explícita para `maxval` (`1..255`, limite superior) e tolerância a um único `LF` final em `P5` (rejeitando demais excedentes).
+  - Validação de dimensões do trabalho (`pgm_dimensoes_trabalho`), escrita `P2` (linhas ≤ 70 caracteres) e `P5`, e liberação explícita (`pgm_liberar`).
+  - Documentação em [`docs/pgm.md`](pgm.md) e suíte em `tests/test_pgm.c` (`make check-pgm`).
 
 ### 2.2 `include/bitstream.h` e `src/bitstream.c` — E/S de bitstream *(implementado)*
 
@@ -97,7 +98,7 @@ Este é o **contrato prioritário** porque acopla diretamente `encoder.c`, `deco
 
 ### 3.2 Contratos internos de API (`include/*.h`)
 
-- **`pgm.h`:** representação da struct `PgmImage`, convenção de retorno de erro (ex.: `0` sucesso / código negativo ou `bool` + enum de erro) e propriedade de memória (`pgm_free`).
+- **`pgm.h`:** struct `ImagemPGM`, enum `ErroPGM`, constantes `PGM_FORMATO_P2`/`PGM_FORMATO_P5` e funções `pgm_ler`, `pgm_escrever`, `pgm_liberar`, `pgm_dimensoes_trabalho` e `pgm_mensagem`. Ver [`docs/pgm.md`](pgm.md).
 - **`bitstream.h`:** contextos `EscritorBits` e `LeitorBits`, enum `BitstreamErro`, funções `iniciar_escritor`/`escrever_bits`/`escrever_byte`/`alinhar_escritor_byte`/`finalizar_escritor` e `iniciar_leitor`/`ler_bits`/`ler_byte`/`alinhar_leitor_byte`/`finalizar_leitor` (até 32 bits por chamada, MSB-first, padding em zero). Ver [`docs/bitstream.md`](bitstream.md).
 - **`ambtc.h`:** assinatura da função de codificação/decodificação por bloco e por imagem inteira, sem dependência direta de `FILE *`.
 - **`metricas.h`:** struct de resultados (`mse`, `psnr`, `bpp`, `cr`, bytes comprimidos) e formatação padronizada para o `avaliador`.
