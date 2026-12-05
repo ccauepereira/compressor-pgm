@@ -1,6 +1,53 @@
+# Diretórios e objetos de compilação
 build/
+*.o
+*.a
+*.so
+*.out
+*.d
+
+# Binários planejados do trabalho final (AMBTC / PGM)
+encoder
+decoder
+avaliador
+test_*
+
+# Binários legados (simulador, benchmarks e runtime 1.0)
+simulador
+rodar_testes
+rodar_testes_adicionais
+benchmark
+testes_benchmark
+fase074rb
+testes_fase074rb
 codificador
 decodificador
-comprimido.bin
-runtime-test.bin
+testes_codec08
 testes_runtime_*
+
+# Arquivos binários e temporários de execução/teste
+*.bin
+*.tmp
+*.log
+comprimido.bin
+codec-bit-test.bin
+runtime-test.bin
+
+# Backups, patches e editor/sistema
+*.patch
+*.orig
+*.rej
+*.bak
+*~
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Cobertura e Python
+*.gcda
+*.gcno
+*.gcov
+coverage/
+__pycache__/
+*.pyc
