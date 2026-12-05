@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** todos os módulos do trabalho final listados abaixo estão **pendentes de implementação**. Os arquivos `.c` e `.h` serão criados em `apps/`, `include/`, `src/` e `tests/` somente quando houver código real correspondente. O código da fase anterior (`fase-1.0-runtime-hardening`) foi preservado integralmente em `legacy/`.
+> **Estado atual:** o módulo de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) foi implementado e validado com compilação separada (`make check-bitstream`). Os demais módulos (`pgm`, `ambtc`, `metricas` e `apps/`) permanecem **pendentes de implementação**. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -30,13 +30,14 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
   - Validar dimensões positivas, `maxval` compatível (ex.: `1..255` para 8 bits por pixel) e tamanho real dos dados contra EOF prematuro ou estouro de alocação.
   - Funções de alocação e liberação explícita de memória sem vazamentos.
 
-### 2.2 `include/bitstream.h` e `src/bitstream.c` — E/S de bitstream *(pendente)*
+### 2.2 `include/bitstream.h` e `src/bitstream.c` — E/S de bitstream *(implementado)*
 
-- **Responsabilidade:** leitura e escrita estruturada de cabeçalhos, campos de largura variável/fixa e mapas de bits em arquivo binário.
-- **Escopo previsto:**
-  - Escrita e leitura bit a bit (acumulador de bits com ordem de bits definida) e byte a byte.
-  - Preenchimento controlado (padding) ao finalizar a escrita e verificação de EOF / integridade na leitura.
-  - Códigos de erro claros para arquivo inexistente, stream truncado ou falha de E/S.
+- **Responsabilidade:** leitura e escrita estruturada de campos de `0` a `32` bits e bytes em arquivo binário, usando contextos explícitos (`EscritorBits` e `LeitorBits`) sem estado global.
+- **Implementado:**
+  - Escrita e leitura bit a bit em ordem **MSB-first** e preenchimento (padding) com bits `0` nos bits menos significativos do último byte parcial.
+  - Validação de larguras (`0..32` bits) e verificação se o valor cabe na largura solicitada antes de alterar o acumulador.
+  - Alinhamento explícito em fronteira de byte (`alinhar_escritor_byte`, `alinhar_leitor_byte`) e finalização com checagem de padding zero, bytes extras opcionais (`exigir_fim_arquivo`) e distinção entre `BITSTREAM_ERR_EOF` e `BITSTREAM_ERR_IO` via `ferror`.
+  - Documentação detalhada em [`docs/bitstream.md`](bitstream.md) e suíte unitária/negativa em `tests/test_bitstream.c` (`make check-bitstream`).
 
 ### 2.3 `include/ambtc.h` e `src/ambtc.c` — Núcleo AMBTC *(pendente)*
 
@@ -97,7 +98,7 @@ Este é o **contrato prioritário** porque acopla diretamente `encoder.c`, `deco
 ### 3.2 Contratos internos de API (`include/*.h`)
 
 - **`pgm.h`:** representação da struct `PgmImage`, convenção de retorno de erro (ex.: `0` sucesso / código negativo ou `bool` + enum de erro) e propriedade de memória (`pgm_free`).
-- **`bitstream.h`:** abertura para leitura/escrita, assinatura de `write_bits` / `read_bits` (largura máxima em bits por chamada) e fechamento com flush/validação.
+- **`bitstream.h`:** contextos `EscritorBits` e `LeitorBits`, enum `BitstreamErro`, funções `iniciar_escritor`/`escrever_bits`/`escrever_byte`/`alinhar_escritor_byte`/`finalizar_escritor` e `iniciar_leitor`/`ler_bits`/`ler_byte`/`alinhar_leitor_byte`/`finalizar_leitor` (até 32 bits por chamada, MSB-first, padding em zero). Ver [`docs/bitstream.md`](bitstream.md).
 - **`ambtc.h`:** assinatura da função de codificação/decodificação por bloco e por imagem inteira, sem dependência direta de `FILE *`.
 - **`metricas.h`:** struct de resultados (`mse`, `psnr`, `bpp`, `cr`, bytes comprimidos) e formatação padronizada para o `avaliador`.
 
@@ -113,6 +114,6 @@ Fica registrado como **experimento posterior** (fora do escopo mínimo obrigató
 
 ---
 
-## 5. Código legado (`legacy/`)
+## 5. Histórico do projeto anterior
 
-Os arquivos da etapa anterior (`fase-1.0-runtime-hardening`) foram movidos para `legacy/` (`apps/`, `include/`, `src/`, `tests/`) apenas como histórico técnico e referência de boas práticas em C11 (escrita/leitura de bits, testes negativos e separação encoder/decoder). Os alvos do `Makefile` foram ajustados para que a suíte legada continue compilando e passando durante a transição.
+O código de sensores está no commit `cdb55d4` da branch `fase-1.0-runtime-hardening`. Consulte, por exemplo, `git show cdb55d4:src/runtime/codificador/bit_writer.c`. As primitivas de bits e suas estratégias de teste foram adaptadas em `src/bitstream.c` e `tests/test_bitstream.c`.

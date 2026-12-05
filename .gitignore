@@ -7,31 +7,32 @@ build/
 *.d
 
 # Binários planejados do trabalho final (AMBTC / PGM)
-encoder
-decoder
-avaliador
-test_*
+/encoder
+/decoder
+/avaliador
 
 # Binários legados (simulador, benchmarks e runtime 1.0)
-simulador
-rodar_testes
-rodar_testes_adicionais
-benchmark
-testes_benchmark
-fase074rb
-testes_fase074rb
-codificador
-decodificador
-testes_codec08
-testes_runtime_*
+/simulador
+/rodar_testes
+/rodar_testes_adicionais
+/benchmark
+/testes_benchmark
+/fase074rb
+/testes_fase074rb
+/codificador
+/decodificador
+/testes_codec08
+/testes_runtime_primitives
+/testes_runtime_conformance
+/testes_runtime_hostile
+/testes_runtime_deep
+/testes_runtime_xdeep
 
 # Arquivos binários e temporários de execução/teste
 *.bin
+!/saidas/bitstreams/**/*.bin
 *.tmp
 *.log
-comprimido.bin
-codec-bit-test.bin
-runtime-test.bin
 
 # Backups, patches e editor/sistema
 *.patch
