@@ -87,6 +87,19 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "conferir dimensoes, maxval e pixels lidos de P2");
     pgm_liberar(&imagem);
 
+    /* P2 encerrando diretamente no ultimo digito antes de EOF (sem LF final). */
+    conferir(resultado,
+             gravar_fixture(CAMINHO_FIXTURE,
+                            "P2\n# inicio\n2 # largura\n1\n15\n3 15",
+                            strlen("P2\n# inicio\n2 # largura\n1\n15\n3 15")),
+             "gravar fixture P2 sem LF apos ultimo pixel");
+    conferir(resultado,
+             pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK &&
+             imagem.largura == 2U && imagem.altura == 1U && imagem.maxval == 15U &&
+             imagem.pixels != NULL && imagem.pixels[0] == 3U && imagem.pixels[1] == 15U,
+             "ler P2 encerrando no ultimo digito antes de EOF");
+    pgm_liberar(&imagem);
+
     /* P2 com comentario colado no ultimo pixel sem LF final. */
     testar_caso_erro(resultado,
                      "P2 com comentario colado no ultimo pixel sem LF",

@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) foram implementados e validados com compilação separada (`make check`). Os demais módulos (`ambtc`, `metricas` e `apps/`) permanecem **pendentes de implementação**. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e o núcleo **AMBTC 4×4 de um bloco em memória** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`) foram implementados e validados com compilação separada (`make check`). Os demais componentes (formato binário da imagem completa, particionamento da imagem inteira, `metricas` e `apps/`) permanecem **pendentes de implementação**. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -40,16 +40,17 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
   - Alinhamento explícito em fronteira de byte (`alinhar_escritor_byte`, `alinhar_leitor_byte`) e finalização com checagem de padding zero, bytes extras opcionais (`exigir_fim_arquivo`) e distinção entre `BITSTREAM_ERR_EOF` e `BITSTREAM_ERR_IO` via `ferror`.
   - Documentação detalhada em [`docs/bitstream.md`](bitstream.md) e suíte unitária/negativa em `tests/test_bitstream.c` (`make check-bitstream`).
 
-### 2.3 `include/ambtc.h` e `src/ambtc.c` — Núcleo AMBTC *(pendente)*
+### 2.3 `include/ambtc.h` e `src/ambtc.c` — Núcleo AMBTC *(bloco 4×4 implementado; imagem completa pendente)*
 
-- **Responsabilidade:** codificação e decodificação de blocos da imagem pelo método AMBTC.
-- **Escopo previsto:**
-  - Particionamento da imagem em blocos $B \times B$ (ex.: $4 \times 4$, conforme definido no contrato/enunciado), com estratégia explícita para dimensões não múltiplas de $B$ (ex.: padding por replicação de borda ou truncamento no decoder).
-  - Para cada bloco (com $m = B^2$ pixels):
-    1. Calcular a média $\bar{x}$ do bloco.
-    2. Separar os pixels em dois grupos ($x_i \ge \bar{x}$ e $x_i < \bar{x}$) e calcular o desvio absoluto médio ou diretamente os dois níveis representativos $a$ (nível baixo) e $b$ (nível alto) que preservam a média e o primeiro momento absoluto do bloco.
-    3. Gerar o bitmap de $m$ bits indicando se cada pixel pertence ao nível baixo (`0`) ou alto (`1`).
-  - Reconstrução de cada bloco no decoder atribuindo $a$ ou $b$ conforme o bitmap.
+- **Responsabilidade:** codificação e decodificação de blocos da imagem pelo método AMBTC, sem dependência direta de `FILE *`.
+- **Implementado (bloco 4×4 em memória):**
+  - Estrutura `BlocoAMBTC4x4` (`tom_alto`, `tom_baixo`, `mapa` em `uint16_t`), enum `AmbtcErro` e constantes `AMBTC_LADO_BLOCO_4X4 = 4U` e `AMBTC_PIXELS_BLOCO_4X4 = 16U`.
+  - `ambtc_codificar_bloco_4x4`: calcula a soma em `uint32_t`, classifica pixels por `16 * pixel >= soma` (sem ponto flutuante), empacota o mapa de 16 bits com o primeiro pixel no bit 15 e o último no bit 0 (`<<`, `|`), calcula `a` (tom alto, grupo `1`) e `b` (tom baixo, grupo `0`) com arredondamento inteiro ao mais próximo (empate `0,5` para cima) e trata blocos uniformes (`mapa = 0xFFFF`, `tom_alto = tom_baixo = pixel`) sem divisão por zero.
+  - `ambtc_decodificar_bloco_4x4` e `ambtc_obter_bit_mapa_4x4`: extraem os bits via `>>` e `&` e reconstroem os 16 pixels atribuindo `tom_alto` (`a`) para bit `1` e `tom_baixo` (`b`) para bit `0`.
+  - Documentação em [`docs/ambtc.md`](ambtc.md) e suíte determinística em `tests/test_ambtc.c` (`make check-ambtc`), incluindo a Figura 3 do enunciado (`a = 194`, `b = 25`, `mapa = 0xC711`).
+- **Pendente (próximas etapas):**
+  - Iteração sobre os blocos inteiros de uma imagem PGM quadrada (`128`, `256`, `512` ou `1024`) e integração com o contrato binário do arquivo comprimido.
+  - Eventuais melhorias futuras (limiar de menor erro, quantização de tons, blocos maiores/adaptativos) após fechar o baseline completo.
 
 ### 2.4 `include/metricas.h` e `src/metricas.c` — Métricas de avaliação *(pendente)*
 
@@ -92,7 +93,7 @@ Este é o **contrato prioritário** porque acopla diretamente `encoder.c`, `deco
 3. **Estratégia de bordas:** como blocos parciais na borda direita/inferior são preenchidos no encoder e recortados para `width × height` no decoder.
 4. **Ordem de varredura e empacotamento por bloco:**
    - Ordem dos blocos na imagem (*row-major*: esquerda para direita, topo para base).
-   - Ordem dos campos de cada bloco (ex.: nível baixo `a` em 8 bits, nível alto `b` em 8 bits, seguidos dos bits do mapa de bits).
+   - Ordem dos campos de cada bloco (conforme §2.1 do PDF: tom alto `a` em 8 bits, tom baixo `b` em 8 bits, seguidos dos bits do mapa de bits).
    - Ordem dos bits dentro de cada byte (MSB-first ou LSB-first) e ordem dos pixels dentro do bloco.
 5. **Finalização do stream:** regra de padding do último byte (bits zerados) e verificação de ausência de lixo após o último bloco (*trailing bytes*).
 
@@ -100,7 +101,7 @@ Este é o **contrato prioritário** porque acopla diretamente `encoder.c`, `deco
 
 - **`pgm.h`:** struct `ImagemPGM`, enum `ErroPGM`, constantes `PGM_FORMATO_P2`/`PGM_FORMATO_P5` e funções `pgm_ler`, `pgm_escrever`, `pgm_liberar`, `pgm_dimensoes_trabalho` e `pgm_mensagem`. Ver [`docs/pgm.md`](pgm.md).
 - **`bitstream.h`:** contextos `EscritorBits` e `LeitorBits`, enum `BitstreamErro`, funções `iniciar_escritor`/`escrever_bits`/`escrever_byte`/`alinhar_escritor_byte`/`finalizar_escritor` e `iniciar_leitor`/`ler_bits`/`ler_byte`/`alinhar_leitor_byte`/`finalizar_leitor` (até 32 bits por chamada, MSB-first, padding em zero). Ver [`docs/bitstream.md`](bitstream.md).
-- **`ambtc.h`:** assinatura da função de codificação/decodificação por bloco e por imagem inteira, sem dependência direta de `FILE *`.
+- **`ambtc.h`:** struct `BlocoAMBTC4x4` (`tom_alto`, `tom_baixo`, `mapa`), enum `AmbtcErro` e funções `ambtc_codificar_bloco_4x4`, `ambtc_decodificar_bloco_4x4`, `ambtc_obter_bit_mapa_4x4` e `ambtc_mensagem_erro`, sem dependência de `FILE *`. Ver [`docs/ambtc.md`](ambtc.md). (Assinaturas para imagem completa entram na etapa de integração.)
 - **`metricas.h`:** struct de resultados (`mse`, `psnr`, `bpp`, `cr`, bytes comprimidos) e formatação padronizada para o `avaliador`.
 
 ---

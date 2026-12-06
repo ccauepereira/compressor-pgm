@@ -34,6 +34,12 @@ build/
 *.tmp
 *.log
 
+# Datasets fornecidos externamente: manter só os marcadores dos diretórios
+/dados/oficiais/*
+!/dados/oficiais/.gitkeep
+/dados/exemplos/*
+!/dados/exemplos/.gitkeep
+
 # Backups, patches e editor/sistema
 *.patch
 *.orig

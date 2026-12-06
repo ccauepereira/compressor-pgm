@@ -4,7 +4,9 @@
 
 Enunciado resumido no [documento do desafio](../desafio.md). Consulte também a [arquitetura](../arquitetura.md) e o [README](../../README.md).
 
-## Auditoria da branch `trabalho-final`
+> **Leitura do histórico:** a auditoria abaixo descreve o commit `acd8095` e preserva as observações da época; caminhos em `legacy/`, estado do `.gitignore` e pendências mencionados nela podem ter mudado. Antes de qualquer tarefa, confira o checkout, o PDF e os commits atuais.
+
+## Auditoria histórica da branch `trabalho-final`
 
 A auditoria parte do commit `acd8095dbfd7f0b0112ff11ae1481986db6c3cd5` (`chore: organiza a estrutura do trabalho final`). O `origin` aponta para `https://github.com/ccauepereira/sensor-data` e `git ls-remote origin refs/heads/trabalho-final` confirmou o mesmo hash. Na revisão do plano de limpeza, o checkout estava alinhado ao remoto. Os dois guias já existiam como arquivos sem rastreamento e os diffs da árvore rastreada e do índice estavam vazios. O arquivo local ignorado `fix_ternary.patch` já existia. As decisões abaixo se apoiam na leitura dos fontes da base. A coluna de testes descreve verificações propostas para o novo compressor.
 
@@ -44,11 +46,29 @@ Após retirar a compilação do legado do alvo padrão, confirmei em uma cópia 
 
 - **Lote oficial.** Conferi os ZIPs com Python (`zipfile.testzip()`, cabeçalhos e comprimento do raster) e comparei `imagens_pgm(1).zip` com `imagens_pgm.zip` byte a byte. São a mesma cópia, com 39 P5 de `maxval = 255`, distribuídos em 14 de 256×256, 22 de 512×512 e 3 de 1024×1024. Há comentários em quatro cabeçalhos. Em `4.2.07.pgm` e `5.2.10.pgm` o primeiro comentário começa na mesma linha de `P5`. Os quatro comentados, incluindo `4.1.05.pgm` e `5.1.14.pgm`, têm um LF extra após os `largura × altura` bytes de raster. Os demais têm comprimento exato. O lote serve de referência oficial.
 - **Exemplos com ruído.** Comparei os cinco PGMs de `images.zip` com os respectivos arquivos dentro de `LerDiretorio.zip`, por nome e conteúdo byte a byte. Os cinco pares são iguais. Todos são P5 de `maxval = 255` e têm um LF após o raster. Use esses arquivos como casos adicionais e mantenha a política de bytes finais do PGM separada da validação estrita do bitstream comprimido.
-- **Origem e exemplos.** O `README.txt` descreve a origem TIFF, a conversão para cinza de 8 bits com ImageMagick e a inserção manual de comentários. Use o ZIP oficial na avaliação, pois o volume público tem 44 imagens. Os nomes que encontrei para os exemplos foram `pgm.zip` e `LerDiretorio.zip`, sem o sufixo citado no pedido. [USC SIPI, volume Miscellaneous](https://sipi.usc.edu/database/database.php?volume=misc)
+- **Origem e exemplos.** O `README.txt` descreve a origem TIFF, a conversão para cinza de 8 bits com ImageMagick e a inserção manual de comentários. Use o ZIP oficial na avaliação, pois o volume público tem 44 imagens. Nesta rodada, `images.zip` e `LerDiretorio.zip` foram localizados: os cinco pares de PGM têm nomes correspondentes e SHA-256 idêntico; foi extraído apenas `images.zip`. [USC SIPI, volume Miscellaneous](https://sipi.usc.edu/database/database.php?volume=misc)
+
+### Organização local dos dados e teste PGM (6/12/2026)
+
+Os diretórios de dados e saídas não existiam no checkout. Foram criados `dados/oficiais/`, `dados/exemplos/`, `dados/testes/`, `saidas/bitstreams/` e `saidas/reconstruidas/`. Extraí os PGMs de `~/Downloads/imagens_pgm(1).zip` e `images.zip` sem conversão; os nomes, tamanhos e SHA-256 dos membros dos ZIPs conferiram com os arquivos extraídos. Os arquivos originais ZIP não foram editados. O ZIP oficial tem 9.836.330 bytes; os arquivos extraídos somam 9.831.126 bytes. `images.zip` tem 721.906 bytes e seus cinco PGMs somam 721.028 bytes. `LerDiretorio.zip` tem 790.546 bytes, mas seus cinco PGMs são duplicatas byte a byte e não foram extraídos em paralelo.
+
+Comandos executados na raiz:
+
+```sh
+make build/test_pgm
+make check-pgm
+find dados/oficiais dados/exemplos -type f -name '*.pgm' -print0 | sort -z | xargs -0 ./build/test_pgm
+```
+
+`make check-pgm` passou com 87 verificações e nenhuma falha. O lote passou com 44 arquivos, 131 verificações no total e zero falhas. Todos foram identificados como P5 com `maxval=255`: 14 oficiais 256×256, 22 oficiais 512×512, 3 oficiais 1024×1024; exemplos: três 256×256 e dois 512×512. Quatro oficiais têm comentários no cabeçalho (`4.1.05.pgm`, `4.2.07.pgm`, `5.1.14.pgm`, `5.2.10.pgm`) e exatamente esses quatro têm um LF adicional após o raster. Os cinco exemplos têm um LF adicional; quatro têm comentários. Em 29 oficiais o pixel máximo é menor que o `maxval` declarado; isso não torna o PGM inválido, pois `maxval` define o limite da amostra e não precisa ser atingido. O teste leu todos sem alteração dos originais.
+
+Para reproduzir, obtenha os dois ZIPs na distribuição da disciplina e extraia apenas `*.pgm` para `dados/oficiais/` e `dados/exemplos/`, respectivamente. Os originais não foram incluídos no Git: o tamanho foi medido, mas não foi possível confirmar uma licença ou um canal público estável para distribuir os PGM preparados. O `.gitignore` deixa os dados locais fora do commit. Os `.gitkeep` mantêm os diretórios; `dados/testes/` continua vazio, pois a suíte PGM existente já cria e remove fixtures pequenas em `build/`. Saídas futuras em `saidas/` e `resultados.csv` continuam visíveis ao Git para a entrega.
+
+No início desta rodada, o único trabalho local não rastreado era `include/ambtc.h` e `src/ambtc.c`, que implementam o núcleo AMBTC 4×4 em andamento. Inspecionei a API e as regras declaradas (ordem de pixels, mapa de 16 bits, classificação pela média e médias dos grupos); não alterei nem compilei esses arquivos para preservar o trabalho do Gemini e evitar interferência enquanto o módulo está em andamento.
 
 ### Estado e decisões para a equipe
 
-Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) já estão **implementados e testados** via `make check` no [Makefile](../../Makefile) (detalhes em [`docs/bitstream.md`](../bitstream.md) e [`docs/pgm.md`](../pgm.md)). Os demais módulos (núcleo AMBTC, executáveis `encoder`, `decoder`, `avaliador`, métricas e testes ponta a ponta) permanecem **pendentes**. Limiar de menor erro, blocos adaptativos e restauração aprendida por imagem continuam registrados apenas como **ideias a testar** depois da versão básica.
+Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e o núcleo **AMBTC de um bloco 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`) já estão **implementados e testados** via `make check` no [Makefile](../../Makefile) (detalhes em [`docs/bitstream.md`](../bitstream.md), [`docs/pgm.md`](../pgm.md) e [`docs/ambtc.md`](../ambtc.md)). Os demais módulos (formato binário completo da imagem, executáveis `encoder`, `decoder`, `avaliador`, métricas e testes ponta a ponta) permanecem **pendentes**. Limiar de menor erro, quantização de tons, blocos adaptativos e filtro aprendido por imagem continuam registrados apenas como **ideias futuras** a testar depois da versão básica (sem ganhos de PSNR ou bpp presumidos antes de medições reais).
 
 - **O que entra primeiro.** Feche as interfaces e o contrato binário com assinatura, versão, dimensões, `maxval` ou faixa declarada, tamanho de bloco, ordem de pixels e campos, ordem de bytes, padding, parâmetros e validação de EOF. A ordem proposta para implementar e validar esses módulos está no plano abaixo.
 - **O que fica no legado.** Codec08, protocolo e CLIs 1.0, ULEB128 do perfil, modos RAW/CONST/AP/DELTA, simuladores, fórmulas de custo e vetores específicos de sensores. Preserve a comparação de custo e a estratégia de testes como referência.
@@ -111,9 +131,75 @@ Com as mesmas funções, gravar o bloco da Figura 3 (`escrever_byte(&e, 194)`, `
 
 #### O que já está implementado vs. ideias futuras
 
-- **Já implementado:** módulos de bitstream (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`) e PGM (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), executáveis por `make check` e documentados em [`docs/bitstream.md`](../bitstream.md) e [`docs/pgm.md`](../pgm.md).
-- **Ainda pendente (núcleo base):** algoritmo AMBTC 4×4 básico, cabeçalho do bitstream da imagem, executáveis (`encoder`, `decoder`, `avaliador`), métricas e geração de `resultados.csv`.
-- **Ideias ainda a testar (experimentos futuros):** limiar de menor erro, quantização de tons / modos adaptativos (categorias A e B) e filtro de restauração aprendido por imagem descritos abaixo.
+- **Já implementado:** módulos de bitstream (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), PGM (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e núcleo AMBTC de um bloco 4×4 em memória (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), executáveis por `make check` e documentados em [`docs/bitstream.md`](../bitstream.md), [`docs/pgm.md`](../pgm.md) e [`docs/ambtc.md`](../ambtc.md).
+- **Ainda pendente (núcleo base):** cabeçalho e formato binário da imagem inteira, particionamento da imagem em blocos, executáveis (`encoder`, `decoder`, `avaliador`), métricas (`MSE`, `PSNR`, `bpp`) e geração de `resultados.csv`.
+- **Ideias futuras (ainda não implementadas nem medidas):** limiar de menor erro, quantização de tons e blocos adaptativos (categorias A e B) e filtro aprendido por imagem descritos abaixo. Nenhum ganho de PSNR ou bpp é assumido sem medições reais.
+
+### Explicação acessível da Figura 3 para apresentar à equipe (Ana Marcela, Bruno e Ruan)
+
+Esta seção resume o cálculo exato da **Figura 3** do enunciado (`trabalho_final.pdf`, §2.1) exatamente como o módulo [`include/ambtc.h`](../../include/ambtc.h) / [`src/ambtc.c`](../../src/ambtc.c) executa, para facilitar a explicação em conjunto com **Ana Marcela Lucena Pontes**, **Bruno Vinicius Peregrino Bomfim** e **Ruan Fernandes Azevedo**.
+
+#### 1. O bloco 4×4 original (16 pixels)
+
+Lemos a matriz linha por linha, da esquerda para a direita e de cima para baixo (índices `0` a `15`):
+
+```text
+Linha 0 (índices  0..3):  121  114   56   47
+Linha 1 (índices  4..7):   37  200  247  255
+Linha 2 (índices  8..11):  16    0   12  169
+Linha 3 (índices 12..15):  43    5    7  251
+```
+
+#### 2. Soma e média do bloco
+
+- Somamos os 16 pixels: `338 + 739 + 197 + 306 = 1580`.
+- A média real é `1580 / 16 = 98,75`.
+- **Truque limpo em C sem ponto flutuante:** em vez de dividir por `16` e perder a fração `,75` (ou usar `double`), comparamos **`16 × pixel >= 1580`**. É exatamente a mesma conta matemática de `pixel >= 1580 / 16`, porque multiplicar os dois lados por `16` não muda a desigualdade — e o maior valor possível (`16 × 255 = 4080`) cabe com folga em `uint32_t`.
+
+#### 3. Separando cada pixel nos dois grupos e montando o mapa de 16 bits
+
+Regra:
+- se `16 × pixel >= 1580` → **bit `1`** (grupo alto);
+- se `16 × pixel < 1580` → **bit `0`** (grupo baixo).
+
+No `uint16_t mapa`, o primeiro pixel (índice `0`) entra no **bit 15** (mais significativo) e o último pixel (índice `15`) entra no **bit 0** (menos significativo), ou seja, `bit = 15 - indice`:
+
+| Linha | Pixels | `16 × pixel >= 1580`? | 4 bits da linha | Nibble hex |
+|---|---|---|---|---|
+| 0 | `121, 114, 56, 47` | `1936(V), 1824(V), 896(F), 752(F)` | `1 1 0 0` | `C` |
+| 1 | `37, 200, 247, 255` | `592(F), 3200(V), 3952(V), 4080(V)` | `0 1 1 1` | `7` |
+| 2 | `16, 0, 12, 169` | `256(F), 0(F), 192(F), 2704(V)` | `0 0 0 1` | `1` |
+| 3 | `43, 5, 7, 251` | `688(F), 80(F), 112(F), 4016(V)` | `0 0 0 1` | `1` |
+
+Juntando os quatro grupos de 4 bits na ordem das linhas: `1100 0111 0001 0001` em binário = **`0xC711`** em hexadecimal.
+
+#### 4. Calculando os dois tons representativos (`a` e `b`)
+
+Cada grupo é resumido pela sua média arredondada para o inteiro mais próximo (com empate exato em `0,5` arredondado para cima usando `(soma + quantidade / 2) / quantidade`):
+
+- **Grupo alto (`bit 1`):** 7 pixels (`121, 114, 200, 247, 255, 169, 251`), soma = `1357`.
+  - Conta real: `1357 / 7 = 193,857...` → **`a = 194`**.
+  - Conta inteira no código: `(1357 + 7 / 2) / 7 = (1357 + 3) / 7 = 1360 / 7 = 194`.
+- **Grupo baixo (`bit 0`):** 9 pixels (`56, 47, 37, 16, 0, 12, 43, 5, 7`), soma = `223`.
+  - Conta real: `223 / 9 = 24,777...` → **`b = 25`**.
+  - Conta inteira no código: `(223 + 9 / 2) / 9 = (223 + 4) / 9 = 227 / 9 = 25`.
+
+#### 5. Caso especial: bloco totalmente uniforme
+
+Se os 16 pixels forem todos iguais (por exemplo, todos `128`), então `16 × 128 == 2048 == soma`. Todos os pixels recebem bit `1` (`mapa = 0xFFFF`), o grupo alto fica com `16` pixels e o grupo baixo fica com **`0` pixels**. Para evitar divisão por zero, o código testa `if (quantidade_baixos == 0U)` e define diretamente `tom_alto = tom_baixo = pixels[0]`, exatamente como manda a §2.1 do PDF.
+
+#### 6. Reconstruindo o bloco no decodificador
+
+O decodificador recebe **apenas** `tom_alto = 194`, `tom_baixo = 25` e `mapa = 0xC711`. Para cada posição `i` de `0` a `15`, ele lê o bit `(mapa >> (15 - i)) & 1`: se for `1`, grava `194`; se for `0`, grava `25`. O resultado bate pixel a pixel com a Figura 3(c) do PDF:
+
+```text
+194  194   25   25
+ 25  194  194  194
+ 25   25   25  194
+ 25   25   25  194
+```
+
+Para conferir na prática na hora da reunião da equipe, basta rodar `make check-ambtc` (ou `make check` para rodar também `bitstream` e `pgm`).
 
 ### Teste proposto com bytes calculados à mão
 
@@ -156,3 +242,68 @@ O módulo de bits da árvore principal mantém a ordem MSB, o preenchimento em z
 ## Exemplo de leitura PGM
 
 Uma imagem P2 `2 1` com `maxval 15` e pixels `3 15` gera largura 2, altura 1 e vetor `[3, 15]`. Inicialize `ImagemPGM imagem = {0}`, chame `pgm_ler("imagem.pgm", &imagem)` e confira o retorno com `pgm_mensagem`. No sucesso, `imagem.pixels[0]` vale 3. Libere com `pgm_liberar(&imagem)`. O mesmo vetor pode ser escrito em P2 ou P5 com `pgm_escrever`. Para P5, o leitor consome exatamente o raster antes de tratar o LF final aceito nos arquivos oficiais.
+
+## Proposta de Cauê: AMBTC com volante de taxa–distorção
+
+A proposta de Cauê é combinar AMBTC, escolha matemática de como gastar os bits de cada imagem e, se for útil, uma recuperação final de qualidade. O nome **volante** designa o mecanismo de decisão no encoder: ele compara alternativas para os blocos e distribui o orçamento. Ele não recupera informação perdida por mágica nem tem acesso ao original no decoder. As ferramentas de IA ajudaram a discutir e organizar a proposta; registre a contribuição real de cada pessoa e ferramenta.
+
+As técnicas de taxa–distorção, AMBTC, predição e restauração têm precedentes na literatura: a contribuição proposta por Cauê é a combinação e adaptação ao desafio, ainda não comprovada como inédita ou superior. Os artigos citados na seção anterior fundamentam ideias específicas; não atribua uma técnica ao artigo sem verificar o texto.
+
+### A matemática do volante
+
+Para cada imagem original `I`, encontre uma representação AMBTC e sua reconstrução `R` que reduzam `SSE = soma((I - R)²)`, mantendo `8 × bytes_do_arquivo ≤ limite_bpp × largura × altura`. Para imagens de mesmo tamanho e faixa, minimizar SSE equivale a minimizar MSE e maximizar PSNR. A contagem inclui cabeçalho, modos, tons, mapas, parâmetros, padding e todo o restante do arquivo. A nota segue o critério oficial; não confundir a otimização por imagem com média de SSE ou MSE no conjunto.
+
+Uma maneira de procurar candidatos é usar `custo = erro + λ × bits`, escolhendo modos que tenham menor custo. Outra é comparar `redução_do_erro / bits_adicionais` entre refinamentos válidos. São estratégias de busca, não prova de melhor solução inteira. Dependências de predição ou codificação adaptativa podem mudar o custo de escolhas posteriores. O encoder deve conferir o arquivo final em disco; a taxa estimada é apenas uma ferramenta de decisão.
+
+Fluxo proposto: **PGM → análise e candidatos AMBTC → volante → quantização e escrita → arquivo binário → decoder independente → restauração opcional → PGM reconstruído**. O encoder deve simular fielmente a reconstrução do decoder; a restauração, caso usada, recebe somente dados transmitidos e pixels reconstruídos. Arredondamento, saturação, ordem e representação dos parâmetros precisam ser especificados.
+
+### Fases e missões sugeridas
+
+Os itens abaixo são um plano, não um relato de implementação. Use um prompt por missão e revise o resultado antes da seguinte; prompts adicionais podem ser necessários para corrigir falhas.
+
+| Fase | Missão e algoritmo | Evidência para avançar | Prompts previstos |
+|---|---|---|---:|
+| 0 | Conferir PDF, estado real do Git e trabalhos locais; revisar o bloco AMBTC existente. | Teste da matriz oficial, tons 194 e 25, mapa conforme convenção adotada; registrar divergências. | 1 |
+| 1 | Fechar contrato mínimo de arquivo e construir encoder, decoder e avaliador de referência AMBTC 4×4, aproveitando PGM e bitstream existentes. | Ida e volta com arquivo real, CLI independente e métricas verificadas; a referência com dois tons de 8 bits pode exceder o limite por causa do cabeçalho. | 2 |
+| 2 | Testar precisão de tons, começando por 7 e 6 bits, e cortes que minimizem erro após quantização. | Comparação justa com o mesmo formato e bytes reais; testar o vetor do professor separadamente da variante otimizada. | 2 |
+| 3 | Criar modos AMBTC para regiões suaves e texturizadas; avaliar 8×8 com mapa reduzido e subdivisão 4×4 para a categoria B. | Identificação de modo e todos os custos incluídos; comprovar que a proposta é permitida pelo enunciado. | 2 |
+| 4 | Implementar volante com candidatos, custos e controle de orçamento; começar com busca simples e determinística. | Comparação com força bruta em poucos blocos; limites respeitados no arquivo inteiro em cada imagem. | 2 |
+| 5 | Testar o reaproveitamento das ideias CONST e DELTA e, se justificadas, predição e Rice. | Comparar codec completo com e sem cada técnica, incluindo custo de sinalização e tempo. | 2 |
+| 6 | Testar a recuperação de Cauê: filtro de emendas com peso ajustado por imagem e enviado no arquivo. | Comparação sob mesmo teto e sem vazamento do original para o decoder; manter somente se compensar em PSNR e tempo. | 1 |
+| 7 | Avaliar as 39 imagens, imagem surpresa quando disponibilizada, determinismo, tempo e entrega. | CSV reproduzível, bpp real, PSNR e tempos por imagem, CLI e apresentação conferidos. | 2 |
+
+**Estimativa: 14 prompts iniciais**, entregues um por vez. Não é quantidade fixa: os resultados e a revisão da equipe podem mudar a sequência. Na fase 3, os modos não devem descaracterizar o AMBTC obrigatório; confirmar com o professor antes de depender de rampa pura, DCT ou variantes cujo enquadramento seja incerto.
+
+### Reaproveitamento do projeto de sensores
+
+- **Bitstream:** o módulo `include/bitstream.h` / `src/bitstream.c` já está implementado e testado (`make check-bitstream`), mantendo ordem MSB-first e padding em zero. A finalidade é armazenar o formato real quando o cabeçalho e o fluxo completo forem fechados.
+- **CONST:** a ideia de representar valores iguais pode inspirar um modo de bloco uniforme. O código antigo tratava sequências de sensores, então requer adaptação e sinalização próprias para imagens.
+- **DELTA:** diferenças podem inspirar a codificação dos tons usando blocos vizinhos já reconstruídos. O ganho depende da distribuição dos dados e do custo real; não copiar o protocolo antigo como se fosse um formato de imagem.
+- **Seleção e custos:** os antigos cálculos e benchmarks servem de referência para organizar escolhas, mas no AMBTC deve-se contabilizar também distorção, cabeçalho e arquivo físico. O histórico antigo deve ser consultado pelo commit registrado na auditoria.
+
+### Ideias condicionais, sem promessas
+
+- **Predição e entropia:** medir resíduos, estimativas e sobretudo tamanho dos arquivos reais; testar Rice primeiro se os dados justificarem. Entropia empírica não é tamanho final nem garante ganho.
+- **Gradiente e aprendizado:** o filtro linear com um peso permite solução por mínimos quadrados; testar gradiente não é necessário para esse caso. Quantização, clipping e custo de sinalização precisam entrar na medição.
+- **ResEncoder, redes e modo rampa:** ficam como pesquisa opcional após existir uma solução válida e mensurável. Não presumir permissão, velocidade ou ganho; confirmar regras, custo de pesos e capacidade da equipe de explicar.
+- **Envoltória convexa e λ:** úteis para estudar alternativas ao seletor simples, mas não garantem ótimo discreto quando os tamanhos e as escolhas interagem; testar contra força bruta em exemplos pequenos.
+
+### Dados, perfil observado e fronteira com experimentos futuros
+
+**Já verificado no checkout atual:**
+
+- Os 39 PGMs oficiais em `dados/oficiais/` e os 5 exemplos com ruído em `dados/exemplos/` estão presentes localmente (ignorados pelo `.gitignore`) e foram lidos sem falhas pelo módulo PGM (`make check-pgm` e execução em lote sobre os 44 arquivos).
+- Os módulos de base **`bitstream`**, **`pgm`** e o **núcleo AMBTC de um bloco `4×4`** estão implementados e testados com compilação separada (`make check`).
+- O perfil exploratório foi preservado em [`scripts/perfil_datasets.py`](../../scripts/perfil_datasets.py) e [`docs/perfil/`](../perfil/README.md) (`oficiais-perfil.csv` e `exemplos-perfil.csv`) e reexecutado sobre os datasets locais com resultado idêntico byte a byte:
+  - **Método:** blocos `4×4` sem sobreposição, amplitude `max - min`, preditor causal sobre pixels originais (`(esquerda + cima) // 2` no interior, vizinho disponível nas bordas e `0` em `(0,0)`), resíduos `pixel - pred` e mediana calculada por imagem.
+  - **Números observados (39 oficiais / `614.400` blocos `4×4` e 5 exemplos / `45.056` blocos `4×4`):** nos oficiais, mediana de `9,39%` dos blocos com amplitude `<= 8`, `40,50%` com amplitude `<= 16`, `40,20%` dos resíduos de pixel no intervalo `[-2, 2]` e entropia empírica marginal mediana de `4,74` bits/resíduo.
+  - **Limite de interpretação:** entropia empírica marginal não representa tamanho real de arquivo, e o perfil de pixels originais não comprova ganho de `CONST`, `DELTA` ou predição sobre tons AMBTC.
+
+**Ainda pendente (não implementado nem medido):**
+
+- Formato binário completo da imagem, `encoder`, `decoder`, `avaliador`, métricas (`MSE`, `PSNR`, `bpp`, `resultados.csv`) e todos os experimentos futuros (limiar de menor erro, quantização de tons, modos/volante, reaproveitamento de `CONST`/`DELTA` e filtro de restauração por imagem).
+- Lembrete de taxa: 32 bits por bloco `4×4` no AMBTC básico já correspondem a `2,0` bpp **antes do cabeçalho**, enquanto as categorias A (`<= 2,0` bpp) e B (`<= 1,0` bpp) consideram o tamanho completo do arquivo por imagem.
+
+Use imagens sintéticas pequenas para testes com resposta calculável e o conjunto oficial para medições repetíveis; os cinco exemplos com ruído são análises adicionais. Não ajuste parâmetros globais sobre todo o conjunto e apresente isso como generalização: reserve imagens para validação quando houver parâmetros compartilhados.
+
+Por imagem, registre bytes completos, bpp, PSNR do PGM realmente decodificado, tempo de compressão e descompressão, versão e parâmetros. Verifique separadamente os tetos A e B, inclusive a imagem que mais se aproxima do limite. Consulte o PDF vigente para definir detalhes de tempo, formatos, dimensões e apresentação; se o enunciado ou a interpretação estiverem incertos, confirme com Daniel.
