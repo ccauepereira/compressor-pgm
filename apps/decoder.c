@@ -13,6 +13,7 @@
 /*********************************************************/
 
 #include "formato_a0.h"
+#include "formato_a1.h"
 #include "pgm.h"
 
 #include <stdio.h>
@@ -30,6 +31,7 @@ int main(int argc, char **argv) {
     FILE *arquivo_entrada = NULL;
     ImagemPGM imagem = {0};
     A0Erro erro_a0;
+    A1Erro erro_dec;
     ErroPGM erro_pgm;
     char *caminho_temp = NULL;
     FILE *arquivo_temp = NULL;
@@ -70,14 +72,15 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    erro_a0 = a0_decodificar_imagem(arquivo_entrada, &imagem);
-    if (fclose(arquivo_entrada) != 0 && erro_a0 == A0_OK) {
-        erro_a0 = A0_ERR_IO;
+    // Identifica A0 ou A1 pelo cabecalho e valida o arquivo antes de tocar no destino.
+    erro_dec = a1_decodificar_imagem_auto(arquivo_entrada, &imagem, NULL);
+    if (fclose(arquivo_entrada) != 0 && erro_dec == A1_OK) {
+        erro_dec = A1_ERR_IO;
     }
-    if (erro_a0 != A0_OK) {
+    if (erro_dec != A1_OK) {
         pgm_liberar(&imagem);
         fprintf(stderr, "Erro ao decodificar '%s': %s.\n",
-                caminho_entrada, a0_mensagem_erro(erro_a0));
+                caminho_entrada, a1_mensagem_erro(erro_dec));
         return 1;
     }
 

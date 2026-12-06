@@ -1,0 +1,18 @@
+Commit Git: 69c0e4f15152f4d25eb6b7cb214a665b7a356b13
+Parametros: referencia=A0;bloco=4;fora_das_categorias
+Imagens processadas: 39 (SHA-256 conferido antes e depois: OK)
+Enquadramento: Fora das Categorias A e B (limites de bpp excedidos)
+Categoria A (<= 2.0 bpp exato em inteiros): NAO (39/39 excedem)
+Categoria B (<= 1.0 bpp exato em inteiros): NAO (39/39 excedem)
+bpp maximo real: 2.000244141 (4.1.01.pgm)
+PSNR medio (39 imagens, dB): infinito (1 com MSE = 0: ruler.512.pgm). Regra oficial da planilha a confirmar com o professor.
+PSNR minimo finito (dB): 26.617875 (5.1.13.pgm)
+PSNR maximo finito (dB): 64.531796 (gray21.512.pgm)
+Media auxiliar apenas das 38 finitas: 33.159909 dB
+Tempo maximo encoder: 0.039854 s (7.2.01.pgm) | medição local; limite de 60 s a verificar no Lab
+Tempo total lote: encoder=0.3621 s, decoder=0.2915 s, avaliador=0.1991 s
+CSV resultados: <DIRETORIO_DA_RODADA>/lote-verificado/resultados.csv
+CSV tempos: <DIRETORIO_DA_RODADA>/lote-verificado/tempos.csv
+Hashes entradas: <DIRETORIO_DA_RODADA>/lote-verificado/entradas.sha256
+
+Cópia preservada: caminhos absolutos sanitizados. Os demais valores correspondem à rodada verificada.

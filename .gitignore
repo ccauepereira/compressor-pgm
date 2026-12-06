@@ -33,6 +33,7 @@ build/
 !/saidas/bitstreams/**/*.bin
 *.tmp
 *.log
+!/experimentos/a0/build.log
 
 # Datasets fornecidos externamente: manter só os marcadores dos diretórios
 /dados/oficiais/*

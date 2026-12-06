@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) foram implementados e validados com compilação separada (`make check`). A avaliação oficial completa das 39 imagens (`resultados.csv`, Fase 2.3) e as melhorias futuras (A1, A2, volante A3, categoria B e filtro) permanecem **pendentes**. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`), o **formato experimental A1 ("bit fantasma")** (`include/formato_a1.h`, `src/formato_a1.c`, `tests/test_a1.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) foram implementados e validados com compilação separada (`make check`). A linha de base A0 nas 39 imagens oficiais foi verificada na Fase 2.3 e preservada em `experimentos/a0/`. A A1 foi validada em vetores unitários e em imagem sintética `128×128` na Fase 3.1; a avaliação comparativa da A1 nas 39 imagens oficiais (Fase 3.2), a medição no Lab e as melhorias A2, volante A3, categoria B e filtro permanecem **pendentes**. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -63,8 +63,8 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
 
 ### 2.5 Aplicações CLI em `apps/` *(encoder, decoder e avaliador implementados)*
 
-- **`apps/encoder.c`** *(implementado — referência A0)*: recebe `./encoder <entrada.pgm> <saida.bin>`, aceita `P2` e `P5` quadrados (`128`, `256`, `512` ou `1024`), codifica todos os blocos `4×4` via `formato_a0`/`ambtc`/`bitstream` em arquivo temporário próprio e publica em um destino novo somente após fechamento sem erro.
-- **`apps/decoder.c`** *(implementado — referência A0)*: recebe `./decoder <entrada.bin> <reconstruida.pgm> [--p2|--p5]`, valida o cabeçalho e todos os blocos A0 (incluindo EOF estrito) em memória antes de abrir o destino, grava `P5` por padrão (ou `P2` com `--p2`, preservando `maxval`) em temporário próprio e publica em um destino novo.
+- **`apps/encoder.c`** *(implementado — A0 padrão e opção `--formato a1`)*: recebe `./encoder <entrada.pgm> <saida.bin> [--formato a0|a1]`, aceita `P2` e `P5` quadrados (`128`, `256`, `512` ou `1024`), codifica todos os blocos `4×4` via `ambtc`/`bitstream` (usando `formato_a0` por padrão ou `formato_a1` com `--formato a1`) em arquivo temporário próprio e publica em um destino novo somente após fechamento sem erro.
+- **`apps/decoder.c`** *(implementado — despacho automático A0 e A1)*: recebe `./decoder <entrada.bin> <reconstruida.pgm> [--p2|--p5]`, identifica automaticamente A0 (versão `1`) ou A1 (versão `2`) pelo cabeçalho do arquivo sem flag externa, valida todos os blocos, padding final e EOF estrito em memória antes de abrir o destino, grava `P5` por padrão (ou `P2` com `--p2`, preservando `maxval`) em temporário próprio e publica em um destino novo.
 - **`apps/avaliador.c`** *(implementado)*: recebe `./avaliador <entrada.pgm> <reconstruida.pgm> <saida.bin> [--parametros TEXTO] [--csv CAMINHO]`, lê as duas imagens via `pgm`, mede os bytes reais do binário, calcula e exibe `bytes`, `MSE`, `PSNR` (ou infinito) e `bpp`, e acrescenta uma linha ao CSV (padrão `resultados.csv`, com `--parametros nao_informado` se omitido).
 
 ### 2.6 Verificações em `tests/` *(unitários, A0 e métricas implementados)*
@@ -73,8 +73,76 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
 - `tests/test_bitstream.c` (`make check-bitstream`): ida e volta de bits, padding, truncamento e erros de E/S.
 - `tests/test_ambtc.c` (`make check-ambtc`): Figura 3, blocos uniformes, dois tons, arredondamento, extremos e argumentos inválidos.
 - `tests/test_a0.c` (`make check-a0`): vetores de cabeçalho e Figura 3 (`C2 19 C7 11`), arquivo completo `128×128` (`4.098` B), limite `1024×1024` (`65.536` blocos / `262.146` B), ida e volta `P2`/`P5`, `maxval` customizado (`180`), regras canônicas de blocos uniformes, todos os arquivos inválidos do contrato A0 e proteção de arquivos.
+- `tests/test_a1.c` (`make check-a1`): cabeçalhos A1 (`AB 40`/`48`/`50`/`58` e `maxval` explícito), despacho automático A0/A1, vetores unitários independentes (Figura 3 `C2 19 71 DC`, primeiro pixel baixo `19 C2 71 DC`, `U→N`, `N→U`, padding inválido `...4B`, forma não canônica `C2 19 00 00`, mapa cheio `0x7FFF` e sequências com todos os desalinhamentos `0..7`), imagem sintética `128×128` com zero diferenças contra A0, erros e proteção de arquivos.
 - `tests/test_metricas.c` (`make check-metricas`): testes numéricos independentes (incluindo Figura 3 e `1024×1024` anti-overflow), `bpp` real e categorias inteiras, política de CSV, erros/aliases e fluxo ponta a ponta `encoder → decoder → avaliador` em diretório isolado.
-- **Pendente (Fase 2.3):** execução oficial em lote das 39 imagens, medição de tempo do encoder e consolidação oficial de `resultados.csv`.
+- `tests/test_avaliar_lote.py` (`python3 -B tests/test_avaliar_lote.py -v`): 11 testes de consolidação, integridade das entradas, proteção de saídas e falhas do fluxo em lote.
+
+### 2.7 Linha de base A0 — Fase 2.3
+
+A fase mede a referência 4×4 sobre o conjunto oficial para comparar as próximas variantes. A rodada verificada usou o codec do commit `69c0e4f15152f4d25eb6b7cb214a665b7a356b13` e o script de lote local identificado por SHA-256 nos metadados. O [registro leve em `experimentos/a0/`](../experimentos/a0/) reúne o CSV de oito colunas, tempos, resumo, metadados, log de compilação e manifesto SHA-256 derivado do ZIP oficial. Os caminhos pessoais das cópias auxiliares foram substituídos por marcadores. Os bytes do CSV de resultados foram preservados integralmente.
+
+| Indicador | Linha de base verificada |
+|---|---|
+| Entradas oficiais | 39/39. São 14 de 256×256, 22 de 512×512 e 3 de 1024×1024. |
+| PSNR médio dos 39 | **+∞**. O MSE de `ruler.512.pgm` é zero, confirmado nos 262.144 pixels. Dos blocos 4×4 dessa imagem, 9.786 têm um tom e 6.598 têm dois. |
+| Média auxiliar dos 38 PSNRs finitos | **33,159909 dB**. |
+| Menor e maior PSNR finitos | **26,617875 dB** em `5.1.13.pgm` e **64,531796 dB** em `gray21.512.pgm`. |
+| bpp máximo | **2,000244140625**, calculado pelos bytes físicos. Empate nas 14 imagens 256×256. O CSV registra **2,000244**. |
+| Elegibilidade por imagem, em inteiros | **0/39 em A e 0/39 em B**. A0 está fora das duas categorias. |
+| Maior tempo do encoder | **0,039854 s** em `7.2.01.pgm`, no Intel Core i5-1035G1 com Ubuntu 24.04.4 LTS. Build padrão com GCC 13.3.0, `-Wall -Wextra -pedantic -std=c11` e sem sanitizers. |
+
+O tempo é medido com `time.perf_counter()` (`CLOCK_MONOTONIC` neste Linux), incluindo o lançamento do processo e a espera pela saída. O teto do PDF é de 60 segundos por imagem no computador do Lab e ainda requer medição naquele ambiente.
+
+#### Reprodução do lote
+
+A partir da raiz do checkout com o script da Fase 2.3 e os 39 PGMs em `dados/oficiais/`, execute em Bash:
+
+```bash
+set -euo pipefail
+python3 -B tests/test_avaliar_lote.py -v
+
+base=69c0e4f15152f4d25eb6b7cb214a665b7a356b13
+rodada=$(mktemp -d)
+mkdir "$rodada/build-isolado"
+git archive "$base" | tar -x -C "$rodada/build-isolado"
+(
+  cd "$rodada/build-isolado"
+  gcc --version
+  uname -srmo
+  make encoder decoder avaliador
+  sha256sum encoder decoder avaliador
+) > "$rodada/build.log" 2>&1
+
+LC_ALL=C python3 -B scripts/avaliar_lote.py \
+  --dados dados/oficiais --esperados 39 \
+  --manifesto experimentos/a0/entradas.sha256 \
+  --saida "$rodada/lote" \
+  --encoder "$rodada/build-isolado/encoder" \
+  --decoder "$rodada/build-isolado/decoder" \
+  --avaliador "$rodada/build-isolado/avaliador" \
+  --log-build "$rodada/build.log"
+
+cmp experimentos/a0/resultados.csv "$rodada/lote/resultados.csv"
+(cd dados/oficiais && sha256sum -c ../../experimentos/a0/entradas.sha256)
+```
+
+O manifesto preservado foi gerado dos membros PGM do ZIP oficial, por nome de arquivo e SHA-256 do conteúdo. O script compara esse manifesto antes da execução e verifica as entradas novamente ao final. Tempos variam entre execuções. A comparação com `cmp` verifica o resultado no formato gravado. A publicação do CSV usa link físico e requer um sistema de arquivos que o suporte no diretório de destino.
+
+#### Leitura exploratória para A1, A2 e volante
+
+- A diferença entre o menor e o maior PSNR finitos foi de **37,913921 dB**. É uma medida descritiva do lote, separada da média e dos critérios do PDF.
+- O cabeçalho de dois bytes soma 16 bits ao payload de 2 bpp. O acréscimo é de aproximadamente **0,000244141 bpp** em 256×256, **0,000061035 bpp** em 512×512 e **0,000015259 bpp** em 1024×1024. As imagens 256×256 têm a maior pressão de taxa nesta linha de base.
+- **Fase 3, A1:** testar se o bit fantasma e a omissão do mapa em blocos uniformes preservam os pixels decodificados e reduzem bytes do arquivo inteiro. Os 9.786 blocos uniformes de `ruler.512.pgm` são um caso mensurável. Incluir no custo a sinalização e o padding.
+- **Fase 4, A2:** comparar o corte ótimo com o corte pela média, mantendo a representação e a precisão dos tons constantes na comparação. Medir o SSE da reconstrução efetiva, os bytes e o tempo por imagem.
+- **Fase 5, volante:** erro alto numa imagem ou num bloco, por si só, não prova ganho barato. Medir a redução real de SSE por bit adicional entre candidatos concretos, incluindo o custo de sinalizar a escolha. A proposta do Cauê está no [guia da equipe](equipe/caue.md#proposta-de-cauê-ambtc-com-volante-de-taxadistorção).
+
+#### Questões para o professor Daniel
+
+- Como representar `inf` na planilha e tratar a média quando ao menos uma imagem tem MSE zero? A média finita acima é auxiliar.
+- Para `maxval < 255`, confirmar se o pico deve permanecer em 255, como na fórmula da §2.2.
+- Há um número obrigatório de casas por coluna no CSV? A implementação usa seis para bpp e PSNR finito e quatro para MSE.
+- O script Python pode ser usado como auxiliar de reprodução do lote, com os três programas da entrega em C?
+- Qual regra de registro da planilha se aplica à linha de base e à entrega final? A referência fica fora das duas categorias.
 
 ---
 
@@ -187,12 +255,68 @@ O total soma 2 ou 3 bytes ao payload, conforme `maxval`. Os limites A e B são `
 
 O Codex auxiliou na leitura do enunciado, na redação desta proposta e na conferência independente das contas e vetores.
 
-### 3.2 Contratos internos de API (`include/*.h`)
+### 3.2 Contrato binário A1 ("bit fantasma" — Fase 3.1)
+
+A variante experimental **A1** preserva exatamente a reconstrução do núcleo AMBTC `4×4` da A0 (`include/ambtc.h`), mas explora duas propriedades estruturais para reduzir o número de bits sem alterar os pixels reconstruídos: (1) blocos com `a == b` dispensam o mapa de 16 bits; (2) em blocos com `a != b`, o tom do pixel 0 fica implícito no primeiro campo (`t0`), exigindo apenas os 15 bits dos pixels `1..15`.
+
+**Organização modular:** a A1 foi implementada em módulo dedicado (`include/formato_a1.h` e `src/formato_a1.c`), mantendo `include/formato_a0.h` e `src/formato_a0.c` intactos. Isso evita misturar contratos distintos e o erro específico de padding (`A1_ERR_PADDING`) no código da A0, sem duplicar módulos: `formato_a1.c` delega blocos A0 a `a0_ler_bloco`, a reconstrução de pixels a `ambtc_decodificar_bloco_4x4`, a E/S bit a bit a `bitstream.h` e a validação PGM a `pgm.h`.
+
+#### Cabeçalho e despacho A0/A1
+
+A A1 mantém o mesmo envelope compacto da A0 (`2` bytes quando `maxval == 255`; `3` bytes quando `maxval` explícito em `1..254`), trocando apenas o campo de versão (bits `7..5` do byte 1) para **`010` (`2`)**:
+
+| Dimensão | `maxval = 255` (A0, v1) | `maxval = 255` (A1, v2) | `maxval = 180` (A1, v2) |
+|---|---|---|---|
+| `128×128` | `AB 20` | `AB 40` | `AB 41 B4` |
+| `256×256` | `AB 28` | `AB 48` | `AB 49 B4` |
+| `512×512` | `AB 30` | `AB 50` | `AB 51 B4` |
+| `1024×1024` | `AB 38` | `AB 58` | `AB 59 B4` |
+
+- **Assinatura:** `0xAB` (qualquer outro byte retorna `A1_ERR_ASSINATURA`).
+- **Versão (bits `7..5`):** validada antes de interpretar os demais campos do byte 1. Versão `1` despacha para leitura de blocos A0 (`a0_ler_bloco`); versão `2` despacha para blocos A1 (`a1_ler_bloco`); qualquer outra (`0`, `3..7`) retorna `A1_ERR_VERSAO`.
+- **Dimensões e bloco:** mesmos códigos da A0 (`00..11` = `128/256/512/1024`; apenas bloco `00` = `4×4` é aceito; `01`, `10` e `11` permanecem reservados).
+- **`maxval`:** `flag = 0` implica `255`; `flag = 1` lê byte 2 exigindo `1..254` (`0` e `255` explícito são rejeitados).
+
+#### Regras de payload, ordem de bits e exemplo da Figura 3
+
+O núcleo `ambtc_codificar_bloco_4x4` permanece inalterado (mesma média inteira, limiar `16 * pixel >= soma` e arredondamento). A escolha entre bloco de 1 tom e de 2 tons usa exclusivamente os tons efetivos produzidos pelo núcleo (`a == b` vs `a != b`):
+
+- **Bloco de um tom (`a == b`):** grava `t0 = a` (8 bits) e `t1 = b` (8 bits), sem mapa (**16 bits**). Na leitura, `t0 == t1` reconstrói os 16 pixels com `t0`.
+- **Bloco de dois tons (`a != b`):** grava `t0` (8 bits), `t1` (8 bits) e `map15` (15 bits para os pixels `1..15`, ordem de linhas, MSB-first — **31 bits**). O pixel `0` usa `t0`; para os pixels `1..15`, bit `0` seleciona `t0` e bit `1` seleciona `t1`. Tanto `t0 > t1` quanto `t0 < t1` são válidos:
+  - se bit 15 do mapa A0 (`p0_alto`) vale `1`: `t0 = a`, `t1 = b`, `map15 = (mapa_a0 ^ 0x7FFF) & 0x7FFF`;
+  - se `p0_alto` vale `0`: `t0 = b`, `t1 = a`, `map15 = mapa_a0 & 0x7FFF`.
+- **Exemplo da Figura 3 (`a = 194 = C2`, `b = 25 = 19`, `mapa A0 = C711`):** `p0_alto = 1` → `t0 = C2`, `t1 = 19`, `map15 = 38EE`. Em teste isolado (31 bits + 1 bit zero de padding final): **`C2 19 71 DC`**. No bloco complementar (`mapa A0 = 38EE`, `p0_alto = 0`): **`19 C2 71 DC`**.
+- **Concatenação e padding:** os `(L/4)²` blocos (ordem de linhas, esquerda para direita e cima para baixo) formam um fluxo contínuo de bits sem alinhamento intermediário. Apenas o último byte do arquivo recebe `0..7` bits zero de padding via `finalizar_escritor`. O decoder chama `finalizar_leitor(&leitor, true)`, exigindo padding zero (`A1_ERR_PADDING` se algum bit for `1`) e EOF imediato (`A1_ERR_BYTES_EXTRAS` se sobrarem bytes).
+
+#### Regra canônica escolhida e limitações
+
+- **Regra canônica (decisão do formato A1):** quando `t0 != t1`, rejeita-se `map15 == 0` (`A1_ERR_MAPA_NAO_CANONICO`), pois o pixel 0 e todos os demais usariam apenas `t0`, tornando `t1` ocioso diante da forma de 16 bits. Essa restrição é uma **decisão de formato** da equipe (coerente com a A0), não uma impossibilidade matemática nem uma exigência explícita do PDF. Já `map15 == 0x7FFF` é **válido** (pixel 0 usa `t0` e pixels `1..15` usam `t1`).
+- **Limitações:** a A1 não possui checksum; uma inversão de bit dentro dos dados (ou truncamentos que por acaso coincidam com outra sequência válida de blocos de 16/31 bits e padding zero) pode produzir outro arquivo estruturalmente válido. O formato rejeita todos os truncamentos e inconsistências detectáveis pelo contrato.
+
+#### Comandos CLI (Fase 3.1)
+
+```sh
+./encoder entrada.pgm saida-a0.bin               # padrao mantido em A0 (versao 1)
+./encoder entrada.pgm saida-a1.bin --formato a1  # seleciona A1 (versao 2)
+./decoder saida-a0.bin rec-a0.pgm                # identifica A0 automaticamente
+./decoder saida-a1.bin rec-a1.pgm                # identifica A1 automaticamente (aceita --p2/--p5)
+```
+
+#### Validação realizada na Fase 3.1 e previsão para a Fase 3.2
+
+- **Já verificado (somente vetores e imagem sintética):** `make check` (`BITSTREAM: 202/0`, `PGM: 101/0`, `AMBTC: 119/0`, `A0: 255/0`, `A1: 382/0`, `METRICAS: 134/0`) em build isolado com `-Wall -Wextra -pedantic -std=c11` e também com `-Wconversion -Wsign-conversion -Wshadow -Werror -g -fsanitize=address,undefined` (`0` avisos, `0` falhas). Na imagem sintética `128×128` (`679` blocos uniformes + `345` blocos de 2 tons, `21.559` bits úteis + `1` bit de padding), A0 gerou `4.098` bytes e A1 gerou exatamente `2.697` bytes, com **zero diferenças nos 16.384 pixels** reconstruídos pelo mesmo `decoder`.
+- **PREVISÃO (não medida nem executada nesta rodada):** para `ruler.512.pgm` (`9.786` blocos de 1 tom e `6.598` de 2 tons no baseline A0), sob o cabeçalho A1 de 2 bytes espera-se `9.786 × 16 + 6.598 × 31 = 361.114` bits úteis → `ceil(361.114 / 8) = 45.140` bytes de payload → **`45.142` bytes totais** (`1,37762451171875` bpp previsto). **A A1 ainda não foi executada nem validada sobre as 39 imagens oficiais.**
+- **Revisão independente da Fase 3.1:** o conversor A1 valida o bloco de origem com `a0_validar_bloco` antes de omitir o mapa, inclusive quando os tons são iguais. O formato em disco não mudou. Um teste de regressão confirma que `{165, 165, 0x0000}` é recusado antes de gravar qualquer bit. A revisão conferiu todos os mapas A0 de `0x0001` a `0xFFFE` para os pares alto/baixo `255/0`, `255/254`, `1/0` e `180/25` (o último com `maxval=180`). Também comparou encoder e decoder com A0 anterior em cinco entradas válidas e 14 arquivos inválidos. Na imagem sintética 128×128 com `maxval=180`, a A1 gerou `AB 41 B4`, 2.698 bytes e os mesmos pixels da A0.
+- **Aprimoramento da revisão:** o encoder compartilha o fechamento do arquivo temporário, a liberação do PGM e a limpeza em falha entre A0 e A1. O formato escolhido continua determinando a codificação e sua mensagem de erro. A validação em cópia isolada confirmou os mesmos bytes em cinco entradas sintéticas, nos dois formatos, antes e depois. Os testes do despacho também conferem os códigos de erro da A0. A suíte A1 passou com 404 verificações, incluindo a preparação obrigatória das entradas dos testes de E/S.
+- **Pendência para a Fase 3.2:** executar o lote oficial das 39 imagens comparando A0 e A1 (`resultados.csv`, `tempos.csv`, conferência pixel a pixel da reconstrução, verificação real da previsão de `ruler.512.pgm` e confirmação da elegibilidade na Categoria A em inteiros) antes de decidir se A1 se torna padrão.
+
+### 3.3 Contratos internos de API (`include/*.h`)
 
 - **`pgm.h`:** struct `ImagemPGM`, enum `ErroPGM`, constantes `PGM_FORMATO_P2`/`PGM_FORMATO_P5` e funções `pgm_ler`, `pgm_escrever`, `pgm_escrever_fluxo`, `pgm_liberar`, `pgm_dimensoes_trabalho` e `pgm_mensagem`. Ver [`docs/pgm.md`](pgm.md).
 - **`bitstream.h`:** contextos `EscritorBits` e `LeitorBits`, enum `BitstreamErro`, funções `iniciar_escritor`/`escrever_bits`/`escrever_byte`/`alinhar_escritor_byte`/`finalizar_escritor` e `iniciar_leitor`/`ler_bits`/`ler_byte`/`alinhar_leitor_byte`/`finalizar_leitor` (até 32 bits por chamada, MSB-first, padding em zero). Ver [`docs/bitstream.md`](bitstream.md).
 - **`ambtc.h`:** struct `BlocoAMBTC4x4` (`tom_alto`, `tom_baixo`, `mapa`), enum `AmbtcErro` e funções `ambtc_codificar_bloco_4x4`, `ambtc_decodificar_bloco_4x4`, `ambtc_obter_bit_mapa_4x4` e `ambtc_mensagem_erro`, sem dependência de `FILE *`. Ver [`docs/ambtc.md`](ambtc.md).
 - **`formato_a0.h`:** camada de arquivo da referência A0 (`CabecalhoA0`, `A0Erro`, `a0_quantidade_blocos`, `a0_escrever_cabecalho`/`a0_ler_cabecalho`, `a0_validar_bloco`/`a0_escrever_bloco`/`a0_ler_bloco`, `a0_codificar_imagem`/`a0_decodificar_imagem` e utilitários `a0_abrir_temporario` com abertura exclusiva `wbx` e `a0_publicar_temporario` exigindo caminho de destino novo).
+- **`formato_a1.h`:** camada de arquivo experimental A1 (`CabecalhoA1`, `BlocoA1`, `A1Erro` com `A1_ERR_PADDING`, `a1_escrever_cabecalho`/`a1_ler_cabecalho`/`a1_ler_cabecalho_auto`, `a1_validar_bloco`/`a1_converter_de_ambtc`/`a1_converter_para_ambtc`, `a1_escrever_bloco`/`a1_ler_bloco`, `a1_codificar_imagem`/`a1_decodificar_imagem`/`a1_decodificar_imagem_auto` e `a1_mensagem_erro`).
 - **`metricas.h`:** struct `ResultadoMetricas`, enum `MetricasErro` e funções `metricas_calcular`, `metricas_medir_tamanho_arquivo`, `metricas_respeita_categoria_a`/`b`, `metricas_nome_arquivo`, `metricas_campo_csv_valido`, `metricas_formatar_linha_csv`, `metricas_anexar_csv` e `metricas_mensagem_erro`.
 
 ---

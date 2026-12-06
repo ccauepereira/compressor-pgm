@@ -42,24 +42,26 @@ imagem_original.pgm + bitstream + reconstruída  ▼
 
 ### O que já funciona e compila hoje
 
-Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) estão implementados com compilação separada:
+Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`), o **formato experimental A1 ("bit fantasma")** (`include/formato_a1.h`, `src/formato_a1.c`, `tests/test_a1.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) estão implementados com compilação separada:
 
 - `make encoder decoder avaliador` — compila separadamente e gera os executáveis `./encoder`, `./decoder` e `./avaliador` na raiz.
 - `make check-bitstream` — compila separadamente e executa a suíte de verificação de bits (MSB-first, padding, erros e contextos intercalados).
 - `make check-pgm` — compila separadamente e executa a suíte unitária e negativa de leitura/escrita PGM (`P2` e `P5`).
 - `make check-ambtc` — compila separadamente e executa a suíte determinística do bloco AMBTC 4×4 (Figura 3, uniformes, dois tons, arredondamento, extremos, argumentos inválidos e independência).
 - `make check-a0` — compila `./encoder`, `./decoder` e executa a suíte de formato A0 e ponta a ponta (Figura 3 `C2 19 C7 11`, `128×128`, `1024×1024` com `65.536` blocos, `P2`/`P5`, `maxval` customizado, blocos uniformes, arquivos inválidos e proteção de arquivos).
+- `make check-a1` — compila `./encoder`, `./decoder` e executa a suíte do formato experimental A1 (cabeçalhos versão `2`, vetores independentes de payload, padding, forma não canônica, despacho automático A0/A1 no `decoder` e imagem sintética `128×128`).
 - `make check-metricas` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte numérica, de CSV, de erros e de ponta a ponta.
 - `make all` — compila `encoder`, `decoder`, `avaliador` e todos os binários de teste em `build/`.
-- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0` e `check-metricas`).
+- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1` e `check-metricas`).
 
-#### Como executar a referência A0 e o avaliador
+#### Como executar a referência A0, a variante A1 e o avaliador
 
 ```sh
 make encoder decoder avaliador
-./encoder entrada.pgm saida.bin
-./decoder saida.bin reconstruida.pgm            # grava P5 por padrao (preservando maxval)
-./decoder saida.bin reconstruida-p2.pgm --p2    # grava P2 (opcao de apresentacao)
+./encoder entrada.pgm saida.bin                  # padrao A0 (versao 1)
+./encoder entrada.pgm saida-a1.bin --formato a1  # formato experimental A1 (versao 2)
+./decoder saida.bin reconstruida.pgm             # identifica A0 ou A1 automaticamente (P5 padrao)
+./decoder saida-a1.bin rec-p2.pgm --p2           # identifica A1 automaticamente e grava P2
 ./avaliador entrada.pgm reconstruida.pgm saida.bin
 ./avaliador entrada.pgm reconstruida.pgm saida.bin --parametros 'versao=A0;bloco=4' --csv saida.csv
 ```
@@ -103,23 +105,25 @@ O último comando valida formato P2/P5, dimensões, `maxval` e raster pelo módu
 
 `saidas/bitstreams/`, `saidas/reconstruidas/` e `resultados.csv` são destinos futuros do encoder, decoder e avaliador. Os artefatos de entrega não são ignorados: quando gerados e revisados, podem ser incluídos no Git conforme o enunciado.
 
-### O que ainda está planejado (pendente de implementação)
+### Linha de base A0, formato A1 e próximas fases
 
-A referência A0 (`encoder`, `decoder` e `avaliador`) já está implementada e testada (lembrando que, com 32 bits por bloco `4×4` mais 2 ou 3 bytes de cabeçalho, a A0 ultrapassa ligeiramente `2,0` bpp — servindo como linha de base). Os demais componentes permanecem pendentes (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
+A referência A0 (`encoder`, `decoder` e `avaliador`) e a variante experimental A1 ("bit fantasma", selecionável por `--formato a1` no `encoder` e detectada automaticamente no `decoder`) estão implementadas e testadas (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
 
-- **Fase 2.3 — Avaliação oficial das 39 imagens:** rotina de lote `encoder → decoder → avaliador`, medição de tempo do encoder por imagem e geração/consolidação oficial de `resultados.csv` (PSNR médio e bpp máximo).
-- **Ideias futuras (ainda não implementadas nem medidas):** bit fantasma (A1), corte ótimo (A2), quantização de tons, modos/volante (A3), categorias A/B, codificação de entropia e filtro aprendido por imagem (sem ganhos de PSNR ou bpp presumidos antes de medições reais).
+- **Fase 2.3 — Linha de base A0 nas 39 imagens oficiais (concluída):** a rodada verificada, com os artefatos leves em [`experimentos/a0/`](experimentos/a0/), está fora dos limites de taxa das duas categorias (`2,000244` bpp máximo pelo cabeçalho). Consulte os [resultados consolidados e comandos de reprodução](docs/arquitetura.md#27-linha-de-base-a0--fase-23).
+- **Fase 3.1 — Formato experimental A1 ("bit fantasma", implementada e testada em vetores/imagem sintética):** reduz blocos uniformes para `16` bits (sem mapa) e blocos de dois tons para `31` bits (15 bits de mapa + pixel 0 implícito em `t0`), preservando a reconstrução da A0. Ainda **não** executada nas 39 imagens oficiais.
+- **Fase 3.2 e ideias futuras (pendentes):** execução comparativa A0 vs A1 nas 39 imagens oficiais (`resultados.csv`, tempos e confirmação da previsão de `ruler.512.pgm`), corte ótimo (A2), quantização de tons, modos/volante (A3), categorias A/B, codificação de entropia e filtro aprendido por imagem (sem ganhos presumidos antes de medições reais).
 
 ---
 
 ## Estrutura do repositório
 
 ```text
-apps/               # Pontos de entrada (encoder.c, decoder.c e avaliador.c implementados)
-include/            # Headers públicos (bitstream.h, pgm.h, ambtc.h, formato_a0.h e metricas.h)
-src/                # Implementações dos módulos (bitstream.c, pgm.c, ambtc.c, formato_a0.c e metricas.c)
-tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c e test_metricas.c)
-scripts/            # Scripts auxiliares de análise (perfil_datasets.py)
+apps/               # Pontos de entrada (encoder.c com A0/A1, decoder.c auto A0/A1 e avaliador.c)
+include/            # Headers públicos (bitstream.h, pgm.h, ambtc.h, formato_a0.h, formato_a1.h e metricas.h)
+src/                # Implementações dos módulos (bitstream.c, pgm.c, ambtc.c, formato_a0.c, formato_a1.c e metricas.c)
+tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c, test_a1.c, test_metricas.c e test_avaliar_lote.py)
+scripts/            # Scripts auxiliares de perfil e avaliação em lote
+experimentos/a0/    # CSVs, manifesto e procedência da linha de base A0
 dados/              # Diretórios locais dos datasets (oficiais/ e exemplos/ ignorados no Git; .gitkeep versionados)
 saidas/             # Destinos reservados para bitstreams e PGMs reconstruídos
 docs/
@@ -261,3 +265,27 @@ Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
 ### Revisão independente da Fase 2.2
 
 Codex revisou o cálculo e os limites inteiros do avaliador, reproduziu falhas de validação numérica, argumentos e CSV, corrigiu os casos e ampliou a suíte. O fluxo A0 foi conferido com vetores e com `house.pgm` em diretório temporário. A geração do lote oficial e a consolidação ficaram para a Fase 2.3.
+
+### Fase 2.3 — Auditoria, reprodução e preservação da linha de base
+
+Codex auditou o script de lote e os artefatos, recalculou as métricas e conferiu pixel a pixel a reconstrução de `ruler.512.pgm`. Na Parte 3, corrigiu a validação e a publicação das saídas do lote, adicionou os testes de regressão e reproduziu a avaliação das 39 imagens com build isolado e procedência registrada. Na Parte 4, preservou os seis artefatos leves, higienizou os metadados e documentou as limitações e a reprodução. A equipe deve revisar o código e os resultados antes de incluí-los no Git.
+
+Exemplo de pedido usado: “Aplique apenas correções pequenas e justificadas em scripts/avaliar_lote.py para os defeitos comprovados na Parte 2 [...] e adicione testes de regressão significativos.”
+
+### Fase 3.1 — Formato experimental A1 ("bit fantasma", em revisão pela equipe)
+
+Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
+
+1. Conferir o checkout atual (incluindo artefatos locais da Fase 2.3), o contrato A0 (`include/formato_a0.h`, `src/formato_a0.c`) e o PDF oficial `trabalho_final.pdf`.
+2. Projetar e implementar a camada dedicada A1 ([`include/formato_a1.h`](include/formato_a1.h) e [`src/formato_a1.c`](src/formato_a1.c)) com versão `2` (`AB 40`/`48`/`50`/`58`), blocos uniformes de `16` bits (sem mapa), blocos de dois tons de `31` bits (`t0`, `t1`, `map15` com pixel 0 implícito em `t0`, aceitando `t0 < t1`), regra canônica (`t0 != t1` exige `map15 != 0`, aceitando `0x7FFF`), fluxo contínuo sem padding entre blocos e despacho automático A0/A1 sem flag externa no decoder.
+3. Integrar `--formato a0|a1` (mantendo A0 como padrão) em [`apps/encoder.c`](apps/encoder.c), integrar a detecção automática de versão em [`apps/decoder.c`](apps/decoder.c), atualizar o [`Makefile`](Makefile) com `check-a1`, criar [`tests/test_a1.c`](tests/test_a1.c) (`382` verificações cobrindo os 8 vetores unitários independentes, imagem sintética `128×128`, erros e proteção de arquivos) e documentar o contrato e a previsão (não medida) para `ruler.512.pgm` em `docs/arquitetura.md`, `docs/equipe/caue.md` e neste `README.md`.
+
+- **Exemplo de prompt utilizado:** *"Documente, implemente e teste a representação experimental A1 ('bit fantasma', versão 2) preservando exatamente a reconstrução da A0 e reaproveitando bitstream, PGM, AMBTC e formato A0; integre `--formato a1` ao encoder (mantendo A0 padrão) e despacho automático A0/A1 no decoder; valide todos os vetores independentes, erros e uma imagem sintética 128×128 em build isolado com avisos estritos e ASan/UBSan."*
+- **Validação executada (em cópia isolada em `/tmp`, preservando `build/` e executáveis preexistentes no checkout):** `make check` com `-Wall -Wextra -pedantic -std=c11` (`BITSTREAM: 202/0`, `PGM: 101/0`, `AMBTC: 119/0`, `A0: 255/0`, `A1: 382/0`, `METRICAS: 134/0`) e recompilação/execução completa com `-Wconversion -Wsign-conversion -Wshadow -Werror -g -fsanitize=address,undefined` (`0` avisos, `0` falhas, `0` erros de sanitizer). O lote oficial das 39 imagens ainda não foi executado em A1 (fica para a Fase 3.2).
+- **Pendência de revisão humana:** revisar o diff completo da Fase 3.1, preencher as matrículas `[PREENCHER]` nos cabeçalhos, conferir que todos os integrantes conseguem explicar a simetria do bit fantasma e o despacho de versões no decoder, e executar a comparação oficial nas 39 imagens na Fase 3.2.
+
+### Revisão independente da Fase 3.1
+
+Codex revisou a compatibilidade A0, conferiu a representação A1 com vetores independentes e comparou todos os mapas válidos para quatro pares de tons representativos. Corrigiu a validação do bloco A0 de origem e acrescentou testes que verificam a rejeição antes de escrever. Em cópia isolada, `make check` passou com 385 verificações A1 e zero falhas, inclusive no build com avisos estritos e ASan/UBSan. A revisão mediu imagens sintéticas. A previsão para `ruler.512.pgm` e a comparação do lote oficial permanecem para a Fase 3.2.
+
+Na revisão seguinte, Codex unificou a limpeza do temporário no encoder A0/A1 e esclareceu o contrato da API A1. Também confirmou, por falha injetada, que um teste de E/S podia passar sem sua entrada de teste e fez a suíte acusar a falha de preparação. Os testes do despacho passaram a conferir códigos de erro da A0. `make check` passou em cópia isolada com 404 verificações A1, também com avisos estritos e ASan/UBSan.
