@@ -381,13 +381,11 @@ fim:
     return erro;
 }
 
-ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato) {
-    FILE *arquivo;
+static ErroPGM validar_escrita(const ImagemPGM *imagem, int formato) {
     size_t quantidade;
     size_t i;
-    ErroPGM erro = PGM_OK;
 
-    if (caminho == NULL || imagem == NULL || imagem->pixels == NULL) {
+    if (imagem == NULL || imagem->pixels == NULL) {
         return PGM_ARGUMENTO;
     }
     if (formato != PGM_FORMATO_P2 && formato != PGM_FORMATO_P5) {
@@ -407,25 +405,51 @@ ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato) 
             return PGM_AMOSTRA;
         }
     }
+    return PGM_OK;
+}
+
+static ErroPGM escrever_imagem_validada(FILE *arquivo, const ImagemPGM *imagem, int formato) {
+    if (fprintf(arquivo, "P%d\n%zu %zu\n%u\n",
+                formato, imagem->largura, imagem->altura, imagem->maxval) < 0) {
+        return PGM_IO;
+    }
+
+    if (formato == PGM_FORMATO_P5) {
+        return escrever_raster_p5(arquivo, imagem, imagem->largura * imagem->altura);
+    }
+    return escrever_raster_p2(arquivo, imagem, imagem->largura * imagem->altura);
+}
+
+ErroPGM pgm_escrever_fluxo(FILE *arquivo, const ImagemPGM *imagem, int formato) {
+    ErroPGM erro;
+
+    if (arquivo == NULL) {
+        return PGM_ARGUMENTO;
+    }
+    erro = validar_escrita(imagem, formato);
+    if (erro != PGM_OK) {
+        return erro;
+    }
+    return escrever_imagem_validada(arquivo, imagem, formato);
+}
+
+ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato) {
+    FILE *arquivo;
+    ErroPGM erro;
+
+    if (caminho == NULL) {
+        return PGM_ARGUMENTO;
+    }
+    erro = validar_escrita(imagem, formato);
+    if (erro != PGM_OK) {
+        return erro;
+    }
 
     arquivo = fopen(caminho, "wb");
     if (arquivo == NULL) {
         return PGM_IO;
     }
-
-    if (fprintf(arquivo, "P%d\n%zu %zu\n%u\n",
-                formato, imagem->largura, imagem->altura, imagem->maxval) < 0) {
-        erro = PGM_IO;
-    }
-
-    if (erro == PGM_OK) {
-        if (formato == PGM_FORMATO_P5) {
-            erro = escrever_raster_p5(arquivo, imagem, quantidade);
-        } else {
-            erro = escrever_raster_p2(arquivo, imagem, quantidade);
-        }
-    }
-
+    erro = escrever_imagem_validada(arquivo, imagem, formato);
     if (fclose(arquivo) != 0) {
         erro = PGM_IO;
     }

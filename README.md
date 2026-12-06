@@ -42,13 +42,41 @@ imagem_original.pgm + bitstream + reconstruída  ▼
 
 ### O que já funciona e compila hoje
 
-Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e o núcleo **AMBTC de um bloco 4×4 em memória** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`) estão implementados com compilação separada:
+Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) estão implementados com compilação separada:
 
+- `make encoder decoder avaliador` — compila separadamente e gera os executáveis `./encoder`, `./decoder` e `./avaliador` na raiz.
 - `make check-bitstream` — compila separadamente e executa a suíte de verificação de bits (MSB-first, padding, erros e contextos intercalados).
 - `make check-pgm` — compila separadamente e executa a suíte unitária e negativa de leitura/escrita PGM (`P2` e `P5`).
 - `make check-ambtc` — compila separadamente e executa a suíte determinística do bloco AMBTC 4×4 (Figura 3, uniformes, dois tons, arredondamento, extremos, argumentos inválidos e independência).
-- `make all` — compila os binários de teste em `build/`.
-- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm` e `check-ambtc`).
+- `make check-a0` — compila `./encoder`, `./decoder` e executa a suíte de formato A0 e ponta a ponta (Figura 3 `C2 19 C7 11`, `128×128`, `1024×1024` com `65.536` blocos, `P2`/`P5`, `maxval` customizado, blocos uniformes, arquivos inválidos e proteção de arquivos).
+- `make check-metricas` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte numérica, de CSV, de erros e de ponta a ponta.
+- `make all` — compila `encoder`, `decoder`, `avaliador` e todos os binários de teste em `build/`.
+- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0` e `check-metricas`).
+
+#### Como executar a referência A0 e o avaliador
+
+```sh
+make encoder decoder avaliador
+./encoder entrada.pgm saida.bin
+./decoder saida.bin reconstruida.pgm            # grava P5 por padrao (preservando maxval)
+./decoder saida.bin reconstruida-p2.pgm --p2    # grava P2 (opcao de apresentacao)
+./avaliador entrada.pgm reconstruida.pgm saida.bin
+./avaliador entrada.pgm reconstruida.pgm saida.bin --parametros 'versao=A0;bloco=4' --csv saida.csv
+```
+
+> **Dica de shell:** ao usar `;` dentro de `--parametros`, coloque o valor entre aspas simples ou duplas (ex.: `'versao=A0;bloco=4'`), para que o shell não interprete `;` como separador de comandos.
+
+**Política do avaliador, métricas e CSV:**
+- **Fórmulas (PDF §2.2):** `MSE = SSE / (W * H)` com `SSE` acumulado em `uint64_t` (suportando `68.183.654.400` em `1024×1024`; o GCC 13.3/Linux x86_64 verificado usa `double` com radix 2 e 53 bits de precisão e representa esse SSE exatamente), `PSNR = 10 * log10(255² / MSE)` com pico fixo `255`, e `bpp = 8 * bytes / (W * H)` medindo os bytes físicos completos do arquivo binário em C11 padrão via `fread` (sem `stat()` nem `fseek`/`ftell`; comportamento em diretórios depende do sistema operacional).
+- **`MSE == 0` e `maxval`:** `MSE == 0` é tratado antes de qualquer divisão (`psnr_infinito = true`, exibindo infinito no terminal e gravando `inf` provisoriamente no CSV — a compatibilidade com a planilha e o cálculo da média com infinito aguardam confirmação com o professor). Como decisão inicial isolada da equipe, o avaliador exige `maxval` igual entre original e reconstruída e mantém pico `255` na fórmula (pontos a confirmar com o professor).
+- **Taxa e domínio:** o cálculo aceita de 1 até `UINT64_MAX/8` bytes. A multiplicação inteira por 8 é verificada antes da conversão para `double`. Para contagens muito grandes, a conversão pode arredondar. Para categorias, compare bytes inteiros com `floor(W * H / 4)` (A) ou `floor(W * H / 8)` (B), independentemente da precisão exibida.
+- **CSV:** o padrão é `resultados.csv`. Use `--csv` para isolar uma rodada. O cabeçalho segue a §3.3. As linhas usam ponto decimal, 6 casas para bpp e PSNR e 4 para MSE. O nome é o basename da entrada, e `--parametros` usa `nao_informado` por padrão. Os campos de texto rejeitam vazio, vírgula, aspas, CR e LF.
+- **Atualização do CSV:** um CSV novo é criado exclusivamente com `wbx`. Um CSV existente é lido e escrito pelo mesmo fluxo. Arquivo vazio, cabeçalho incompatível ou registro com campos vazios, contagem diferente de 8 ou sem LF é rejeitado. A validação é estrutural. Execute uma instância por CSV de cada vez. C11 não garante bloqueio nem rollback: em falha de E/S, a CLI retorna erro e o arquivo pode ter ficado parcial ou até conter a linha completa. A CLI não remove o CSV. Confira o arquivo antes de repetir a execução.
+- **Independência e proteção de entradas:** comparar um PGM consigo mesmo é permitido. A CLI rejeita caminhos textualmente iguais para CSV e entradas e rejeita como binário um arquivo que comece com o cabeçalho do CSV de resultados. Isso protege o caso em que um CSV existente é passado como binário e também como saída por um alias. C padrão não identifica aliases arbitrários nem garante segurança se outro processo trocar arquivos durante a execução. Use entradas estáveis e um CSV exclusivo da rodada. Medir bytes não valida o formato A0 nem demonstra que o PGM veio do binário. A rotina futura deve executar o decoder independente e controlar o caminho da reconstrução.
+
+**Arquivos de saída.** Escolha um caminho novo a cada execução. As CLIs validam a entrada antes de criar o temporário. A abertura exclusiva `wbx` (C11) cria o temporário no diretório do destino, e o programa grava pelo próprio fluxo aberto. Após verificar a escrita e o fechamento, a CLI reserva o destino também com `wbx` e publica com `rename()`. Um destino existente é recusado, inclusive se for outro caminho para a entrada.
+
+No Linux testado, `rename()` substitui a reserva vazia pelo resultado. A reserva pode ficar brevemente visível, e uma interrupção abrupta pode deixar arquivos da execução. Em plataformas que recusam `rename()` para um destino existente, a publicação pode falhar. O programa tenta remover os arquivos que criou quando detecta falha. Use um diretório sob controle da equipe. C padrão não oferece as operações necessárias para garantir a identidade de um caminho se outro processo renomear ou trocar entradas naquele diretório. Nomes que excedam o limite do sistema após acrescentar o sufixo do temporário falham sem truncamento.
 
 O código histórico de sensores permanece no commit `cdb55d4` da branch `fase-1.0-runtime-hardening`.
 
@@ -77,28 +105,25 @@ O último comando valida formato P2/P5, dimensões, `maxval` e raster pelo módu
 
 ### O que ainda está planejado (pendente de implementação)
 
-Os módulos `bitstream`, `pgm` e o núcleo `ambtc` para um bloco 4×4 já estão implementados e testados. Os demais componentes do compressor permanecem pendentes (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
+A referência A0 (`encoder`, `decoder` e `avaliador`) já está implementada e testada (lembrando que, com 32 bits por bloco `4×4` mais 2 ou 3 bytes de cabeçalho, a A0 ultrapassa ligeiramente `2,0` bpp — servindo como linha de base). Os demais componentes permanecem pendentes (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
 
-- **Contrato binário e imagem completa:** formato do arquivo comprimido da imagem e processamento de todos os blocos da imagem.
-- **Pontos de entrada (`apps/`):** `encoder.c`, `decoder.c`, `avaliador.c`.
-- **Métricas (`include/metricas.h`, `src/metricas.c`):** cálculo de `MSE`, `PSNR`, `bpp` e geração de `resultados.csv`.
-- **Testes (`tests/`):** testes unitários de métricas e testes ponta a ponta (`encoder → decoder → avaliador`).
-- **Ideias futuras (ainda não implementadas nem medidas):** limiar de menor erro, quantização de tons e blocos adaptativos (categorias A e B) e filtro aprendido por imagem (registrados em `docs/arquitetura.md` e `docs/equipe/caue.md`, fora do núcleo básico e sem ganhos de PSNR ou bpp presumidos antes de medições reais).
+- **Fase 2.3 — Avaliação oficial das 39 imagens:** rotina de lote `encoder → decoder → avaliador`, medição de tempo do encoder por imagem e geração/consolidação oficial de `resultados.csv` (PSNR médio e bpp máximo).
+- **Ideias futuras (ainda não implementadas nem medidas):** bit fantasma (A1), corte ótimo (A2), quantização de tons, modos/volante (A3), categorias A/B, codificação de entropia e filtro aprendido por imagem (sem ganhos de PSNR ou bpp presumidos antes de medições reais).
 
 ---
 
 ## Estrutura do repositório
 
 ```text
-apps/               # Pontos de entrada do trabalho final (encoder, decoder, avaliador - pendentes)
-include/            # Headers públicos (bitstream.h, pgm.h e ambtc.h implementados; metricas.h pendente)
-src/                # Implementações dos módulos (bitstream.c, pgm.c e ambtc.c implementados; demais pendentes)
-tests/              # Suíte de testes do trabalho final (test_bitstream.c, test_pgm.c e test_ambtc.c implementados)
+apps/               # Pontos de entrada (encoder.c, decoder.c e avaliador.c implementados)
+include/            # Headers públicos (bitstream.h, pgm.h, ambtc.h, formato_a0.h e metricas.h)
+src/                # Implementações dos módulos (bitstream.c, pgm.c, ambtc.c, formato_a0.c e metricas.c)
+tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c e test_metricas.c)
 scripts/            # Scripts auxiliares de análise (perfil_datasets.py)
 dados/              # Diretórios locais dos datasets (oficiais/ e exemplos/ ignorados no Git; .gitkeep versionados)
 saidas/             # Destinos reservados para bitstreams e PGMs reconstruídos
 docs/
-  arquitetura.md    # Responsabilidades dos módulos, contratos e decisões técnicas
+  arquitetura.md    # Responsabilidades dos módulos, contrato A0 e decisões técnicas
   ambtc.md          # Contrato, aritmética inteira, Figura 3 e testes do bloco AMBTC 4×4
   bitstream.md      # Contrato, estrutura e testes do módulo de bitstream
   pgm.md            # Contrato, política de validação e testes do módulo PGM
@@ -106,8 +131,8 @@ docs/
   perfil/           # Método e CSVs leves do perfil exploratório dos datasets (oficiais e exemplos)
   equipe/
     SKILL.md        # Guia de uso de IA e prompt inicial para a equipe
-    caue.md         # Auditoria, explicação passo a passo de bits e AMBTC, perfil e ideias futuras
-Makefile            # Alvos do trabalho final (all, check-bitstream, check-pgm, check-ambtc, check, clean)
+    caue.md         # Auditoria, explicações didáticas (bits, AMBTC, A0 e avaliador), perfil e ideias futuras
+Makefile            # Alvos do trabalho final (all, encoder, decoder, avaliador, check-*, check, clean)
 README.md           # Este documento
 .gitignore          # Ignora binários de compilação, datasets locais e arquivos temporários
 ```
@@ -204,3 +229,35 @@ Nesta rodada de consolidação na branch `trabalho-final`, o assistente de IA (*
 2. Preservar o script reproduzível do perfil em [`scripts/perfil_datasets.py`](scripts/perfil_datasets.py) (tornando opcional o diretório de ZIPs para conferência) e os dois CSVs leves em [`docs/perfil/oficiais-perfil.csv`](docs/perfil/oficiais-perfil.csv) e [`docs/perfil/exemplos-perfil.csv`](docs/perfil/exemplos-perfil.csv), sem incluir imagens, ZIPs, histogramas volumosos nem logs com caminhos pessoais.
 3. Reexecutar o perfil sobre `dados/oficiais/` e `dados/exemplos/`, confirmando correspondência byte a byte com os arquivos de referência da execução anterior, documentar o método e os limites de interpretação em [`docs/perfil/README.md`](docs/perfil/README.md) e atualizar [`docs/equipe/caue.md`](docs/equipe/caue.md), [`docs/ambtc.md`](docs/ambtc.md) e este `README.md`.
 4. Executar todas as suítes (`make check-bitstream`, `make check-pgm`, `make check-ambtc`, `make check`), a validação em lote dos 44 PGMs locais e `git diff --check`, preparando o commit local para revisão humana.
+
+### Fase 2.1 — Referência A0 (`encoder` e `decoder`, em revisão pela equipe)
+
+Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
+
+1. Conferir o contrato binário A0 em `docs/arquitetura.md` (redigido anteriormente com auxílio do Codex), as alterações locais em `include/ambtc.h` e `include/bitstream.h`, os módulos existentes e o PDF oficial `trabalho_final.pdf`.
+2. Implementar a camada de arquivo A0 ([`include/formato_a0.h`](include/formato_a0.h) e [`src/formato_a0.c`](src/formato_a0.c)) e os executáveis independentes [`apps/encoder.c`](apps/encoder.c) e [`apps/decoder.c`](apps/decoder.c) (com P5 padrão, opção `--p2`, validação integral antes de abrir o destino, rejeição de caminhos textualmente iguais e publicação via temporário próprio).
+3. Implementar a suíte determinística [`tests/test_a0.c`](tests/test_a0.c) (`243` verificações cobrindo Figura 3 `C2 19 C7 11`, `128×128`, `1024×1024` com `65.536` blocos, `P2`/`P5`, `maxval` `180`, blocos uniformes canônicos, arquivos/argumentos inválidos e proteção de arquivos), integrar os alvos `encoder`, `decoder` e `check-a0` no `Makefile` e atualizar `docs/arquitetura.md`, `docs/equipe/caue.md` e este `README.md`.
+
+- **Exemplo de prompt utilizado:** *"Implemente a referência A0 completa (`encoder` e `decoder`) seguindo o contrato de `docs/arquitetura.md`, reaproveitando `pgm`, `ambtc` e `bitstream` sem duplicar módulos, com proteção de arquivos em C padrão, opção de saída P2, testes para Figura 3 (`C2 19 C7 11`), `128×128`, `1024×1024` (`65.536` blocos), `maxval` customizado, casos inválidos do contrato e teste inicial com imagens oficiais em diretório temporário."*
+- **Validação executada:** `make -B check` (`BITSTREAM: 202/0`, `PGM: 89/0`, `AMBTC: 119/0`, `A0: 243/0`), compilação estrita com `-Wconversion -Wsign-conversion -Wshadow -Werror -fsanitize=address,undefined` (`243/0`, `0` avisos, `0` erros de sanitizer) e ida e volta inicial em `/tmp` com `house.pgm` (`512×512`), `4.2.07.pgm` (`512×512`) e `5.3.01.pgm` (`1024×1024`), preservando SHA-256 dos originais.
+- **Pendência de revisão humana:** revisar o diff completo dos novos arquivos e da documentação, preencher as matrículas `[PREENCHER]` em todos os cabeçalhos (inclusive módulos anteriores), confirmar com o professor as perguntas de `maxval`/LF/P2 e remover comentários do corpo antes da apresentação (`main`).
+
+### Revisão independente da Fase 2.1
+
+Codex reproduziu a substituição da entrada via alias `./` e a escrita fora do temporário via link pendente. A revisão corrigiu a criação e a publicação da saída nas duas CLIs e adicionou testes de regressão em `tests/test_a0.c`. A suíte completa passou com 202 verificações de bitstream, 89 de PGM, 119 de AMBTC e 255 de A0, também com avisos estritos e ASan/UBSan. As 39 imagens oficiais passaram no fluxo de encoder e decoder em diretório temporário, com dimensões, `maxval`, comprimento binário e SHA-256 das entradas conferidos. Esse fluxo ainda não mede PSNR. O avaliador fica para a Fase 2.2.
+
+### Fase 2.2 — Módulo de métricas e avaliador (em revisão pela equipe)
+
+Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
+
+1. Completar testes diretos de `pgm_escrever_fluxo` em `tests/test_pgm.c` (`101` verificações) e alinhar a documentação às correções da revisão da Fase 2.1.
+2. Implementar [`include/metricas.h`](include/metricas.h), [`src/metricas.c`](src/metricas.c) e [`apps/avaliador.c`](apps/avaliador.c), reutilizando `pgm` sem duplicar parsers, acumulando `SSE` em `uint64_t`, medindo o tamanho físico do binário em C11 padrão via `fread`, tratando `MSE == 0` explicitamente (`inf` provisório no CSV), isolando a validação de `maxval` igual e implementando política estrita de proteção do CSV (`wbx` para novo, rejeição de vazio/cabeçalho inválido/sem `\n` final).
+3. Criar a suíte [`tests/test_metricas.c`](tests/test_metricas.c) (`116` verificações: casos numéricos independentes incluindo Figura 3 e `1024×1024`, `bpp` real e categorias inteiras, CSV, erros/aliases e fluxo ponta a ponta `encoder → decoder → avaliador` em diretório isolado), integrar `avaliador` e `check-metricas` no `Makefile` e atualizar `docs/arquitetura.md`, `docs/equipe/caue.md` e este `README.md`.
+
+- **Exemplo de prompt utilizado:** *"Implemente a Fase 2.2 (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c` e `tests/test_metricas.c`) seguindo as seções 2.2, 2.3 e 3.3 do PDF oficial: `SSE` em `uint64_t`, `PSNR` com pico `255` tratando `MSE == 0` explicitamente, medição de bytes em C11 padrão com `fread`, opções `--parametros` e `--csv`, política segura para `resultados.csv`, testes numéricos independentes (incluindo Figura 3 e `1024×1024`), testes de erro/proteção e ponta a ponta com `encoder` e `decoder`."*
+- **Validação executada:** `make check` (`BITSTREAM: 202/0`, `PGM: 101/0`, `AMBTC: 119/0`, `A0: 255/0`, `METRICAS: 116/0`), compilação estrita com `-Wconversion -Wsign-conversion -Wshadow -Werror -fsanitize=address,undefined` (`116/0`, `0` avisos, `0` erros de sanitizer) e verificação inicial ponta a ponta em `/tmp` sobre `dados/oficiais/house.pgm` (`512×512`, `65.538` B, `bpp = 2.000061`, `MSE = 54.6946`, `PSNR = 30.751363 dB`, SHA-256 original preservado).
+- **Pendência de revisão humana:** revisar o diff completo, preencher as matrículas `[PREENCHER]` nos cabeçalhos, confirmar com o professor as perguntas abertas (`inf` e média no CSV, `maxval` igual / pico `255` e `LF` final em `P5`) e remover comentários do corpo antes da apresentação (`main`).
+
+### Revisão independente da Fase 2.2
+
+Codex revisou o cálculo e os limites inteiros do avaliador, reproduziu falhas de validação numérica, argumentos e CSV, corrigiu os casos e ampliou a suíte. O fluxo A0 foi conferido com vetores e com `house.pgm` em diretório temporário. A geração do lote oficial e a consolidação ficaram para a Fase 2.3.

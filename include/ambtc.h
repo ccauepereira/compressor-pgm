@@ -54,15 +54,11 @@ typedef struct {
     uint16_t mapa;
 } BlocoAMBTC4x4;
 
-AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4],
-                                    BlocoAMBTC4x4 *bloco_saida);
+AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4], BlocoAMBTC4x4 *bloco_saida);
 
-AmbtcErro ambtc_decodificar_bloco_4x4(const BlocoAMBTC4x4 *bloco,
-                                      uint8_t pixels_saida[AMBTC_PIXELS_BLOCO_4X4]);
+AmbtcErro ambtc_decodificar_bloco_4x4(const BlocoAMBTC4x4 *bloco,uint8_t pixels_saida[AMBTC_PIXELS_BLOCO_4X4]);
 
-AmbtcErro ambtc_obter_bit_mapa_4x4(uint16_t mapa,
-                                   size_t indice,
-                                   uint8_t *bit_saida);
+AmbtcErro ambtc_obter_bit_mapa_4x4(uint16_t mapa,size_t indice,uint8_t *bit_saida);
 
 const char *ambtc_mensagem_erro(AmbtcErro erro);
 

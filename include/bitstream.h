@@ -62,17 +62,13 @@ typedef struct {
 } LeitorBits;
 
 BitstreamErro iniciar_escritor(EscritorBits *escritor, FILE *arquivo);
-BitstreamErro escrever_bits(EscritorBits *escritor,
-                            uint32_t valor,
-                            unsigned int quantidade_bits);
+BitstreamErro escrever_bits(EscritorBits *escritor,uint32_t valor,unsigned int quantidade_bits);
 BitstreamErro escrever_byte(EscritorBits *escritor, uint8_t byte);
 BitstreamErro alinhar_escritor_byte(EscritorBits *escritor);
 BitstreamErro finalizar_escritor(EscritorBits *escritor);
 
 BitstreamErro iniciar_leitor(LeitorBits *leitor, FILE *arquivo);
-BitstreamErro ler_bits(LeitorBits *leitor,
-                       unsigned int quantidade_bits,
-                       uint32_t *valor_saida);
+BitstreamErro ler_bits(LeitorBits *leitor,unsigned int quantidade_bits,uint32_t *valor_saida);
 BitstreamErro ler_byte(LeitorBits *leitor, uint8_t *byte_saida);
 BitstreamErro alinhar_leitor_byte(LeitorBits *leitor);
 BitstreamErro finalizar_leitor(LeitorBits *leitor, bool exigir_fim_arquivo);

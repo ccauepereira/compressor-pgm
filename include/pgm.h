@@ -11,6 +11,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /* Formatos suportados por pgm_escrever (tambem aceita os inteiros 2 e 5). */
 #define PGM_FORMATO_P2 2
@@ -49,6 +50,8 @@ typedef enum {
 
 ErroPGM pgm_ler(const char *caminho, ImagemPGM *imagem);
 ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato);
+/* Escreve no arquivo aberto em modo binario. O chamador deve verificar fclose. */
+ErroPGM pgm_escrever_fluxo(FILE *arquivo, const ImagemPGM *imagem, int formato);
 void pgm_liberar(ImagemPGM *imagem);
 int pgm_dimensoes_trabalho(const ImagemPGM *imagem);
 const char *pgm_mensagem(ErroPGM erro);

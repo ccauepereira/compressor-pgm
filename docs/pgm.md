@@ -28,6 +28,7 @@ typedef struct {
 |---|---|
 | `ErroPGM pgm_ler(const char *caminho, ImagemPGM *imagem)` | Lê uma imagem `P2` ou `P5` de `caminho`, valida cabeçalho, dimensões, `maxval`, faixa das amostras e dados excedentes, e preenche `*imagem` apenas em sucesso. |
 | `ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato)` | Valida metadados e amostras e grava a imagem em `PGM_FORMATO_P2` (`2`) ou `PGM_FORMATO_P5` (`5`). Em P2, quebra linhas respeitando o limite recomendado de 70 caracteres do Netpbm. Em falha de E/S após abertura, remove o arquivo parcial. |
+| `pgm_escrever_fluxo` | Escreve P2 ou P5 em um `FILE *` já aberto em modo binário. O chamador verifica o fechamento e gerencia o caminho. O decoder usa essa função para gravar pelo fluxo criado de modo exclusivo. |
 | `void pgm_liberar(ImagemPGM *imagem)` | Libera `imagem->pixels` e zera todos os campos (seguro para `NULL`). |
 | `int pgm_dimensoes_trabalho(const ImagemPGM *imagem)` | Retorna `1` se a imagem for quadrada com lado `128`, `256`, `512` ou `1024` (§2.3 do enunciado), e `0` caso contrário. |
 | `const char *pgm_mensagem(ErroPGM erro)` | Retorna descrição textual em português para cada código de `ErroPGM`. |

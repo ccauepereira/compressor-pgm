@@ -338,6 +338,33 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &dim_zero, PGM_FORMATO_P5) == PGM_DIMENSOES, "escrever largura zero");
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &max_invalido, PGM_FORMATO_P5) == PGM_MAXVAL, "escrever maxval 256");
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &amostra_alta, PGM_FORMATO_P5) == PGM_AMOSTRA, "escrever amostra > maxval");
+
+        /* Testes diretos da escrita em fluxo aberto (pgm_escrever_fluxo). */
+        conferir(resultado, pgm_escrever_fluxo(NULL, &original, PGM_FORMATO_P5) == PGM_ARGUMENTO, "escrever_fluxo FILE NULL");
+        {
+            FILE *fluxo = tmpfile();
+            conferir(resultado, fluxo != NULL, "abrir tmpfile para pgm_escrever_fluxo");
+            if (fluxo != NULL) {
+                conferir(resultado, pgm_escrever_fluxo(fluxo, NULL, PGM_FORMATO_P5) == PGM_ARGUMENTO, "escrever_fluxo imagem NULL");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &original, 3) == PGM_ARGUMENTO, "escrever_fluxo formato 3");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &sem_pixels, PGM_FORMATO_P5) == PGM_ARGUMENTO, "escrever_fluxo pixels NULL");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &dim_zero, PGM_FORMATO_P5) == PGM_DIMENSOES, "escrever_fluxo largura zero");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &max_invalido, PGM_FORMATO_P5) == PGM_MAXVAL, "escrever_fluxo maxval 256");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &amostra_alta, PGM_FORMATO_P5) == PGM_AMOSTRA, "escrever_fluxo amostra > maxval");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &original, PGM_FORMATO_P5) == PGM_OK, "escrever_fluxo P5 valido");
+                conferir(resultado, pgm_escrever_fluxo(fluxo, &original, PGM_FORMATO_P2) == PGM_OK, "escrever_fluxo P2 valido");
+                fclose(fluxo);
+            }
+        }
+        {
+            FILE *somente_leitura = fopen(CAMINHO_SAIDA, "rb");
+            conferir(resultado, somente_leitura != NULL, "reabrir saida em rb para erro de escrita em fluxo");
+            if (somente_leitura != NULL) {
+                conferir(resultado, pgm_escrever_fluxo(somente_leitura, &original, PGM_FORMATO_P5) == PGM_IO,
+                         "escrever_fluxo detecta erro de E/S em FILE rb");
+                fclose(somente_leitura);
+            }
+        }
     }
 
     pgm_liberar(NULL);
