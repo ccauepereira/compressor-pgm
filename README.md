@@ -113,15 +113,17 @@ A referência A0 (`encoder`, `decoder` e `avaliador`) e a variante experimental 
 
 - **Fase 2.3 — Linha de base A0 nas 39 imagens oficiais (concluída):** a rodada verificada, com os artefatos leves em [`experimentos/a0/`](experimentos/a0/), está fora dos limites de taxa das duas categorias (`2,000244` bpp máximo pelo cabeçalho). Consulte os [resultados consolidados e comandos de reprodução](docs/arquitetura.md#27-linha-de-base-a0--fase-23).
 - **Formato A1 ("bit fantasma"):** armazena blocos de um tom em 16 bits e blocos de dois tons em 31 bits. Na comparação oficial, preservou largura, altura, `maxval` e os 9.830.400 pixels reconstruídos pela A0. Os CSVs, tempos e metadados estão em [`experimentos/a1/`](experimentos/a1/). Veja os [comandos de reprodução](docs/arquitetura.md#34-comparação-a0a1-nas-39-imagens-oficiais).
-- **Fase 4.1 — Estratégia A2 (corte ótimo de menor erro SSE, implementada e testada em vetores/oráculo/sintéticas):** escolhe os dois tons e o mapa de cada bloco `4×4` minimizando o SSE no `encoder` (`--formato a1 --corte otimo`), reutilizando integralmente o formato binário A1 (versão 2) e o mesmo `decoder`. A avaliação nas 39 imagens oficiais pertence à **Fase 4.2** (ainda não executada).
-- **Próximos experimentos:** avaliação oficial da A2 (Fase 4.2), quantização de tons, modos/volante (A3), codificação de entropia e filtro aprendido por imagem.
+- **Fase 4.1 — Estratégia A2:** corte ótimo de menor erro SSE implementado e testado em vetores, oráculo e imagens sintéticas. A2 escolhe os tons e o mapa de cada bloco `4×4` no encoder (`--formato a1 --corte otimo`), reutilizando o formato binário A1 (versão 2) e o mesmo `decoder`.
+- **Fase 4.2 — Comparação A1 × A2 nas 39 imagens oficiais:** concluída e registrada em [`experimentos/a2/`](experimentos/a2/) e em [`docs/arquitetura.md`](docs/arquitetura.md#36-comparação-a1a2-nas-39-imagens-oficiais). A2 reduziu o SSE agregado em 12,947641%, sem piorar blocos ou alterar bytes por imagem; todas as 39 imagens ficaram no teto A. `ruler.512.pgm` teve PSNR `inf` nos dois modos.
+- **Próximos experimentos, ainda não medidos:** quantização de tons, modos adaptativos/Volante (A3), categoria B, codificação de entropia e filtro aprendido por imagem.
 
 | Evolução | Bytes totais | bpp máximo no CSV | Imagens no teto A | Imagens no teto B |
 |---|---:|---:|---:|---:|
 | A0 — AMBTC pela média, 32 bits por bloco | 2.457.678 | 2,000244 | 0/39 | 0/39 |
 | A1 — mesmo AMBTC, com mapa abreviado ou omitido | 2.327.532 | 1,937744 | 39/39 | 0/39 |
+| A2 — corte ótimo SSE, formato A1 | 2.327.532 | 1,937744 | 39/39 | 0/39 |
 
-As duas versões tiveram média matemática de PSNR de +∞ porque `ruler.512.pgm` foi reconstruída exatamente. A média auxiliar das 38 imagens de PSNR finito foi 33,159909 dB em ambas. A A1 respeita o teto de taxa da Categoria A em 39/39 imagens, mas a aprovação oficial na categoria ainda depende de confirmar com Daniel como registrar o infinito e medir o encoder no computador do laboratório.
+A1 e A2 tiveram média matemática de PSNR +∞ porque `ruler.512.pgm` foi reconstruída exatamente. A média auxiliar das 38 imagens finitas foi 33,159909 dB em A1 e 33,810045 dB em A2; não substitui a média oficial que inclui o infinito. Ambas ficaram no teto A em 39/39 imagens. A regra de registro do infinito ainda depende de confirmação com Daniel, e o tempo deve ser medido no computador do laboratório.
 
 ---
 
@@ -135,6 +137,7 @@ tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc
 scripts/            # Scripts auxiliares de perfil e avaliação em lote
 experimentos/a0/    # CSVs, manifesto e procedência da linha de base A0
 experimentos/a1/    # CSVs, comparação A0/A1, tempos e procedência da Fase 3.2
+experimentos/a2/    # CSVs, comparação A1/A2, tempos e procedência da Fase 4.2
 dados/              # Diretórios locais dos datasets (oficiais/ e exemplos/ ignorados no Git; .gitkeep versionados)
 saidas/             # Destinos reservados para bitstreams e PGMs reconstruídos
 docs/
@@ -149,6 +152,7 @@ docs/
     bruno.md        # Guia pessoal da frente PGM e imagens
     caue.md         # Auditoria, explicações didáticas (bits, AMBTC, A0, A1 e avaliador), perfil e ideias futuras
     fernandes.md    # Guia pessoal da frente decoder e avaliador
+    ideias_volante_btv.md # Proposta de divisão da equipe, Categoria B, VOLENTE BTV e catálogo de ideias
     marcela.md      # Guia pessoal da frente AMBTC e encoder
 Makefile            # Alvos do trabalho final (all, encoder, decoder, avaliador, check-*, check, clean)
 README.md           # Este documento
@@ -183,6 +187,7 @@ Os executáveis produzidos na raiz, objetos e temporários são ignorados pelo `
 - [`docs/equipe/bruno.md`](docs/equipe/bruno.md): guia pessoal da frente PGM e imagens.
 - [`docs/equipe/caue.md`](docs/equipe/caue.md): auditoria do legado, explicações didáticas dos módulos de bits, AMBTC (Figura 3), A0, A1 e avaliador, e registro de ideias futuras.
 - [`docs/equipe/fernandes.md`](docs/equipe/fernandes.md): guia pessoal da frente decoder e avaliador.
+- [`docs/equipe/ideias_volante_btv.md`](docs/equipe/ideias_volante_btv.md): proposta de alinhamento da equipe, Categoria B (V0), VOLENTE BTV e catálogo de ideias futuras.
 - [`docs/equipe/marcela.md`](docs/equipe/marcela.md): guia pessoal da frente AMBTC e encoder.
 
 ### Comentários e versão de apresentação
@@ -333,7 +338,42 @@ Codex revisou a busca de corte ótimo, conferiu o exemplo da Figura 3 com um or�
 
 O projeto usa a `struct pgm` e as três assinaturas fornecidas em `pgm.zip`. O módulo compartilhado mantém leitura e escrita P2/P5, preserva `maxval` e usa E/S binária da biblioteca padrão. O teste em Linux preservou pixels de controle no raster P5, inclusive com cabeçalho CRLF. Consulte [a origem da interface, a correção de portabilidade e o comando para Windows](docs/pgm.md).
 
-Em cópias isoladas, `make check` passou com 1.332 verificações C. O mesmo conjunto passou com avisos estritos e com ASan/UBSan. `python3 -B tests/test_avaliar_lote.py -v` passou com 27 testes. As duas imagens sintéticas confirmaram bytes A1/A2 iguais e SSE menor em A2. A validação Windows e o lote completo da Fase 4.2 seguem pendentes.
+Em cópias isoladas, `make check` passou com 1.332 verificações C. O mesmo conjunto passou com avisos estritos e com ASan/UBSan. `python3 -B tests/test_avaliar_lote.py -v` passou com 27 testes. As duas imagens sintéticas confirmaram bytes A1/A2 iguais e SSE menor em A2. A validação Windows continua pendente.
+
+### Fase 4.2 — Comparação A1 × A2 nas 39 imagens oficiais
+
+A rodada usou fontes C limpos do commit `09003dda2771baefd395d9c5fa3da476be2fe739`, compilados em diretório isolado com o build padrão (`make encoder decoder avaliador`, GCC 13.3.0, `-Wall -Wextra -pedantic -std=c11 -Iinclude`; avaliador ligado com `-lm`, sem sanitizers). A rotina [`scripts/avaliar_lote.py`](scripts/avaliar_lote.py) e seus testes ainda estavam modificados localmente, sem commit, durante a execução; seu SHA-256 foi `48b524a1eca1baf1ba45d970dc659a7821a38dabea46000d94a4feba964cf731`. O procedimento usou os mesmos executáveis para os dois modos, o decoder independente e os 39 arquivos conferidos pelo manifesto. Os metadados guardam hashes dos fontes, executáveis, entradas e script.
+
+Nas 9.830.400 amostras (614.400 blocos), A2 melhorou 280.913 blocos, empatou 333.487 e piorou zero. O SSE total caiu de 405.540.021 para 353.032.156 (12,947641%). Os bytes totais foram 2.327.532 em cada versão e iguais por imagem; bpp máximo 1,937744140625. A elegibilidade pelo limite inteiro foi 39/39 na Categoria A e 0/39 na B. A média matemática dos PSNRs é +∞ em ambas devido a `ruler.512.pgm`; apenas como estatística auxiliar, a média dos 38 valores finitos foi 33,159909 dB em A1 e 33,810045 dB em A2. Os dados não definem como registrar o infinito na classificação oficial.
+
+O maior tempo de encoder medido localmente foi 0,099124 s em A1 (`7.2.01.pgm`) e 0,256484 s em A2 (`5.3.02.pgm`), com `perf_counter()`/`CLOCK_MONOTONIC` na máquina local com Intel Core i5-1035G1 e Ubuntu 24.04.4. São tempos desta máquina, não um benchmark controlado entre ambientes nem prova de cumprimento do limite no computador do laboratório.
+
+O artefato [`resultados.csv`](experimentos/a2/resultados.csv) contém o CSV oficial A2 de oito colunas. `resultados-a1.csv` registra a referência A1; `comparacao.csv` traz SSE, contagens por bloco, bytes, bpp, elegibilidade e PSNR por imagem; `tempos.csv` é a temporização A2 e `tempos-a1.csv` a da referência. `entradas.sha256`, `metadados*.json`, `build.log` e `resumo.txt` registram procedência e síntese. `higienizacao.txt` descreve a normalização de caminhos nos metadados. Não foram preservados executáveis, bitstreams, PGMs ou temporários nessa pasta.
+
+Para reproduzir, obtenha os 39 PGM oficiais e confira que a versão local do script corresponde ao SHA acima. Execute da raiz, usando caminhos de saída inéditos:
+
+```bash
+set -euo pipefail
+commit=09003dda2771baefd395d9c5fa3da476be2fe739
+rodada=$(mktemp -d)
+mkdir "$rodada/codec"
+git archive "$commit" | tar -x -C "$rodada/codec"
+(
+  cd "$rodada/codec"
+  make encoder decoder avaliador
+  sha256sum encoder decoder avaliador
+) > "$rodada/build.log" 2>&1
+sha256sum scripts/avaliar_lote.py
+python3 -B tests/test_avaliar_lote.py -v
+env LC_ALL=C python3 -B scripts/avaliar_lote.py --comparar-a1-a2 \
+  --dados dados/oficiais --esperados 39 \
+  --manifesto experimentos/a0/entradas.sha256 \
+  --saida "$rodada/lote" --fontes-c "$rodada/codec" \
+  --encoder "$rodada/codec/encoder" --decoder "$rodada/codec/decoder" \
+  --avaliador "$rodada/codec/avaliador" --log-build "$rodada/build.log"
+```
+
+Os auxiliares são reprodutíveis; tempos podem variar entre execuções. A2 é somente o corte ótimo sob o formato A1. Volante/modos adaptativos e filtro aprendido não participaram do lote. Nesta fase, ChatGPT Codex (versão específica não exposta pelo ambiente) auxiliou a revisão da rotina Python, os testes de regressão, a auditoria independente dos artefatos e esta documentação. Os resultados foram confrontados com os pixels reconstruídos, as entradas e hashes; a equipe deve revisar o diff e os artefatos antes de publicar ou registrar a classificação.
 
 ### Integração da equipe, auditoria PGM/Makefile e testes pós-merge
 
