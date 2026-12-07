@@ -10,10 +10,10 @@ O enunciado oficial do IFCE está em `trabalho_final.pdf`; a documentação téc
 
 | Integrante | Matrícula |
 | :--- | :--- |
-| Ana Marcela Lucena Pontes | `[PREENCHER]` |
-| Bruno Vinicius Peregrino Bomfim | `[PREENCHER]` |
-| Ruan Fernandes Azevedo | `[PREENCHER]` |
-| Cauê Cavalcante Pereira | `[PREENCHER]` |
+| Ana Marcela Lucena Pontes | 20261045050426 |
+| Bruno Vinicius Peregrino Bomfim | 20261045050043 |
+| Ruan Fernandes Azevedo | 20261045050353 |
+| Cauê Cavalcante Pereira | 20261045050612 |
 
 ---
 
