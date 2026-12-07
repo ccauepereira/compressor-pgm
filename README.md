@@ -161,6 +161,8 @@ docs/
     fernandes.md    # Guia pessoal da frente decoder e avaliador
     ideias_volante_btv.md # Proposta de divisão da equipe, Categoria B, VOLENTE BTV e catálogo de ideias
     marcela.md      # Guia pessoal da frente AMBTC e encoder
+  referencias/
+    codigo-professor/ # Cópias originais sem alteração de PGM, listagem e temporização (fora do build; o módulo PGM ativo em src/pgm.c foi adaptado)
 Makefile            # Alvos do trabalho final (all, encoder, decoder, avaliador, check-*, check, clean)
 README.md           # Este documento
 .gitignore          # Ignora binários de compilação, datasets locais e arquivos temporários
@@ -343,7 +345,7 @@ Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
 
 Codex revisou a busca de corte ótimo, conferiu o exemplo da Figura 3 com um oráculo de pares de tons e corrigiu a suíte A2 para reportar uma reconstrução ausente sem acessar o raster. A estratégia A2 e o formato A1 passaram nos testes de regressão. Em `house.pgm`, os bitstreams e as reconstruções de cada modo (A0, A1 e A2) coincidiram byte a byte antes e depois da migração de PGM.
 
-O projeto usa a `struct pgm` e as três assinaturas fornecidas em `pgm.zip`. O módulo compartilhado mantém leitura e escrita P2/P5, preserva `maxval` e usa E/S binária da biblioteca padrão. O teste em Linux preservou pixels de controle no raster P5, inclusive com cabeçalho CRLF. Consulte [a origem da interface, a correção de portabilidade e o comando para Windows](docs/pgm.md).
+O projeto usa a `struct pgm` e as três assinaturas fornecidas em `pgm.zip`, em uma **implementação ativa adaptada** (`include/pgm.h` e `src/pgm.c`), enquanto a cópia original sem alteração permanece em `docs/referencias/codigo-professor/pgm.c` (fora do build). O módulo compartilhado mantém leitura e escrita P2/P5, preserva `maxval` e usa E/S binária da biblioteca padrão. O teste em Linux preservou pixels de controle no raster P5, inclusive com cabeçalho CRLF. Ainda está **pendente confirmar com o prof. Daniel** se ele exige o uso integral do `pgm.c` original ou se basta manter sua interface e `struct pgm`. Consulte [a origem da interface, a adaptação, a correção de portabilidade e o comando para Windows](docs/pgm.md).
 
 Em cópias isoladas, `make check` passou com 1.332 verificações C. O mesmo conjunto passou com avisos estritos e com ASan/UBSan. `python3 -B tests/test_avaliar_lote.py -v` passou com 27 testes. As duas imagens sintéticas confirmaram bytes A1/A2 iguais e SSE menor em A2. A validação Windows continua pendente.
 

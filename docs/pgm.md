@@ -18,6 +18,8 @@ struct pgm {
 
 A disposição e os tipos dos campos vêm do `pgm.c` de Daniel Ferreira, distribuído em `pgm.zip` (linhas 4–14). `tipo` vale 2 ou 5, `c` e `r` são colunas e linhas, `mv` é o `maxval` e `pData` contém o raster linear em ordem de linhas. O leitor verifica que as dimensões positivas cabem em `int` e que o produto cabe em `size_t` antes de alocar.
 
+Uma cópia byte a byte dos fontes recebidos está em [`docs/referencias/codigo-professor/`](referencias/codigo-professor/): `pgm.c`, `ler.c` e `ttime.c`. Esse diretório é material de consulta e não faz parte das regras do Makefile. Os executáveis `.e` recebidos não foram copiados. **A implementação PGM ativa compilada pelo projeto (`include/pgm.h` e `src/pgm.c`) foi adaptada** a partir desse material — preservando `struct pgm` e as três assinaturas originais, mas reescrevendo leitura, escrita, validação e liberação de memória para portabilidade e segurança. Ainda está **pendente confirmar com o prof. Daniel** se ele exige usar o arquivo `pgm.c` original integralmente ou se aceita a implementação adaptada mantendo sua interface e estrutura.
+
 Inicialize com `struct pgm imagem = {0};`. A leitura aloca `pData` e transfere o buffer ao chamador em sucesso. Use `pgm_liberar(&imagem)` antes de reutilizar uma imagem que possui memória. `pgm_liberar` libera o raster e zera os cinco campos. O material do professor aloca com `malloc`. O exemplo termina sem liberar e não fornece função de liberação.
 
 ## 2. Contrato das funções
@@ -60,7 +62,9 @@ A recuperação de erros, o suporte a escrita P2 e a preservação de `mv` são 
 - **Política de `maxval`:** embora a §4 do PDF descreva `maxval` como o maior elemento da matriz, 29 das 39 imagens oficiais declaram `maxval = 255` com pixel máximo menor que 255. O módulo segue a especificação Netpbm, tratando `maxval` como limite superior permitido (`1..255` e `0 <= pixel <= maxval`).
 - **Política de bytes após o raster `P5`:** o enunciado (§4) especifica `W * H` bytes no raster, mas 4 das 39 imagens oficiais (`4.1.05.pgm`, `4.2.07.pgm`, `5.1.14.pgm`, `5.2.10.pgm`) e os 5 exemplos com ruído possuem exatamente um `LF` (`0x0A`) após o raster. O leitor aceita **0 bytes extras ou exatamente 1 único `LF`**, rejeitando dois `LF`s, `CRLF`, espaços ou quaisquer outros bytes (`PGM_EXCEDENTE`). Em `P2`, espaços em branco e comentários finais são aceitos e demais dados são rejeitados.
 
-> **Decisão pendente:** confirmar com o professor a manutenção da política de `maxval` como limite superior e da tolerância a um único `LF` final em `P5` para a imagem surpresa.
+> **Decisões pendentes com o prof. Daniel:**
+> 1. Confirmar se a entrega exige usar o arquivo original `pgm.c` (`docs/referencias/codigo-professor/pgm.c`) integralmente ou se basta preservar sua estrutura (`struct pgm`) e interface (`readPGMImage`, `writePGMImage`, `viewPGMImage`) com a implementação ativa adaptada em `include/pgm.h` e `src/pgm.c`.
+> 2. Confirmar a manutenção da política de `maxval` como limite superior e da tolerância a um único `LF` final em `P5` para a imagem surpresa.
 
 ---
 
