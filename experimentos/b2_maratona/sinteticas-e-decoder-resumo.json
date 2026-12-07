@@ -1,0 +1,584 @@
+{
+  "seed_sinteticas": 20261208,
+  "passo5_sinteticas": [
+    {
+      "nome": "01_unif_0_128",
+      "descricao": "Uniforme 0, 128x128, maxval=255",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003401,
+        "tempo_dec_s": 0.002734
+      },
+      "volente": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004172,
+        "tempo_dec_s": 0.003007
+      }
+    },
+    {
+      "nome": "02_unif_mid_128_p2_com",
+      "descricao": "Uniforme 97, 128x128, maxval=180, P2 com comentario",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 180,
+      "base": {
+        "bytes": 291,
+        "bpp": 0.142089844,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2328,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004757,
+        "tempo_dec_s": 0.002673
+      },
+      "volente": {
+        "bytes": 291,
+        "bpp": 0.142089844,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2328,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.005423,
+        "tempo_dec_s": 0.002536
+      }
+    },
+    {
+      "nome": "03_unif_max_256",
+      "descricao": "Uniforme 255, 256x256, maxval=255",
+      "largura": 256,
+      "altura": 256,
+      "maxval": 255,
+      "base": {
+        "bytes": 1154,
+        "bpp": 0.140869141,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 1024,
+        "modo1": 0,
+        "bits_uteis": 9232,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.00463,
+        "tempo_dec_s": 0.003677
+      },
+      "volente": {
+        "bytes": 1154,
+        "bpp": 0.140869141,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 1024,
+        "modo1": 0,
+        "bits_uteis": 9232,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.007627,
+        "tempo_dec_s": 0.00415
+      }
+    },
+    {
+      "nome": "04_quadrantes_distintos_128",
+      "descricao": "Quadrantes uniformes distintos (u=4)",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 6041600,
+        "mse": 368.75,
+        "psnr": "22.463483",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003394,
+        "tempo_dec_s": 0.002713
+      },
+      "volente": {
+        "bytes": 738,
+        "bpp": 0.360351562,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 192,
+        "modo1": 64,
+        "bits_uteis": 5904,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004293,
+        "tempo_dec_s": 0.003151
+      }
+    },
+    {
+      "nome": "05_gradiente_h_128",
+      "descricao": "Gradiente horizontal 128x128",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 345984,
+        "mse": 21.1172,
+        "psnr": "34.884443",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.005215,
+        "tempo_dec_s": 0.003315
+      },
+      "volente": {
+        "bytes": 2045,
+        "bpp": 0.998535156,
+        "sse": 189568,
+        "mse": 11.5703,
+        "psnr": "37.497353",
+        "modo0": 135,
+        "modo1": 121,
+        "bits_uteis": 16356,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.006252,
+        "tempo_dec_s": 0.00334
+      }
+    },
+    {
+      "nome": "06_gradiente_v_128_mv180",
+      "descricao": "Gradiente vertical 128x128 maxval=180",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 180,
+      "base": {
+        "bytes": 291,
+        "bpp": 0.142089844,
+        "sse": 171392,
+        "mse": 10.4609,
+        "psnr": "37.935098",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2328,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003494,
+        "tempo_dec_s": 0.003914
+      },
+      "volente": {
+        "bytes": 2046,
+        "bpp": 0.999023438,
+        "sse": 92728,
+        "mse": 5.6597,
+        "psnr": "40.602894",
+        "modo0": 135,
+        "modo1": 121,
+        "bits_uteis": 16364,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.00558,
+        "tempo_dec_s": 0.004164
+      }
+    },
+    {
+      "nome": "07_bordas_diagonais_degraus_256",
+      "descricao": "Bordas finas, diagonais e degraus 256x256",
+      "largura": 256,
+      "altura": 256,
+      "maxval": 255,
+      "base": {
+        "bytes": 1154,
+        "bpp": 0.140869141,
+        "sse": 79908032,
+        "mse": 1219.2998,
+        "psnr": "17.269699",
+        "modo0": 1024,
+        "modo1": 0,
+        "bits_uteis": 9232,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004655,
+        "tempo_dec_s": 0.004866
+      },
+      "volente": {
+        "bytes": 7427,
+        "bpp": 0.906616211,
+        "sse": 530245,
+        "mse": 8.0909,
+        "psnr": "39.050837",
+        "modo0": 466,
+        "modo1": 558,
+        "bits_uteis": 59410,
+        "padding_bits": 6,
+        "tempo_enc_s": 0.010399,
+        "tempo_dec_s": 0.005638
+      }
+    },
+    {
+      "nome": "08_xadrez_128",
+      "descricao": "Padrao xadrez 1x1 e 2x2",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 189751296,
+        "mse": 11581.5,
+        "psnr": "7.493155",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.00331,
+        "tempo_dec_s": 0.003243
+      },
+      "volente": {
+        "bytes": 2045,
+        "bpp": 0.998535156,
+        "sse": 91739360,
+        "mse": 5599.3262,
+        "psnr": "10.649446",
+        "modo0": 135,
+        "modo1": 121,
+        "bits_uteis": 16356,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.005826,
+        "tempo_dec_s": 0.003619
+      }
+    },
+    {
+      "nome": "09_alternado_0_127",
+      "descricao": "Alternado 0/127 maxval=127",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 127,
+      "base": {
+        "bytes": 291,
+        "bpp": 0.142089844,
+        "sse": 66068480,
+        "mse": 4032.5,
+        "psnr": "12.075060",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2328,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003712,
+        "tempo_dec_s": 0.003224
+      },
+      "volente": {
+        "bytes": 2046,
+        "bpp": 0.999023438,
+        "sse": 34840800,
+        "mse": 2126.5137,
+        "psnr": "14.854122",
+        "modo0": 135,
+        "modo1": 121,
+        "bits_uteis": 16364,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.007383,
+        "tempo_dec_s": 0.004581
+      }
+    },
+    {
+      "nome": "10_impulso_1pixel_128",
+      "descricao": "Impulso de 1 pixel (255 sobre fundo 10)",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 59089,
+        "mse": 3.6065,
+        "psnr": "42.559937",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003293,
+        "tempo_dec_s": 0.002842
+      },
+      "volente": {
+        "bytes": 299,
+        "bpp": 0.145996094,
+        "sse": 0,
+        "mse": 0.0,
+        "psnr": "inf",
+        "modo0": 255,
+        "modo1": 1,
+        "bits_uteis": 2391,
+        "padding_bits": 1,
+        "tempo_enc_s": 0.005182,
+        "tempo_dec_s": 0.003121
+      }
+    },
+    {
+      "nome": "11_assimetricos_fig3_b1_128",
+      "descricao": "Blocos assimetricos (Figura 3 e vetor B1)",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 106621696,
+        "mse": 6507.6719,
+        "psnr": "9.996547",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003208,
+        "tempo_dec_s": 0.003552
+      },
+      "volente": {
+        "bytes": 2043,
+        "bpp": 0.997558594,
+        "sse": 40938448,
+        "mse": 2498.6846,
+        "psnr": "14.153689",
+        "modo0": 93,
+        "modo1": 163,
+        "bits_uteis": 16338,
+        "padding_bits": 6,
+        "tempo_enc_s": 0.005105,
+        "tempo_dec_s": 0.004023
+      }
+    },
+    {
+      "nome": "12_textura_prng_256",
+      "descricao": "Textura pseudoaleatoria 256x256 seed=20261208",
+      "largura": 256,
+      "altura": 256,
+      "maxval": 255,
+      "base": {
+        "bytes": 1154,
+        "bpp": 0.140869141,
+        "sse": 353842303,
+        "mse": 5399.2051,
+        "psnr": "10.807505",
+        "modo0": 1024,
+        "modo1": 0,
+        "bits_uteis": 9232,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004457,
+        "tempo_dec_s": 0.003185
+      },
+      "volente": {
+        "bytes": 8187,
+        "bpp": 0.999389648,
+        "sse": 205427623,
+        "mse": 3134.5768,
+        "psnr": "13.169015",
+        "modo0": 539,
+        "modo1": 485,
+        "bits_uteis": 65492,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.020782,
+        "tempo_dec_s": 0.005187
+      }
+    },
+    {
+      "nome": "13_liso_ruido_512",
+      "descricao": "Regioes lisas misturadas com ruido 512x512 seed=20261209",
+      "largura": 512,
+      "altura": 512,
+      "maxval": 255,
+      "base": {
+        "bytes": 4610,
+        "bpp": 0.140686035,
+        "sse": 705395739,
+        "mse": 2690.8712,
+        "psnr": "13.831875",
+        "modo0": 4096,
+        "modo1": 0,
+        "bits_uteis": 36880,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.009647,
+        "tempo_dec_s": 0.005758
+      },
+      "volente": {
+        "bytes": 32755,
+        "bpp": 0.999603271,
+        "sse": 168456749,
+        "mse": 642.6115,
+        "psnr": "20.051319",
+        "modo0": 2155,
+        "modo1": 1941,
+        "bits_uteis": 262036,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.049641,
+        "tempo_dec_s": 0.013231
+      }
+    },
+    {
+      "nome": "14_controle_p5_com_128",
+      "descricao": "P5 com comentario e bytes 0x00,0x0A,0x0D,0x1A,0x23,0xFF",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 255,
+      "base": {
+        "bytes": 290,
+        "bpp": 0.141601562,
+        "sse": 131099107,
+        "mse": 8001.6545,
+        "psnr": "9.099006",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2320,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003655,
+        "tempo_dec_s": 0.003212
+      },
+      "volente": {
+        "bytes": 2045,
+        "bpp": 0.998535156,
+        "sse": 68581901,
+        "mse": 4185.907,
+        "psnr": "11.912908",
+        "modo0": 135,
+        "modo1": 121,
+        "bits_uteis": 16356,
+        "padding_bits": 4,
+        "tempo_enc_s": 0.006124,
+        "tempo_dec_s": 0.002991
+      }
+    },
+    {
+      "nome": "15_controle_mv15_128",
+      "descricao": "P5 maxval=15 com bytes 0x00,0x0A,0x0D,0x0F",
+      "largura": 128,
+      "altura": 128,
+      "maxval": 15,
+      "base": {
+        "bytes": 291,
+        "bpp": 0.142089844,
+        "sse": 520192,
+        "mse": 31.75,
+        "psnr": "33.113366",
+        "modo0": 256,
+        "modo1": 0,
+        "bits_uteis": 2328,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.003127,
+        "tempo_dec_s": 0.002743
+      },
+      "volente": {
+        "bytes": 2048,
+        "bpp": 1.0,
+        "sse": 7760,
+        "mse": 0.4736,
+        "psnr": "51.376386",
+        "modo0": 5,
+        "modo1": 251,
+        "bits_uteis": 16384,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.004168,
+        "tempo_dec_s": 0.003121
+      }
+    },
+    {
+      "nome": "16_mista_1024",
+      "descricao": "Imagem 1024x1024 mista seed=20261210",
+      "largura": 1024,
+      "altura": 1024,
+      "maxval": 255,
+      "base": {
+        "bytes": 18434,
+        "bpp": 0.140640259,
+        "sse": 1408281313,
+        "mse": 1343.0417,
+        "psnr": "16.849909",
+        "modo0": 16384,
+        "modo1": 0,
+        "bits_uteis": 147472,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.031395,
+        "tempo_dec_s": 0.014074
+      },
+      "volente": {
+        "bytes": 131070,
+        "bpp": 0.999984741,
+        "sse": 293753357,
+        "mse": 280.145,
+        "psnr": "23.656974",
+        "modo0": 8616,
+        "modo1": 7768,
+        "bits_uteis": 1048560,
+        "padding_bits": 0,
+        "tempo_enc_s": 0.160314,
+        "tempo_dec_s": 0.03502
+      }
+    }
+  ],
+  "passo6_decoder_adversarial": {
+    "seed_mutacoes": 20261209,
+    "base_padding_testada": {
+      "imagem": "05_gradiente_h_128",
+      "padding_bits": 4
+    },
+    "dirigidos_invalidos": {
+      "contagens": {
+        "total": 30,
+        "invalido_e_rejeitado": 30,
+        "invalido_e_aceito": 0,
+        "mutacao_estruturalmente_valida": 0,
+        "falha_inesperada_ou_sanitizer": 0
+      },
+      "motivos_rejeicao": {
+        "cabecalho_incompleto": 2,
+        "cabecalho_maxval_truncado": 1,
+        "assinatura_invalida": 2,
+        "versao_invalida_0": 1,
+        "versao_invalida_4": 1,
+        "versao_invalida_7": 1,
+        "bloco_invalido_0": 1,
+        "bloco_invalido_2": 1,
+        "bloco_invalido_3": 1,
+        "maxval_invalido_0": 1,
+        "maxval_invalido_255": 1,
+        "payload_truncado": 6,
+        "bytes_extras": 3,
+        "tom_modo0_acima_maxval": 1,
+        "tom_modo1_acima_maxval": 1,
+        "subbloco_a1_nao_canonico": 1,
+        "padding_nao_zero": 5
+      },
+      "anomalias": []
+    },
+    "mutacoes_payload": {
+      "contagens": {
+        "total": 250,
+        "invalido_e_rejeitado": 97,
+        "invalido_e_aceito": 0,
+        "mutacao_estruturalmente_valida": 153,
+        "falha_inesperada_ou_sanitizer": 0
+      },
+      "motivos_rejeicao": {
+        "tom_modo1_acima_maxval": 14,
+        "bytes_extras": 20,
+        "payload_truncado": 63
+      },
+      "anomalias": []
+    }
+  }
+}

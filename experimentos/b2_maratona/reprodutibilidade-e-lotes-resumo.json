@@ -1,0 +1,264 @@
+{
+  "oficiais_39": {
+    "rotulo": "oficiais-39",
+    "base": {
+      "total_imagens": 39,
+      "elegiveis_cat_b": 39,
+      "bytes_totais": 172878,
+      "bpp_maximo": 0.140869140625,
+      "imagem_bpp_maximo": "4.1.01.pgm",
+      "sse_agregado": 4798163674,
+      "total_modo0": 153600,
+      "total_modo1": 0,
+      "imagens_psnr_infinito": [],
+      "psnr_medio_matematico": 22.817602,
+      "psnr_medio_finitos": 22.817602,
+      "qtd_finitos": 39,
+      "tempo_enc_total_s": 0.381142,
+      "tempo_enc_max_s": 0.03788,
+      "imagem_tempo_enc_max": "5.3.01.pgm",
+      "tempo_dec_max_s": 0.017381,
+      "imagem_tempo_dec_max": "5.3.01.pgm"
+    },
+    "volente": {
+      "total_imagens": 39,
+      "elegiveis_cat_b": 39,
+      "bytes_totais": 1204033,
+      "bpp_maximo": 1.0,
+      "imagem_bpp_maximo": "4.2.01.pgm",
+      "sse_agregado": 723382859,
+      "total_modo0": 81751,
+      "total_modo1": 71849,
+      "imagens_psnr_infinito": [],
+      "psnr_medio_matematico": 31.722597,
+      "psnr_medio_finitos": 31.722597,
+      "qtd_finitos": 39,
+      "tempo_enc_total_s": 2.610215,
+      "tempo_enc_max_s": 0.289782,
+      "imagem_tempo_enc_max": "7.2.01.pgm",
+      "tempo_dec_max_s": 0.04339,
+      "imagem_tempo_dec_max": "7.2.01.pgm"
+    },
+    "pioras_sse_volente_vs_base": 0,
+    "empates_sse_volente_vs_base": 0,
+    "melhorias_sse_volente_vs_base": 39
+  },
+  "exemplos_5": {
+    "rotulo": "exemplos-5",
+    "base": {
+      "total_imagens": 5,
+      "elegiveis_cat_b": 5,
+      "bytes_totais": 12682,
+      "bpp_maximo": 0.140869140625,
+      "imagem_bpp_maximo": "img01_Salt_Pepper.pgm",
+      "sse_agregado": 910304769,
+      "total_modo0": 11264,
+      "total_modo1": 0,
+      "imagens_psnr_infinito": [],
+      "psnr_medio_matematico": 16.925385,
+      "psnr_medio_finitos": 16.925385,
+      "qtd_finitos": 5,
+      "tempo_enc_total_s": 0.035416,
+      "tempo_enc_max_s": 0.010731,
+      "imagem_tempo_enc_max": "img04_Salt_Pepper.pgm",
+      "tempo_dec_max_s": 0.005893,
+      "imagem_tempo_dec_max": "img04_Salt_Pepper.pgm"
+    },
+    "volente": {
+      "total_imagens": 5,
+      "elegiveis_cat_b": 5,
+      "bytes_totais": 90067,
+      "bpp_maximo": 0.999603271484375,
+      "imagem_bpp_maximo": "img04_Salt_Pepper.pgm",
+      "sse_agregado": 300372958,
+      "total_modo0": 5927,
+      "total_modo1": 5337,
+      "imagens_psnr_infinito": [],
+      "psnr_medio_matematico": 21.818524,
+      "psnr_medio_finitos": 21.818524,
+      "qtd_finitos": 5,
+      "tempo_enc_total_s": 0.211583,
+      "tempo_enc_max_s": 0.074153,
+      "imagem_tempo_enc_max": "img04_Salt_Pepper.pgm",
+      "tempo_dec_max_s": 0.013665,
+      "imagem_tempo_dec_max": "img04_Salt_Pepper.pgm"
+    },
+    "pioras_sse_volente_vs_base": 0,
+    "empates_sse_volente_vs_base": 0,
+    "melhorias_sse_volente_vs_base": 5
+  },
+  "reprodutibilidade": {
+    "amostra": [
+      {
+        "imagem": "4.1.01.pgm",
+        "largura": 256,
+        "altura": 256,
+        "maxval": 255,
+        "modos": {
+          "base": {
+            "bytes": 1154,
+            "sha256_bin": "a41a8405aa368a35b9dccc74b31915b6293c8357cdd8b38e52c135961053e700",
+            "sse": 16180751,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.004737,
+              "std_run2": 0.004378,
+              "o0": 0.004469,
+              "o2": 0.003285
+            }
+          },
+          "volente": {
+            "bytes": 8187,
+            "sha256_bin": "10c4e8efef86e0fc7d971bdaa5da4a79fdce3c74c9c3228bfd3692d546786b3c",
+            "sse": 2246385,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.020078,
+              "std_run2": 0.020709,
+              "o0": 0.021062,
+              "o2": 0.013235
+            }
+          }
+        }
+      },
+      {
+        "imagem": "house.pgm",
+        "largura": 512,
+        "altura": 512,
+        "maxval": 255,
+        "modos": {
+          "base": {
+            "bytes": 4610,
+            "sha256_bin": "a7e07757771b6ccfa5b50137c4d9ca7dc28d319ded8e3fad2fb5e4a75d98167f",
+            "sse": 142015306,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.012057,
+              "std_run2": 0.010372,
+              "o0": 0.01019,
+              "o2": 0.006713
+            }
+          },
+          "volente": {
+            "bytes": 32768,
+            "sha256_bin": "b1f4a36790fd41b6ffc0432886b6e47c662fd39aaa98f77436eb592c18be4e9e",
+            "sse": 17430562,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.067684,
+              "std_run2": 0.07782,
+              "o0": 0.103534,
+              "o2": 0.029618
+            }
+          }
+        }
+      },
+      {
+        "imagem": "ruler.512.pgm",
+        "largura": 512,
+        "altura": 512,
+        "maxval": 255,
+        "modos": {
+          "base": {
+            "bytes": 4610,
+            "sha256_bin": "11897ad23adb4554dac3975d12e511447e9e4b59cd0e919eb165e5e433750785",
+            "sse": 1537870830,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.019684,
+              "std_run2": 0.012279,
+              "o0": 0.01088,
+              "o2": 0.006235
+            }
+          },
+          "volente": {
+            "bytes": 32768,
+            "sha256_bin": "4c80f76458b250037fd7bcad09a1839bc2e910c16cd15ddf547f00ca6cf4b955",
+            "sse": 145711176,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.034565,
+              "std_run2": 0.046769,
+              "o0": 0.032523,
+              "o2": 0.014298
+            }
+          }
+        }
+      },
+      {
+        "imagem": "5.3.02.pgm",
+        "largura": 1024,
+        "altura": 1024,
+        "maxval": 255,
+        "modos": {
+          "base": {
+            "bytes": 18434,
+            "sha256_bin": "c57b2e36c9ef137622437a2d4cf6963813e1382722ecfd866a2fd67f2cf28c1f",
+            "sse": 406782365,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.029859,
+              "std_run2": 0.03096,
+              "o0": 0.030079,
+              "o2": 0.017355
+            }
+          },
+          "volente": {
+            "bytes": 131070,
+            "sha256_bin": "3af33dbc42a6a24a6f9a96621381b93865768d40eceacdccac18c0c28055a820",
+            "sse": 77194753,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.305395,
+              "std_run2": 0.308507,
+              "o0": 0.275519,
+              "o2": 0.114547
+            }
+          }
+        }
+      },
+      {
+        "imagem": "img01_Salt_Pepper.pgm",
+        "largura": 256,
+        "altura": 256,
+        "maxval": 255,
+        "modos": {
+          "base": {
+            "bytes": 1154,
+            "sha256_bin": "f5b1a94b907a728201f5c0f50757560ccfff1deff38f15b533dc9ca8ce6cb1c2",
+            "sse": 83194678,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.005351,
+              "std_run2": 0.00487,
+              "o0": 0.005164,
+              "o2": 0.003723
+            }
+          },
+          "volente": {
+            "bytes": 8187,
+            "sha256_bin": "45035dc49d96dd9bf352f39c4d51d6bc846142cb1bf1fc7578c52b9318564c26",
+            "sse": 27659498,
+            "identico_run1_run2": true,
+            "identico_o0_o2": true,
+            "tempos_enc_s": {
+              "std_run1": 0.021673,
+              "std_run2": 0.021268,
+              "o0": 0.019603,
+              "o2": 0.008894
+            }
+          }
+        }
+      }
+    ]
+  }
+}

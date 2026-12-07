@@ -1,0 +1,182 @@
+{
+  "titulo": "Maratona de Testes — VOLENTE BTV / Categoria B (V0)",
+  "aviso_procedencia": "A maratona foi executada imediatamente antes do commit 5937d78b0ab38796edcffec348266193eeeb69c7, sobre a arvore de trabalho a partir de 713e97dba8ceff8a4190c71bdd1cc61b17d10d22 com alteracoes locais; todos os 34 arquivos de codigo, Makefile, testes e scripts listados abaixo foram posteriormente registrados sem alteracao de bytes no commit 5937d78b0ab38796edcffec348266193eeeb69c7 (conferido por SHA-256).",
+  "git": {
+    "branch": "trabalho-final",
+    "head": "713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+    "origin_trabalho_final": "713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+    "commit_codigo_registrado": "5937d78b0ab38796edcffec348266193eeeb69c7"
+  },
+  "ambiente": {
+    "sistema": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "uname": "Linux 7.0.0-44-generic x86_64 GNU/Linux",
+    "cpu": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz (8 CPUs)",
+    "compilador": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "clang": "nao instalado",
+    "python": "3.12.3",
+    "windows_testado": false,
+    "lab_60s_medido": false
+  },
+  "flags": {
+    "padrao": "-Wall -Wextra -pedantic -std=c11 (-lm no avaliador)",
+    "estrito": "-Wall -Wextra -pedantic -std=c11 -Wconversion -Wsign-conversion -Wshadow -Werror",
+    "asan_ubsan": "-Wall -Wextra -pedantic -std=c11 -g -O1 -Wconversion -Wsign-conversion -Wshadow -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie",
+    "o0": "-Wall -Wextra -pedantic -std=c11 -O0",
+    "o2": "-Wall -Wextra -pedantic -std=c11 -O2"
+  },
+  "sementes": {
+    "passo4_seletor_12000": 20261207,
+    "passo5_sinteticas": 20261208,
+    "passo6_decoder_mutacoes": 20261209
+  },
+  "executaveis_isolados_sha256": {
+    "build_std/encoder": "310922b5f12d0fbabbe4d12cbb10c0812ff66683e5ee799a2c0d4c2e6c6840da",
+    "build_std/decoder": "d28215719b349cd1c6252f21530c954b2d184ea1f32c4ca138459afb3a48aedc",
+    "build_std/avaliador": "2affdf63363ec37d5b6a8fe96673939d4de746a412decdc704cbaec774b5f0f5",
+    "build_o0/encoder": "310922b5f12d0fbabbe4d12cbb10c0812ff66683e5ee799a2c0d4c2e6c6840da",
+    "build_o0/decoder": "d28215719b349cd1c6252f21530c954b2d184ea1f32c4ca138459afb3a48aedc",
+    "build_o0/avaliador": "2affdf63363ec37d5b6a8fe96673939d4de746a412decdc704cbaec774b5f0f5",
+    "build_o2/encoder": "874534d4e521ea636e1aa5f2e8650c27628d750e4654d9866b5480a902935655",
+    "build_o2/decoder": "d485ec0c2c1a07e0e57970b34538d7bb346a9e5d63541e212014086724a2f3c0",
+    "build_o2/avaliador": "b7375b187b9529d5bedeb3de2509c68c3ea024ca50c3a62e4cca337b30f25035"
+  },
+  "manifesto_oficiais_sha256": "457afc07f2fae46c473be986fc3ae6eb0dbeb137a91f297081fc8180a0d0b33e",
+  "fontes_e_scripts": {
+    "Makefile": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "61c0aab09476cd49ef2fed9093e452ee0dd334d8ebd97a822b219712f2cb1ce1"
+    },
+    "apps/avaliador.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "2943055cf5d568fd20c639c302a6ca6e0948fd0891a462e677f1f58116f2c202"
+    },
+    "apps/decoder.c": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "235789f61347c524568a5efd1074a2deb5e5043740b30e0419e7ad97c9e3d8f0"
+    },
+    "apps/encoder.c": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "6a176e86815d7671ed47785989d4ffcc05cb0c697a508c51e57d98751c04dc0e"
+    },
+    "include/ambtc.h": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "24b12c99437aea979b652c49356f023f4ec17b209e3cdcfcec5e273856b8f12f"
+    },
+    "include/bitstream.h": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "47bddb12d53d59ada797cec28642c401cdaaa779440d968be4b84e15cdb6bce4"
+    },
+    "include/formato_a0.h": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "8188a8dc980f771b5649bca3fff0c7b466f1b3185d65ff87fe960d8f904932de"
+    },
+    "include/formato_a1.h": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "082359917c817240b906d1bcfb99fa218c0f55e92990666b330e34f92dc584df"
+    },
+    "include/formato_v0.h": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "305bab95d319cc698a90ef9cb62d1724171be741ca60040b14c3c3d898525345"
+    },
+    "include/metricas.h": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "eecb487500939c9c8ba724682ac80be8448215d45c3a1ba99715a4007c255a05"
+    },
+    "include/pgm.h": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "de01ba80949ae0ded70c070c277831c6aa5cae63fe7419ee3b41c2014d99cccd"
+    },
+    "include/volente_btv.h": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "07f15b1811bb8a45e6ed4f2d333e7c4824b524dc988201fb83b1c9502d4c9083"
+    },
+    "scripts/avaliar_lote.py": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "48b524a1eca1baf1ba45d970dc659a7821a38dabea46000d94a4feba964cf731"
+    },
+    "scripts/perfil_datasets.py": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "c0aee6c6fca3ef9fe041fc4e0b0348aa6afcd3d824a33421f12ed0cffa782b67"
+    },
+    "src/ambtc.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "48df8921f18cfd18b06e9799853d810903b102d05c04646e6a8aafbef83e0f05"
+    },
+    "src/bitstream.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "cb1cbfc5904d4c1eb859d536d330f1b30a8942e7466345601a38930440ad5d3c"
+    },
+    "src/formato_a0.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "db4e7e5373823283edbfb94d71c33234a118cf6f1606a675474c97f747b8dba0"
+    },
+    "src/formato_a1.c": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "e5ed4c3d6808166f1697c5315a460660fda88116a2df6a66bd8022fc92aeeb91"
+    },
+    "src/formato_interno.h": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "734ff54c73a0fae01ed32497f87beab8d1d183874b4f8bd9678408bc26289de6"
+    },
+    "src/formato_v0.c": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "c1659f13dad9dd86bafae656c1ce2cae9ad69914b8ec314990c16a26a75cd44c"
+    },
+    "src/metricas.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "187a3eb5dbc66f9c76ea75b243288e18ae2d9647e966f47e906a2816fd96d649"
+    },
+    "src/pgm.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "765db4b4c5a1c70526706611667e5eb6e1d9efb72c2580e3f1d08e883a705d54"
+    },
+    "src/volente_btv.c": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "aa5d13b1340a488ab4739cb44c1adbb87059959179f3244b416ef6c6d7e76c9b"
+    },
+    "tests/test_a0.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "20df5630b75bbc6ae2259931ed856371abb3560c0431eca58aea10060a5c7bd7"
+    },
+    "tests/test_a1.c": {
+      "origem": "alteracao_local_rastreada",
+      "sha256": "5940a5b64f7b38ad43fad174322884f49dbd868114aad67d36b516ce72a7fad1"
+    },
+    "tests/test_a2.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "ccae16a2a443b706afbffc3e8c45cb54ed1308f4c8baae462ece32bef8b5108f"
+    },
+    "tests/test_ambtc.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "ccad38fecc6c1ee5e7dcc3285927ca35925c1223e117eb17902154289ba0f53b"
+    },
+    "tests/test_avaliar_lote.py": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "99178cc74d0f6cac1a297a41b4aa5071d41f8ba98b3f11194b79491edcd38129"
+    },
+    "tests/test_bitstream.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "fc402e16c72fe4cc9704e0b7c3413b3f71fb8ea6521b03834644d81f30af60ab"
+    },
+    "tests/test_metricas.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "0d55f3e57dcaa8af06ea6266070a64029cac17d8e688f4362d73fc8292c487b0"
+    },
+    "tests/test_pgm.c": {
+      "origem": "commit_713e97dba8ceff8a4190c71bdd1cc61b17d10d22",
+      "sha256": "3ddb6559a769a5f5871758c75e880e5b7c5b5762aa0733874304c30a5a149bb3"
+    },
+    "tests/test_v0.c": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "89502414b65872ab20ed3553651b4d9d2480462f2a81f9a6a95f60125bc233c1"
+    },
+    "tests/test_volente_btv.c": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "e40fbb8b5264f0ed404f577a4140d06c61539621e44b41c6141d1b533e2b901b"
+    },
+    "tests/test_volente_integracao.py": {
+      "origem": "arquivo_novo_nao_rastreado",
+      "sha256": "e8903b84b55b715f4b3c8f36f57be670dbbc3f5f61ae654a2cabde73bc5550fc"
+    }
+  }
+}
