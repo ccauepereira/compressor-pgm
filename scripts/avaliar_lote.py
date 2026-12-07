@@ -103,6 +103,8 @@ def registrar_metadados(args: argparse.Namespace, executaveis: dict[str, Path]) 
         "argv": sys.argv,
         "formato": args.formato,
         "parametros": args.parametros,
+        "corte": args.corte or "media",
+        "fontes_c": identificar_fontes_c(args.fontes_c),
         "cwd": str(Path.cwd()),
         "maquina": platform.node(),
         "cpu": cpu,
@@ -127,6 +129,23 @@ def registrar_metadados(args: argparse.Namespace, executaveis: dict[str, Path]) 
     return dados
 
 
+def identificar_fontes_c(raiz: Path | None) -> dict:
+    if raiz is None:
+        return {"procedencia": "nao informada; hashes dos binarios registrados separadamente"}
+    arquivos = [raiz / "Makefile"]
+    for pasta in ("apps", "include", "src"):
+        arquivos.extend(sorted((raiz / pasta).rglob("*.[ch]")))
+    if len(arquivos) < 4 or any(not p.is_file() for p in arquivos):
+        raise ValueError("Informe em --fontes-c a arvore C usada no build isolado.")
+    return {
+        "raiz": str(raiz.resolve()),
+        "commit": consultar_git(raiz, "rev-parse", "HEAD"),
+        "estado_local": consultar_git(raiz, "status", "--porcelain", "-uall"),
+        "observacao": "Arvore declarada pelo operador; conferir build.log e hashes dos binarios.",
+        "sha256": {str(p.relative_to(raiz)): sha256_arquivo(p) for p in arquivos},
+    }
+
+
 def validar_resultados(caminho: Path, imagens: list[Path], bitstreams: Path,
                        parametros: str, formato: str) -> list[list[str]]:
     with caminho.open("r", encoding="utf-8", newline="") as f:
@@ -140,6 +159,8 @@ def validar_resultados(caminho: Path, imagens: list[Path], bitstreams: Path,
         raise ValueError("CSV deve ter oito campos e uma linha por imagem na ordem esperada.")
     for img, r in zip(imagens, registros):
         lado, altura, tamanho = map(int, r[1:4])
+        if lado != altura or lado not in (128, 256, 512, 1024):
+            raise ValueError(f"Dimensoes invalidas no CSV para {img.name}.")
         bpp, mse, psnr = map(float, r[4:7])
         binario = bitstreams / f"{img.stem}.{formato}.bin"
         psnr_inconsistente = False
@@ -208,9 +229,10 @@ def ler_reconstrucao(caminho: Path) -> tuple[tuple[int, int, int], bytes]:
     if formato not in (b"P2", b"P5"):
         raise ValueError(f"Reconstrucao PGM sem assinatura P2 ou P5 valida: {caminho}")
     try:
-        largura = int(ler_token().decode("ascii"))
-        altura = int(ler_token().decode("ascii"))
-        maxval = int(ler_token().decode("ascii"))
+        tokens = [ler_token() for _ in range(3)]
+        if not all(t.isdigit() for t in tokens):
+            raise ValueError("Campos PGM devem ser inteiros decimais positivos.")
+        largura, altura, maxval = map(int, tokens)
     except (UnicodeDecodeError, ValueError) as exc:
         raise ValueError(f"Cabecalho PGM invalido: {caminho}") from exc
     if largura != altura or largura not in (128, 256, 512, 1024) or not 1 <= maxval <= 255:
@@ -221,8 +243,13 @@ def ler_reconstrucao(caminho: Path) -> tuple[tuple[int, int, int], bytes]:
         # Em P5, apenas um unico caractere de espaco separa maxval do raster binario.
         if pos >= n or dados[pos] not in espacos:
             raise ValueError(f"Separador de raster P5 ausente ou invalido: {caminho}")
+        # Reconhece CRLF pela linha da assinatura, como o leitor C.
+        if dados.startswith(b"P5\r\n") and dados[pos:pos + 2] == b"\r\n":
+            pos += 1
         pos += 1
-        raster = dados[pos:]
+        raster = dados[pos:pos + total_pixels]
+        if dados[pos + total_pixels:] not in (b"", b"\n"):
+            raise ValueError(f"Dados extras apos o raster P5: {caminho}")
         if len(raster) != total_pixels or max(raster) > maxval:
             raise ValueError(f"Raster P5 invalido: {caminho}")
         return (largura, altura, maxval), raster
@@ -292,6 +319,129 @@ def publicar_resultados(parcial: Path, destino: Path) -> None:
         os.link(pronto, destino)
 
 
+def conferir_metricas_pixels(registro: list[str], sse: int, pixels: int) -> None:
+    mse = sse / pixels
+    if abs(float(registro[5]) - mse) > 0.0000500001:
+        raise ValueError(f"MSE do avaliador diverge dos pixels em {registro[0]}.")
+    if sse == 0:
+        if registro[6] != "inf":
+            raise ValueError(f"PSNR deveria ser inf em {registro[0]}.")
+    elif (not math.isfinite(float(registro[6])) or
+          abs(float(registro[6]) - 10 * math.log10(65025 / mse)) > 0.000000500001):
+        raise ValueError(f"PSNR do avaliador diverge dos pixels em {registro[0]}.")
+
+
+def medir_comparacao(img: Path, saida: Path, registros: dict) -> dict:
+    metadados, original = ler_reconstrucao(img)
+    largura, altura, maxval = metadados
+    erros = {}
+    sse = {}
+    tamanhos = {}
+    for modo in ("a1", "a2"):
+        pasta = saida / modo
+        info, raster = ler_reconstrucao(pasta / "reconstruidas" / f"{img.stem}_rec.pgm")
+        if info != metadados:
+            raise ValueError(f"{img.name}: dimensoes/maxval de {modo} divergem do original.")
+        registro = registros[modo][img.name]
+        if tuple(map(int, registro[1:3])) != metadados[:2]:
+            raise ValueError(f"{img.name}: dimensoes do CSV divergem do original.")
+        erros[modo] = [(p - r) ** 2 for p, r in zip(original, raster)]
+        sse[modo] = sum(erros[modo])
+        conferir_metricas_pixels(registro, sse[modo], len(original))
+        tamanhos[modo] = (pasta / "bitstreams" / f"{img.stem}.a1.bin").stat().st_size
+    contagens = {"melhora": 0, "empata": 0, "piora": 0}
+    somas = {"a1": 0, "a2": 0}
+    primeira_piora = ""
+    for y in range(0, altura, 4):
+        for x in range(0, largura, 4):
+            blocos = {modo: sum(erros[modo][(y + dy) * largura + x + dx]
+                               for dy in range(4) for dx in range(4))
+                      for modo in ("a1", "a2")}
+            for modo in somas:
+                somas[modo] += blocos[modo]
+            if blocos["a2"] < blocos["a1"]:
+                contagens["melhora"] += 1
+            elif blocos["a2"] == blocos["a1"]:
+                contagens["empata"] += 1
+            else:
+                contagens["piora"] += 1
+                if not primeira_piora:
+                    primeira_piora = f"x={x};y={y};sse_a1={blocos['a1']};sse_a2={blocos['a2']}"
+    if somas != sse:
+        raise ValueError(f"Soma dos SSEs por bloco diverge do total em {img.name}.")
+    linha = dict(imagem=img.name, largura=largura, altura=altura, maxval=maxval,
+                 sse_a1=sse["a1"], sse_a2=sse["a2"],
+                 soma_blocos_a1=somas["a1"], soma_blocos_a2=somas["a2"],
+                 blocos_melhoram=contagens["melhora"], blocos_empatam=contagens["empata"],
+                 blocos_pioram=contagens["piora"], primeira_piora=primeira_piora)
+    for modo in ("a1", "a2"):
+        tamanho = tamanhos[modo]
+        linha.update({f"bytes_{modo}": tamanho, f"bpp_{modo}": 8 * tamanho / len(original),
+                      f"cat_a_{modo}": 4 * tamanho <= len(original),
+                      f"cat_b_{modo}": 8 * tamanho <= len(original),
+                      f"psnr_{modo}": registros[modo][img.name][6]})
+    return linha
+
+
+def executar_comparacao_a1_a2(args: argparse.Namespace) -> int:
+    if args.csv or args.tempos or args.parametros or args.formato or args.corte or args.comparar_a0:
+        raise ValueError("Comparacao A1/A2 define formatos, parametros e CSVs dentro da saida.")
+    if args.fontes_c is None:
+        raise ValueError("Comparacao A1/A2 requer --fontes-c para identificar a arvore compilada.")
+    fontes = identificar_fontes_c(args.fontes_c)
+    args.saida.mkdir(parents=True, exist_ok=False)
+    marcador = args.saida / "INCOMPLETO"
+    marcador.write_text("Comparacao ainda incompleta.\n", encoding="utf-8")
+    try:
+        registros = {}
+        for modo, corte in (("a1", "media"), ("a2", "otimo")):
+            cmd = [sys.executable, "-B", str(Path(__file__).resolve()),
+                   "--dados", str(args.dados.resolve()), "--esperados", str(args.esperados),
+                   "--saida", str((args.saida / modo).resolve()),
+                   "--formato", "a1", "--corte", corte, "--fontes-c", str(args.fontes_c.resolve())]
+            for opcao in ("encoder", "decoder", "avaliador", "manifesto", "log_build"):
+                valor = getattr(args, opcao)
+                if valor is not None:
+                    cmd.extend(["--" + opcao.replace("_", "-"), str(valor.resolve())])
+            executar_etapa(cmd)
+            with (args.saida / modo / "resultados.csv").open(newline="") as f:
+                registros[modo] = {r[0]: r for r in list(csv.reader(f))[1:]}
+        if identificar_fontes_c(args.fontes_c) != fontes:
+            raise ValueError("Fontes C alterados durante a comparacao.")
+        imagens = sorted(args.dados.glob("*.pgm"), key=lambda p: os.fsencode(p.name))
+        metadados = {}
+        for modo in ("a1", "a2"):
+            pasta = args.saida / modo
+            metadados[modo] = json.loads((pasta / "metadados.json").read_text())
+            conferir_manifesto(pasta / "entradas.sha256", {p: sha256_arquivo(p) for p in imagens})
+        if metadados["a1"]["executaveis"] != metadados["a2"]["executaveis"]:
+            raise ValueError("Executaveis divergentes entre A1 e A2.")
+        parcial = args.saida / "comparacao.parcial.csv"
+        with parcial.open("x", newline="", encoding="utf-8") as f:
+            escritor = None
+            for img in imagens:
+                linha = medir_comparacao(img, args.saida, registros)
+                if escritor is None:
+                    escritor = csv.DictWriter(f, fieldnames=list(linha), lineterminator="\n")
+                    escritor.writeheader()
+                escritor.writerow(linha)
+                f.flush()
+                if linha["blocos_pioram"] or linha["bytes_a1"] != linha["bytes_a2"]:
+                    raise ValueError(f"{img.name}: A2 piora bloco ou bytes A1/A2 divergem; "
+                                     f"consulte {parcial}.")
+        with (args.saida / "metadados.json").open("x", encoding="utf-8") as f:
+            json.dump({"fontes_c": fontes, "rodadas": metadados,
+                       "script_sha256": sha256_arquivo(Path(__file__))}, f, indent=2)
+        publicar_resultados(parcial, args.saida / "comparacao.csv")
+        parcial.unlink()
+        marcador.unlink()
+    except (OSError, ValueError, RuntimeError, csv.Error) as erro:
+        (args.saida / "falha.txt").write_text(str(erro) + "\n", encoding="utf-8")
+        raise
+    print(f"Comparacao A1/A2 concluida: {len(imagens)} imagens; {args.saida}")
+    return 0
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Executa avaliacao isolada em lote de imagens PGM."
@@ -343,6 +493,12 @@ def parse_args() -> argparse.Namespace:
                         help="Formato explicito do encoder (sem a opcao, usa o padrao A0).")
     parser.add_argument("--comparar-a0", type=Path,
                         help="Lote A0 concluido, com CSV padrao e os mesmos executaveis e entradas.")
+    parser.add_argument("--comparar-a1-a2", action="store_true",
+                        help="Executa A1/media e A1/otimo em subdiretorios novos e confere SSE por bloco.")
+    parser.add_argument("--corte", choices=("media", "otimo"),
+                        help="Estrategia explicita do encoder atual.")
+    parser.add_argument("--fontes-c", type=Path,
+                        help="Arvore dos fontes usada no build, para registrar hashes e estado Git.")
     parser.add_argument(
         "--encoder",
         type=Path,
@@ -366,11 +522,20 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    if args.comparar_a1_a2:
+        return executar_comparacao_a1_a2(args)
     # O encoder historico A0 aceita somente os dois caminhos posicionais.
     opcoes_encoder = ["--formato", args.formato] if args.formato else []
     args.formato = args.formato or "a0"
+    if args.corte:
+        if args.formato != "a1" or args.comparar_a0:
+            raise ValueError("--corte requer --formato a1 sem --comparar-a0.")
+        opcoes_encoder.extend(["--corte", args.corte])
     if args.parametros is None:
         args.parametros = PARAMETROS[args.formato]
+        if args.corte:
+            variante = "A2" if args.corte == "otimo" else "A1"
+            args.parametros = f"variante={variante};bloco=4;corte={args.corte};formato=A1"
     if args.comparar_a0 and args.formato != "a1":
         sys.exit("Erro: --comparar-a0 requer --formato a1.")
 
@@ -476,10 +641,14 @@ def main() -> int:
         binario = dir_bitstreams / f"{img.stem}.{args.formato}.bin"
         reconstruida = dir_reconstruidas / f"{img.stem}_rec.pgm"
 
+        if os.path.lexists(binario) or os.path.lexists(reconstruida):
+            raise ValueError(f"Saida preexistente para {img.name}.")
         t_enc = executar_etapa([encoder_bin, str(img), str(binario), *opcoes_encoder])
+        if not binario.is_file() or binario.is_symlink():
+            raise ValueError(f"Encoder terminou sem produzir arquivo novo: {binario}.")
         conferir_versao(binario, args.formato)
         t_dec = executar_etapa([decoder_bin, str(binario), str(reconstruida)])
-        if not reconstruida.is_file():
+        if not reconstruida.is_file() or reconstruida.is_symlink():
             raise ValueError(f"Decoder terminou sem produzir {reconstruida}.")
         if args.comparar_a0:
             conferir_versao(referencia / "bitstreams" / f"{img.stem}.a0.bin", "a0")

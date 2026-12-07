@@ -34,6 +34,7 @@ build/
 *.tmp
 *.log
 !/experimentos/a0/build.log
+!/experimentos/a2/build.log
 
 # Datasets fornecidos externamente: manter só os marcadores dos diretórios
 /dados/oficiais/*

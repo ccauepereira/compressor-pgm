@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`), **AMBTC 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`), o **formato experimental A1 ("bit fantasma")** (`include/formato_a1.h`, `src/formato_a1.c`, `tests/test_a1.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) foram implementados e validados com compilação separada (`make check`). A linha de base A0 nas 39 imagens oficiais foi verificada na Fase 2.3 e preservada em `experimentos/a0/`. A comparação oficial A0/A1 preservou todos os pixels reconstruídos e mostrou a A1 abaixo de 2,0 bpp em cada uma das 39 imagens. A medição no laboratório, o corte ótimo A2, o volante A3, a categoria B e o filtro permanecem pendentes. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos **bitstream**, **PGM**, **AMBTC 4×4**, formatos A0/A1, estratégia A2 e avaliador foram compilados e testados separadamente. As rodadas A0, A1 e A2 nas 39 imagens oficiais estão preservadas em `experimentos/a0/`, `experimentos/a1/` e `experimentos/a2/`. A medição no computador do laboratório, a interpretação do PSNR infinito para classificação, o volante/modos adaptativos, a categoria B e o filtro aprendido permanecem pendentes. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -380,7 +380,42 @@ A **estratégia A2** escolhe os dois tons e o mapa de cada bloco `4×4` no encod
 - **Seleção explícita na CLI:** `./encoder entrada.pgm saida.bin --formato a1 --corte otimo` (preservando A0 como padrão, `--formato a0`, `--formato a1` e `--corte media`; `--formato a2` e `--corte otimo` sem `--formato a1` são recusados).
 - **Decodificação transparente:** `./decoder saida.bin reconstruida.pgm` identifica o cabeçalho A1 (versão 2) e reconstrói tanto A1 quanto A2 sem flag externa.
 - **Regras matemáticas e de desempate:** detalhadas em [`docs/ambtc.md`](ambtc.md#51-estratégia-a2--corte-ótimo-de-menor-erro-fase-41). Sob o contrato atual, blocos uniformes produzem 16 bits e blocos não uniformes produzem 31 bits canônicos em A1 e A2 (`bytes_A2 == bytes_A1` para a mesma imagem válida).
-- **Escopo desta fase (4.1):** validada com vetores unitários independentes, oráculo exaustivo de otimalidade e duas imagens sintéticas `128×128` (`maxval=255` e `maxval=180`) via `make check-a2`. A avaliação comparativa nas 39 imagens oficiais pertence à **Fase 4.2** (ainda não executada).
+- **Validação:** vetores unitários independentes, oráculo exaustivo de otimalidade, duas imagens sintéticas `128×128` (`maxval=255` e `maxval=180`) via `make check-a2`, e comparação oficial A1 × A2 descrita na seção seguinte.
+
+### 3.6 Comparação A1/A2 nas 39 imagens oficiais
+
+A comparação preserva o formato e a taxa do A1 e muda apenas a regra de escolha por bloco: A1 usa a média; A2 busca o corte de menor SSE. Ambos foram codificados com os mesmos fontes C limpos do commit `09003dda2771baefd395d9c5fa3da476be2fe739`, compilados em árvore temporária com `make encoder decoder avaliador`, GCC 13.3.0 e flags `-Wall -Wextra -pedantic -std=c11 -Iinclude` (avaliador com `-lm`, sem sanitizers). A rotina `scripts/avaliar_lote.py`, SHA-256 `48b524a1eca1baf1ba45d970dc659a7821a38dabea46000d94a4feba964cf731`, e `tests/test_avaliar_lote.py` eram alterações locais não commitadas; o hash consta também nos metadados.
+
+Os 39 originais foram conferidos por SHA-256 antes e depois. São 9.830.400 pixels e 614.400 blocos 4×4. A2 melhorou 280.913 blocos, empatou 333.487 e piorou zero. SSE agregado: 405.540.021 (A1) e 353.032.156 (A2), queda de 12,947641%. MSE ponderado pelo total de pixels: 41,253664 e 35,912288; médias aritméticas dos MSEs por imagem: 45,883546 e 39,381043. A média matemática de PSNR nas duas versões é +∞ por `ruler.512.pgm`; a média auxiliar dos 38 PSNRs finitos é 33,159909 dB (A1) e 33,810045 dB (A2), não devendo ser apresentada como média oficial das 39. O CSV conserva `inf` na linha de `ruler.512.pgm`; o método oficial para a classificação ainda depende de confirmação do professor.
+
+Cada versão ocupou 2.327.532 bytes no total, com igualdade de bytes A1/A2 em todas as imagens; bpp máximo físico de 1,937744140625. Pelos limites inteiros por imagem, 39/39 atendem ao teto A e 0/39 ao teto B. O maior tempo local do encoder foi 0,099124 s em A1 (`7.2.01.pgm`) e 0,256484 s em A2 (`5.3.02.pgm`). Mediu-se com `perf_counter()` (`CLOCK_MONOTONIC`), incluindo lançamento e espera, em máquina local Intel Core i5-1035G1, Ubuntu 24.04.4, GCC 13.3.0. Isso não comprova o limite de 60 s no computador do laboratório.
+
+`experimentos/a2/resultados.csv` é o resultado oficial A2 de oito colunas; `resultados-a1.csv` registra a comparação de referência; `comparacao.csv` contém SSE, contagens de blocos, bytes, bpp, categorias e PSNR por imagem. `tempos.csv` e `tempos-a1.csv` separam as medições. O manifesto, os três JSONs de metadados, `build.log`, `resumo.txt` e `higienizacao.txt` documentam procedência, resultado e normalização de caminhos. CSVs de resultados, tempos e manifesto foram preservados byte a byte. Não foram incluídos executáveis, bitstreams, imagens ou temporários.
+
+Para reproduzir a partir da raiz do repositório, com os 39 PGMs oficiais em `dados/oficiais/` e a versão do script indicada em `metadados.json`, use caminhos de saída inéditos:
+
+```bash
+set -euo pipefail
+commit=09003dda2771baefd395d9c5fa3da476be2fe739
+rodada=$(mktemp -d)
+mkdir "$rodada/codec"
+git archive "$commit" | tar -x -C "$rodada/codec"
+(
+  cd "$rodada/codec"
+  make encoder decoder avaliador
+  sha256sum encoder decoder avaliador
+) > "$rodada/build.log" 2>&1
+sha256sum scripts/avaliar_lote.py
+python3 -B tests/test_avaliar_lote.py -v
+env LC_ALL=C python3 -B scripts/avaliar_lote.py --comparar-a1-a2 \
+  --dados dados/oficiais --esperados 39 \
+  --manifesto experimentos/a0/entradas.sha256 \
+  --saida "$rodada/lote" --fontes-c "$rodada/codec" \
+  --encoder "$rodada/codec/encoder" --decoder "$rodada/codec/decoder" \
+  --avaliador "$rodada/codec/avaliador" --log-build "$rodada/build.log"
+```
+
+O teste Python da versão usada passou com 37 testes. A A2 aqui medida é apenas a busca de corte ótimo compatível com A1. Volante/modos adaptativos, categoria B, entropia e filtro aprendido são propostas distintas e não foram implementadas ou avaliadas nesta rodada. A assistência de IA nesta fase foi feita com ChatGPT Codex (versão exata não exposta): revisão da rotina e dos testes, auditoria dos artefatos e apoio à documentação; o hash e a situação não commitada do script estão registrados para revisão humana.
 
 ---
 

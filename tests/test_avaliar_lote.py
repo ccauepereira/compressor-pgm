@@ -358,5 +358,211 @@ class TesteLote(unittest.TestCase):
                          " A arquivo.txt")
 
 
+# As fixtures deste grupo sao PGMs reais. O avaliador de teste calcula as
+# metricas por uma implementacao pequena, independente da rotina de lote.
+PROGRAMA_COMPARATIVO = r"""#!/usr/bin/env python3
+import csv, json, math, sys
+from pathlib import Path
+etapa = Path(sys.argv[0]).name
+entrada, saida = map(Path, sys.argv[1:3])
+if etapa == "encoder":
+    cfg = json.loads(entrada.with_suffix(".json").read_text())
+    assert sys.argv[3:5] == ["--formato", "a1"]
+    assert sys.argv[5:7] in (["--corte", "media"], ["--corte", "otimo"])
+    cfg["modo"] = "a2" if sys.argv[6] == "otimo" else "a1"
+    if cfg.get("falha") == etapa:
+        sys.exit(21)
+    if cfg.get("omitir") == etapa:
+        sys.exit(0)
+    tamanho = cfg.get("bytes", 4096) + (1 if cfg.get("bytes_divergem") and cfg["modo"] == "a2" else 0)
+    saida.write_bytes(b"\xab\x40" + bytes(tamanho - 2))
+    saida.with_suffix(".json").write_text(json.dumps(cfg))
+elif etapa == "decoder":
+    cfg = json.loads(entrada.with_suffix(".json").read_text())
+    if cfg.get("falha") == etapa:
+        sys.exit(22)
+    if cfg.get("omitir") == etapa:
+        sys.exit(0)
+    lado = cfg.get("lado", 128)
+    modo = cfg["modo"]
+    valor = cfg.get(modo, 10 if modo == "a2" else 9)
+    pixel = bytes([valor])
+    largura = 256 if cfg.get("dimensao") and modo == "a2" else lado
+    maxval = 180 if cfg.get("maxval") and modo == "a2" else 255
+    saida.write_bytes(f"P5\n{largura} {largura}\n{maxval}\n".encode() + pixel * largura**2)
+else:
+    cfg = json.loads(entrada.with_suffix(".json").read_text())
+    if cfg.get("falha") == etapa:
+        sys.exit(23)
+    if cfg.get("omitir") == etapa:
+        sys.exit(0)
+    raster = saida.read_bytes().split(b"\n", 3)[3]
+    n = len(raster)
+    mse = sum((10 - p)**2 for p in raster) / n
+    psnr = "inf" if mse == 0 else f"{10*math.log10(255**2/mse):.6f}"
+    tamanho = Path(sys.argv[3]).stat().st_size
+    caminho = Path(sys.argv[sys.argv.index("--csv")+1])
+    parametros = sys.argv[sys.argv.index("--parametros")+1]
+    novo = not caminho.exists()
+    with caminho.open("a", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        if novo:
+            w.writerow("imagem,largura,altura,bytes,bpp,mse,psnr,parametros".split(","))
+        lado = cfg.get("lado", 128)
+        r = [entrada.name, lado, lado, tamanho, f"{8*tamanho/lado**2:.6f}",
+             f"{mse:.4f}", psnr, parametros]
+        if cfg.get("mse_errado"):
+            r[5], r[6] = "4.0000", "42.110204"
+        w.writerow(r)
+        if cfg.get("duplicar"):
+            w.writerow(r)
+"""
+
+
+class TesteComparacaoA2(unittest.TestCase):
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory(prefix="lote a2 ")
+        self.addCleanup(pasta.cleanup)
+        self.raiz = Path(pasta.name)
+        self.dados = self.raiz / "dados"
+        self.dados.mkdir()
+        self.saida = self.raiz / "saida nova"
+        self.args = ["--comparar-a1-a2", "--dados", str(self.dados),
+                     "--saida", str(self.saida), "--esperados", "0",
+                     "--fontes-c", str(SCRIPT.parents[1])]
+        for nome in ("encoder", "decoder", "avaliador"):
+            exe = self.raiz / nome
+            exe.write_text(PROGRAMA_COMPARATIVO)
+            exe.chmod(0o700)
+            self.args.extend(("--" + nome, str(exe)))
+
+    def imagem(self, nome="imagem com espacos", **cfg):
+        lado = cfg.get("lado", 128)
+        self.dados.joinpath(nome + ".pgm").write_bytes(
+            f"P5\n{lado} {lado}\n255\n".encode() + bytes([10])*lado**2)
+        self.dados.joinpath(nome + ".json").write_text(json.dumps(cfg))
+
+    def rodar(self):
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), *self.args],
+                              capture_output=True, text=True)
+
+    def linhas(self):
+        with (self.saida / "comparacao.csv").open() as f:
+            return list(csv.DictReader(f))
+
+    def incompleta(self, p):
+        self.assertNotEqual(p.returncode, 0)
+        self.assertTrue((self.saida / "INCOMPLETO").exists())
+        self.assertFalse((self.saida / "comparacao.csv").exists())
+        self.assertTrue((self.saida / "falha.txt").exists())
+
+    def test_selecao_sse_somas_tetos_e_inf_uma_versao(self):
+        self.imagem()
+        p = self.rodar()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        r = self.linhas()[0]
+        self.assertEqual([r[k] for k in ("sse_a1", "sse_a2", "soma_blocos_a1",
+                         "soma_blocos_a2", "blocos_melhoram", "blocos_empatam",
+                         "blocos_pioram")], ["16384", "0", "16384", "0", "1024", "0", "0"])
+        self.assertEqual((r["bytes_a1"], r["bytes_a2"], r["cat_a_a1"], r["cat_b_a1"]),
+                         ("4096", "4096", "True", "False"))
+        self.assertEqual(r["psnr_a2"], "inf")
+        self.assertEqual(r["psnr_a1"], "48.130804")
+        for modo, corte in (("a1", "media"), ("a2", "otimo")):
+            dados = json.loads((self.saida / modo / "metadados.json").read_text())
+            self.assertEqual(dados["corte"], corte)
+            self.assertIn("variante=" + modo.upper(), dados["parametros"])
+            with (self.saida / modo / "resultados.csv").open() as f:
+                self.assertTrue(all(len(r) == 8 for r in csv.reader(f)))
+
+    def test_falhas_e_ausencias_nas_tres_etapas(self):
+        for tipo in ("falha", "omitir"):
+            for etapa in ("encoder", "decoder", "avaliador"):
+                with self.subTest(tipo=tipo, etapa=etapa):
+                    self.saida = self.raiz / (tipo + etapa)
+                    self.args[4] = str(self.saida)
+                    self.imagem(**{tipo: etapa})
+                    self.incompleta(self.rodar())
+
+    def test_dimensoes_e_maxval_divergentes(self):
+        for chave in ("dimensao", "maxval"):
+            with self.subTest(chave=chave):
+                self.saida = self.raiz / chave
+                self.args[4] = str(self.saida)
+                self.imagem(**{chave: True})
+                self.incompleta(self.rodar())
+
+    def test_a2_pior_e_evidencia_do_bloco(self):
+        self.imagem(a2=8)
+        self.incompleta(self.rodar())
+        texto = (self.saida / "comparacao.parcial.csv").read_text()
+        self.assertIn("x=0;y=0;sse_a1=16;sse_a2=64", texto)
+
+    def test_tamanho_divergente(self):
+        self.imagem(bytes_divergem=True)
+        self.incompleta(self.rodar())
+        self.assertIn("4097", (self.saida / "comparacao.parcial.csv").read_text())
+
+    def test_inf_duplo_ordem_identidade_e_limites_inteiros(self):
+        self.imagem("z", a1=10, bytes=4097)
+        self.imagem("a", a1=10, bytes=2048)
+        p = self.rodar()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        a, z = self.linhas()
+        self.assertEqual((a["imagem"], z["imagem"]), ("a.pgm", "z.pgm"))
+        self.assertEqual((a["psnr_a1"], a["psnr_a2"], a["blocos_empatam"]), ("inf", "inf", "1024"))
+        self.assertEqual((a["cat_b_a2"], z["cat_a_a2"]), ("True", "False"))
+        self.assertIn("Nenhum PSNR finito", (self.saida / "a2/resumo.txt").read_text())
+
+    def test_media_aritmetica_dimensoes_distintas(self):
+        # Erros constantes de 1, 10 e 3: MSE 1, 100 e 9.
+        # A media correta e (48.130804 + 28.130804 + 38.588379) / 3.
+        for nome, lado, rec in (("a", 128, 9), ("b", 256, 0), ("c", 1024, 7)):
+            self.imagem(nome, lado=lado, a1=rec, a2=rec)
+        p = self.rodar()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        for modo in ("a1", "a2"):
+            self.assertIn("38.283329", (self.saida / modo / "resumo.txt").read_text())
+
+    def test_preserva_diretorio_e_pgm_antigo(self):
+        self.imagem()
+        self.saida.mkdir()
+        antigo = self.saida / "antigo.pgm"
+        antigo.write_bytes(b"preservar")
+        self.assertNotEqual(self.rodar().returncode, 0)
+        self.assertEqual(antigo.read_bytes(), b"preservar")
+        self.assertEqual(list(self.saida.iterdir()), [antigo])
+
+    def test_csv_duplicado_e_metricas_falsas(self):
+        for chave in ("duplicar", "mse_errado"):
+            with self.subTest(chave=chave):
+                self.saida = self.raiz / chave
+                self.args[4] = str(self.saida)
+                self.imagem(**{chave: True})
+                self.incompleta(self.rodar())
+
+    def test_pixel_pior_em_um_bloco_mesmo_com_sse_total_menor(self):
+        modulo = runpy.run_path(str(SCRIPT))
+        # Original todo 10. A1 todo 9 (SSE 16384).
+        # A2 exata exceto primeiro bloco todo 8 (SSE total 64).
+        self.imagem()
+        for modo in ("a1", "a2"):
+            pasta = self.saida / modo
+            (pasta / "reconstruidas").mkdir(parents=True)
+            (pasta / "bitstreams").mkdir()
+            raster = bytearray([9 if modo == "a1" else 10])*16384
+            if modo == "a2":
+                for y in range(4):
+                    raster[y*128:y*128+4] = bytes([8])*4
+            (pasta / "reconstruidas/imagem com espacos_rec.pgm").write_bytes(b"P5\n128 128\n255\n" + raster)
+            (pasta / "bitstreams/imagem com espacos.a1.bin").write_bytes(bytes(4096))
+        r = {"a1": {"imagem com espacos.pgm": ["imagem com espacos.pgm","128","128","4096","2","1","48.130804","a1"]},
+             "a2": {"imagem com espacos.pgm": ["imagem com espacos.pgm","128","128","4096","2","0.0039","72.213203","a2"]}}
+        linha = modulo["medir_comparacao"](self.dados / "imagem com espacos.pgm", self.saida, r)
+        self.assertEqual((linha["sse_a1"], linha["sse_a2"], linha["blocos_pioram"],
+                          linha["blocos_melhoram"]), (16384, 64, 1, 1023))
+
+
+
 if __name__ == "__main__":
     unittest.main()
