@@ -128,24 +128,28 @@ As duas versões tiveram média matemática de PSNR de +∞ porque `ruler.512.pg
 ## Estrutura do repositório
 
 ```text
-apps/               # Pontos de entrada (encoder.c com A0/A1, decoder.c auto A0/A1 e avaliador.c)
+apps/               # Pontos de entrada (encoder.c com A0/A1/A2, decoder.c auto A0/A1 e avaliador.c)
 include/            # Headers públicos (bitstream.h, pgm.h, ambtc.h, formato_a0.h, formato_a1.h e metricas.h)
 src/                # Implementações dos módulos (bitstream.c, pgm.c, ambtc.c, formato_a0.c, formato_a1.c e metricas.c)
-tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c, test_a1.c, test_metricas.c e test_avaliar_lote.py)
+tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c, test_a1.c, test_a2.c, test_metricas.c e test_avaliar_lote.py)
 scripts/            # Scripts auxiliares de perfil e avaliação em lote
 experimentos/a0/    # CSVs, manifesto e procedência da linha de base A0
+experimentos/a1/    # CSVs, comparação A0/A1, tempos e procedência da Fase 3.2
 dados/              # Diretórios locais dos datasets (oficiais/ e exemplos/ ignorados no Git; .gitkeep versionados)
 saidas/             # Destinos reservados para bitstreams e PGMs reconstruídos
 docs/
-  arquitetura.md    # Responsabilidades dos módulos, contrato A0 e decisões técnicas
-  ambtc.md          # Contrato, aritmética inteira, Figura 3 e testes do bloco AMBTC 4×4
+  arquitetura.md    # Responsabilidades dos módulos, contratos A0/A1/A2 e decisões técnicas
+  ambtc.md          # Contrato, aritmética inteira, Figura 3, corte ótimo A2 e testes do bloco AMBTC 4×4
   bitstream.md      # Contrato, estrutura e testes do módulo de bitstream
-  pgm.md            # Contrato, política de validação e testes do módulo PGM
+  pgm.md            # Contrato, adaptação da interface do professor, portabilidade e testes do módulo PGM
   desafio.md        # Resumo do enunciado oficial do trabalho final
   perfil/           # Método e CSVs leves do perfil exploratório dos datasets (oficiais e exemplos)
   equipe/
     SKILL.md        # Guia de uso de IA e prompt inicial para a equipe
-    caue.md         # Auditoria, explicações didáticas (bits, AMBTC, A0 e avaliador), perfil e ideias futuras
+    bruno.md        # Guia pessoal da frente PGM e imagens
+    caue.md         # Auditoria, explicações didáticas (bits, AMBTC, A0, A1 e avaliador), perfil e ideias futuras
+    fernandes.md    # Guia pessoal da frente decoder e avaliador
+    marcela.md      # Guia pessoal da frente AMBTC e encoder
 Makefile            # Alvos do trabalho final (all, encoder, decoder, avaliador, check-*, check, clean)
 README.md           # Este documento
 .gitignore          # Ignora binários de compilação, datasets locais e arquivos temporários
@@ -176,7 +180,10 @@ Os executáveis produzidos na raiz, objetos e temporários são ignorados pelo `
 - [`docs/bitstream.md`](docs/bitstream.md): documentação técnica do módulo de bits adaptado do legado, structs, contratos e casos testados.
 - [`docs/pgm.md`](docs/pgm.md): documentação técnica do módulo PGM (`P2`/`P5`), posse de memória, regras de validação e decisões pendentes.
 - [`docs/equipe/SKILL.md`](docs/equipe/SKILL.md): boas práticas para uso assistido por IA no desenvolvimento em C e prompt inicial reutilizável.
-- [`docs/equipe/caue.md`](docs/equipe/caue.md): auditoria do legado, explicações didáticas dos módulos de bits e AMBTC (Figura 3) e registro de ideias futuras.
+- [`docs/equipe/bruno.md`](docs/equipe/bruno.md): guia pessoal da frente PGM e imagens.
+- [`docs/equipe/caue.md`](docs/equipe/caue.md): auditoria do legado, explicações didáticas dos módulos de bits, AMBTC (Figura 3), A0, A1 e avaliador, e registro de ideias futuras.
+- [`docs/equipe/fernandes.md`](docs/equipe/fernandes.md): guia pessoal da frente decoder e avaliador.
+- [`docs/equipe/marcela.md`](docs/equipe/marcela.md): guia pessoal da frente AMBTC e encoder.
 
 ### Comentários e versão de apresentação
 
@@ -327,3 +334,14 @@ Codex revisou a busca de corte ótimo, conferiu o exemplo da Figura 3 com um or�
 O projeto usa a `struct pgm` e as três assinaturas fornecidas em `pgm.zip`. O módulo compartilhado mantém leitura e escrita P2/P5, preserva `maxval` e usa E/S binária da biblioteca padrão. O teste em Linux preservou pixels de controle no raster P5, inclusive com cabeçalho CRLF. Consulte [a origem da interface, a correção de portabilidade e o comando para Windows](docs/pgm.md).
 
 Em cópias isoladas, `make check` passou com 1.332 verificações C. O mesmo conjunto passou com avisos estritos e com ASan/UBSan. `python3 -B tests/test_avaliar_lote.py -v` passou com 27 testes. As duas imagens sintéticas confirmaram bytes A1/A2 iguais e SSE menor em A2. A validação Windows e o lote completo da Fase 4.2 seguem pendentes.
+
+### Integração da equipe, auditoria PGM/Makefile e testes pós-merge
+
+Nesta rodada de integração na branch `trabalho-final`, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
+
+1. Conferir o estado inicial do checkout, atualizar as referências de `origin/trabalho-final` (`0f03cc3`), registrar localmente os checkpoints da Fase 3.2 (`experimentos/a1/` e `scripts/avaliar_lote.py`) e da Fase 4.1 + adaptação PGM, e integrar via `git merge` os commits remotos da equipe (preservando as quatro matrículas no README e os guias `bruno.md`, `marcela.md` e `fernandes.md`).
+2. Auditar o `Makefile` com `gcc -MM -Iinclude`, corrigindo duas dependências transitivas ausentes em `build/encoder.o` e `build/decoder.o` (`include/ambtc.h` e `include/bitstream.h`) e incluindo temporários residuais de teste no alvo `clean`, mantendo os alvos mínimos e a compilação separada.
+3. Confrontar `include/pgm.h` e `src/pgm.c` diretamente com o `pgm.c` original de `pgm.zip` e com `trabalho_final.pdf`, registrando o que foi preservado, o que foi corrigido (abertura binária `"rb"`/`"wb"`, validação, CRLF e liberação de memória) e as pendências de confirmação com o professor e teste em Windows.
+4. Executar toda a verificação pós-integração em cópias isoladas em `/tmp` (sem executar `make clean` no checkout original e sem rodar o lote oficial da Fase 4.2).
+
+- **Pendência de revisão humana:** a equipe deve revisar os commits locais, o `Makefile` e a adaptação PGM antes de fazer `push`, confirmar os pontos em aberto com o professor Daniel, validar o módulo PGM em Windows e revisar os cabeçalhos `[PREENCHER]` nos arquivos `.c`/`.h` antes da apresentação.
