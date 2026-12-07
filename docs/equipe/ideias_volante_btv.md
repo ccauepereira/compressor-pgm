@@ -88,8 +88,9 @@ O **VOLENTE BTV** (*bloco / taxa / variação* — proposta de Cauê para o meca
 
 - **Ideias conhecidas na literatura (citadas no PDF §1/§3.5 e em [`caue.md`](caue.md)):** AMBTC (Lema & Mitchell, 1984), corte de menor erro em BTC (Delp & Mitchell, 1979), modos adaptativos por bloco com tratamento de bordas/níveis extras (Yang et al., 2020), otimização taxa–distorção com multiplicador de Lagrange (`SSE + lambda * bits`) ou alocação gulosa por ganho por bit, quantização de tons, codificação preditiva, entropia (RLE/Huffman/Rice) e pós-processamento de emendas (*deblocking*).
 - **Combinação proposta por Cauê para este trabalho:** aplicar um "volante" determinístico no encoder sobre candidatos derivados de AMBTC, organizado nos papéis conceituais Seguro, Atacante e Principal, sempre verificado contra o tamanho físico real do bitstream por imagem. **Não se afirma que essa combinação seja cientificamente inédita** — ela é uma arquitetura de engenharia adaptada às regras e restrições da disciplina.
-- **O que já existe no código:** apenas o bloco `4×4` clássico (A0), a codificação "bit fantasma" (A1) e o corte ótimo de menor SSE em `4×4` (A2).
-- **O que ainda não foi implementado nem testado:** toda a lógica do volante, modos `8×8`/`16×16`, Categoria B (`<= 1,0` bpp), 3 tons, entropia, filtro de emendas e demais ideias da Seção 7.
+- **O que já existe no código:** bloco `4×4` clássico (A0), codificação "bit fantasma" (A1), corte ótimo de menor SSE em `4×4` (A2), formato V0 com macroblocos `8×8` seguro/detalhado e primeira seleção gulosa do VOLENTE BTV (`--formato v0 --volente guloso`). A seleção compara candidatos por ganho SSE/custo adicional, usa a folga calculada em bits inteiros e mantém o modo seguro quando não há promoção elegível.
+- **Resultado sintético B2.1, ainda não oficial:** uma bancada 128×128 com um macrobloco dividido em quatro quadrantes uniformes distintos reduziu SSE de 94.400 para 0 e aumentou o arquivo de 290 para 297 bytes. A taxa/qualidade nas imagens oficiais ainda não foi medida.
+- **O que ainda não foi implementado:** modos `16×16`, 3 tons, entropia, filtro de emendas e demais ideias da Seção 7. O seletor atual é guloso, determinístico e não garante o ótimo inteiro; a B2.2 deve ampliar as regressões, fazer revisão e preparar o lote oficial em etapa própria.
 
 ---
 

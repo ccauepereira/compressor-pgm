@@ -13,7 +13,7 @@
 /*********************************************************/
 
 #include "formato_a0.h"
-#include "formato_a1.h"
+#include "formato_v0.h"
 #include "pgm.h"
 
 #include <stdio.h>
@@ -72,8 +72,8 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    // Identifica A0 ou A1 pelo cabecalho e valida o arquivo antes de tocar no destino.
-    erro_dec = a1_decodificar_imagem_auto(arquivo_entrada, &imagem, NULL);
+    // O cabecalho identifica A0, A1/A2 ou V0.
+    erro_dec = formato_decodificar_imagem(arquivo_entrada, &imagem);
     if (fclose(arquivo_entrada) != 0 && erro_dec == A1_OK) {
         erro_dec = A1_ERR_IO;
     }

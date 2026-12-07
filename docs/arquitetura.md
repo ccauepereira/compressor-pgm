@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** os módulos **bitstream**, **PGM**, **AMBTC 4×4**, formatos A0/A1, estratégia A2 e avaliador foram compilados e testados separadamente. As rodadas A0, A1 e A2 nas 39 imagens oficiais estão preservadas em `experimentos/a0/`, `experimentos/a1/` e `experimentos/a2/`. A medição no computador do laboratório, a interpretação do PSNR infinito para classificação, o volante/modos adaptativos, a categoria B e o filtro aprendido permanecem pendentes. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos **bitstream**, **PGM**, **AMBTC 4×4**, formatos A0/A1/V0, estratégias A2 e primeira seleção VOLENTE BTV estão compilados e testados em bancadas sintéticas. As rodadas A0, A1 e A2 nas 39 imagens oficiais estão preservadas em `experimentos/a0/`, `experimentos/a1/` e `experimentos/a2/`. A medição do V0/volante nas imagens oficiais, a regra de PSNR infinito na classificação e o tempo no laboratório seguem pendentes. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -63,8 +63,8 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
 
 ### 2.5 Aplicações CLI em `apps/` *(encoder, decoder e avaliador implementados)*
 
-- **`apps/encoder.c`** *(implementado — A0 padrão, `--formato a1` e estratégia A2 com `--formato a1 --corte otimo`)*: recebe `./encoder <entrada.pgm> <saida.bin> [--formato a0|a1] [--corte media|otimo]`, aceita `P2` e `P5` quadrados (`128`, `256`, `512` ou `1024`), codifica todos os blocos `4×4` via `ambtc`/`bitstream` (usando `formato_a0` por padrão, `formato_a1` com `--formato a1`, ou corte ótimo A2 no formato A1 com `--formato a1 --corte otimo`; `--corte otimo` exige `--formato a1`) em arquivo temporário próprio e publica em um destino novo somente após fechamento sem erro.
-- **`apps/decoder.c`** *(implementado — despacho automático A0 e A1)*: recebe `./decoder <entrada.bin> <reconstruida.pgm> [--p2|--p5]`, identifica automaticamente A0 (versão `1`) ou A1 (versão `2`) pelo cabeçalho do arquivo sem flag externa, valida todos os blocos, padding final e EOF estrito em memória antes de abrir o destino, grava `P5` por padrão (ou `P2` com `--p2`, preservando `maxval`) em temporário próprio e publica em um destino novo.
+- **`apps/encoder.c`**: recebe `./encoder <entrada.pgm> <saida.bin> [--formato a0|a1|v0] [--corte media|otimo] [--volente guloso]`. Aceita P2/P5 quadrados com lado 128, 256, 512 ou 1024. O padrão é A0. `--formato a1` usa o corte pela média e `--formato a1 --corte otimo` seleciona A2. `--formato v0` gera a Base B; acrescentar `--volente guloso` permite ao VOLENTE promover macroblocos ao modo detalhado. A opção de corte não se aplica a V0. O encoder publica em destino novo após fechar o temporário com sucesso.
+- **`apps/decoder.c`**: recebe `./decoder <entrada.bin> <reconstruida.pgm> [--p2|--p5]`. O cabeçalho seleciona A0 (1), A1/A2 (2) ou V0 (3). O programa valida o fluxo inteiro antes de abrir o destino, preserva o `maxval` e publica um PGM novo (P5 por padrão).
 - **`apps/avaliador.c`** *(implementado)*: recebe `./avaliador <entrada.pgm> <reconstruida.pgm> <saida.bin> [--parametros TEXTO] [--csv CAMINHO]`, lê as duas imagens via `pgm`, mede os bytes reais do binário, calcula e exibe `bytes`, `MSE`, `PSNR` (ou infinito) e `bpp`, e acrescenta uma linha ao CSV (padrão `resultados.csv`, com `--parametros nao_informado` se omitido).
 
 ### 2.6 Verificações em `tests/` *(unitários, A0 e métricas implementados)*
@@ -75,6 +75,8 @@ A separação em quatro módulos de biblioteca (`pgm`, `ambtc`, `bitstream`, `me
 - `tests/test_a0.c` (`make check-a0`): vetores de cabeçalho e Figura 3 (`C2 19 C7 11`), arquivo completo `128×128` (`4.098` B), limite `1024×1024` (`65.536` blocos / `262.146` B), ida e volta `P2`/`P5`, `maxval` customizado (`180`), regras canônicas de blocos uniformes, todos os arquivos inválidos do contrato A0 e proteção de arquivos.
 - `tests/test_a1.c` (`make check-a1`): cabeçalhos A1 (`AB 40`/`48`/`50`/`58` e `maxval` explícito), despacho automático A0/A1, vetores unitários independentes (Figura 3 `C2 19 71 DC`, primeiro pixel baixo `19 C2 71 DC`, `U→N`, `N→U`, padding inválido `...4B`, forma não canônica `C2 19 00 00`, mapa cheio `0x7FFF` e sequências com todos os desalinhamentos `0..7`), imagem sintética `128×128` com zero diferenças contra A0, erros e proteção de arquivos.
 - `tests/test_a2.c` (`make check-a2`): vetores unitários independentes da estratégia A2 (incluindo Figura 3 `2A E0 0E 22`, empates e `maxval=180`), oráculo exaustivo independente de otimalidade, duas imagens sintéticas `128×128` (`maxval=255` e `maxval=180`) ponta a ponta com o mesmo `decoder` e `avaliador`, e testes de CLI/regressão.
+- `tests/test_v0.c` (`make check-v0`): vetores dos dois modos em todos os deslocamentos de bits, cabeçalhos e arquivos para os quatro lados, imagem mista, Base B e comparação ponta a ponta sintética entre Base B e volante (métricas, modo 1, bytes e teto inteiro).
+- `tests/test_volente_btv.c` (`make check-volente`): análise espacial 8×8, vetor B1, quadrantes assimétricos, caso `u=4`, orçamento de 1024×1024, desempates, limites de comparação cruzada e oráculo exato por enumeração.
 - `tests/test_metricas.c` (`make check-metricas`): testes numéricos independentes (incluindo Figura 3 e `1024×1024` anti-overflow), `bpp` real e categorias inteiras, política de CSV, erros/aliases e fluxo ponta a ponta `encoder → decoder → avaliador` em diretório isolado.
 - `tests/test_avaliar_lote.py` (`python3 -B tests/test_avaliar_lote.py -v`): 27 testes de consolidação, comparação A0/A1 (incluindo P2/P5, economia agregada e empates), integridade das entradas, proteção de saídas e falhas do fluxo em lote.
 
@@ -416,6 +418,118 @@ env LC_ALL=C python3 -B scripts/avaliar_lote.py --comparar-a1-a2 \
 ```
 
 O teste Python da versão usada passou com 37 testes. A A2 aqui medida é apenas a busca de corte ótimo compatível com A1. Volante/modos adaptativos, categoria B, entropia e filtro aprendido são propostas distintas e não foram implementadas ou avaliadas nesta rodada. A assistência de IA nesta fase foi feita com ChatGPT Codex (versão exata não exposta): revisão da rotina e dos testes, auditoria dos artefatos e apoio à documentação; o hash e a situação não commitada do script estão registrados para revisão humana.
+
+---
+
+### 3.7 Formato V0 e Base B
+
+O formato V0 é a base para a proposta do [VOLENTE BTV de Cauê](equipe/ideias_volante_btv.md). O PDF apresenta a referência AMBTC 4×4 (§2.1, pp. 2–3) e sugere blocos maiores, subdivisão e blocos de um tom (§3.5, p. 5). A novidade combina essas ideias e mantém os sub-blocos no formato AMBTC A1. Confirme com Daniel o enquadramento da combinação na avaliação.
+
+O cabeçalho mantém a assinatura `AB` e o byte de controle compacto de A0/A1. O campo de versão possui três bits e os valores 1 e 2 já identificam A0 e A1/A2. V0 usa o valor livre 3.
+
+| Campo | Posição | Valores V0 |
+|---|---|---|
+| Assinatura | byte 0 | `AB` |
+| Versão | byte 1, bits 7–5 | `011` |
+| Lado da imagem quadrada | byte 1, bits 4–3 | `00` = 128, `01` = 256, `10` = 512, `11` = 1024 |
+| Código de bloco | byte 1, bits 2–1 | `01` = 8×8. Os códigos `00`, `10` e `11` são inválidos em V0. A0 e A1/A2 continuam exigindo `00` para 4×4. |
+| Flag de `maxval` | byte 1, bit 0 | 0 implica 255. Com 1, o byte 2 contém `maxval` entre 1 e 254. |
+
+Com `maxval=255`, os cabeçalhos em hexadecimal são `AB 62`, `AB 6A`, `AB 72` e `AB 7A` em ordem crescente de lado. Para 128×128 e `maxval=180`, o cabeçalho é `AB 63 B4`.
+
+Os macroblocos 8×8 são percorridos por linhas da esquerda para a direita. Os bits de cada campo são gravados do mais significativo para o menos significativo.
+
+| Flag | Corpo do macrobloco | Custo incluindo flag |
+|---|---|---:|
+| 0 | Um tom de 8 bits entre 0 e `maxval`. O decoder repete o tom nos 64 pixels. | 9 bits |
+| 1 | Quatro blocos A1 canônicos na ordem superior esquerdo, superior direito, inferior esquerdo e inferior direito. Cada um custa 16 bits com tons iguais ou 31 com tons diferentes. | 65 a 125 bits |
+
+O fluxo é contínuo entre quadrantes e macroblocos. Só o último byte pode ter 0 a 7 bits de preenchimento, todos zero. O decoder rejeita assinatura, versão ou código de bloco inválidos, `maxval` explícito inválido, tom fora da faixa, sub-bloco A1 não canônico, truncamento de campos, padding não zero e byte extra. O formato não tem checksum. Uma alteração de bits também pode resultar em outro arquivo válido.
+
+`src/formato_v0.c` usa o mesmo leitor e escritor por `FILE *`, chama `a1_escrever_bloco` e `a1_ler_bloco` no modo detalhado e reconstrói cada quadrante com o núcleo AMBTC. A flag sinaliza a representação do macrobloco. Ela não codifica como os tons do modo detalhado foram escolhidos. A interface PGM de Daniel e o avaliador são os mesmos para todos os formatos. O despacho lê um cabeçalho e segue no mesmo fluxo. As funções de leitura dedicadas a A0/A1 retêm as restrições anteriores.
+
+A CLI `./encoder entrada.pgm saida.bin --formato v0` produz apenas modo 0. Seu tom é `(soma + 32) / 64` com divisão inteira e soma em `uint32_t` de no máximo 16.320. O empate em 0,5 sobe e a média permanece dentro de `maxval`. Com `--volente guloso`, o encoder cria um candidato detalhado por macrobloco com quatro AMBTC A2 4×4. O SSE é calculado sobre os pixels reconstruídos por esses mesmos candidatos; o custo detalhado usa `a1_converter_de_ambtc` para distinguir as representações de 16 e 31 bits já usadas pela serialização A1.
+
+Para lado `W`, `N=(W/8)^2`, `limite_bytes=W²/8`, `limite_bits=8×limite_bytes`, e `bits_base=bits_cabecalho+9×N`. O cabeçalho tem 16 bits para `maxval=255` e 24 para `maxval` explícito. O encoder rejeita uma base que não caiba antes de subtrair e calcula a folga em `uint64_t`. Para 1024×1024, a base implícita usa 147.472 bits e deixa 901.104 bits; a base com `maxval` explícito usa 147.480 e deixa 901.096. Cada promoção acrescenta de 56 a 116 bits: se `u` quadrantes AMBTC forem uniformes, o modo detalhado custa `125−15u` bits e o acréscimo sobre os 9 bits seguros é `116−15u`. O tamanho físico previsto é `ceil(bits_totais/8)` e é comparado ao contador do escritor e ao teto inteiro antes de retornar sucesso.
+
+O seletor descarta ganho zero, trata ganho negativo como inconsistência interna e ordena candidatos por ganho SSE/custo adicional usando multiplicação cruzada em `uint64_t`. Ganhos e custos de entrada são validados até `UINT32_MAX`, de modo que os produtos cabem. Empates de razão preferem menor custo e depois menor índice raster. Um candidato que não cabe é ignorado enquanto o seletor continua a percorrer a lista. A Base B é a solução segura inicial; o modo detalhado é o atacante; o seletor é o papel Principal. Esta estratégia é gulosa e determinística, mas pode perder para o ótimo inteiro: em uma bancada de folga 204 bits, escolhe M0 (ganho 230.400, custo 116), enquanto enumeração exata escolhe M1+M2 (ganho 345.600, custo 202). O oráculo existe só nos testes.
+
+#### CLI e reprodução B2.1
+
+```sh
+./encoder entrada.pgm base-b.bin --formato v0
+./encoder entrada.pgm volante-b.bin --formato v0 --volente guloso
+./decoder volante-b.bin reconstruida.pgm
+make check-volente
+make check
+```
+
+Os testes da B2.1 foram executados em cópia isolada com o build padrão C11/GCC, sem sanitizers; `make check` passou nas suítes C existentes e novas. O teste integrado sintético 128×128 usou uma imagem com quatro quadrantes de tons uniformes diferentes em um macrobloco: Base B teve SSE 94.400 e 290 bytes; o volante promoveu esse bloco, obteve SSE 0 e 297 bytes, selecionou modo detalhado, e `8×297 <= 128×128`. O mesmo decoder reconstruiu ambos preservando largura, altura e maxval. Não foram executados testes Python, sanitizers, lote oficial nem medição no laboratório nesta rodada; ficam para a B2.2 e validação de entrega. Estes números são apenas de uma sintética, não representam resultados das imagens oficiais.
+
+#### Reprodução das sintéticas
+
+A partir da raiz, em Bash, copie os fontes de trabalho e rode a suíte em um diretório novo.
+
+```bash
+rodada=$(mktemp -d)
+cp -a Makefile apps include src tests "$rodada/"
+LC_ALL=C make -C "$rodada" check-v0
+```
+
+A suíte gera dois PGMs 128×128 com área uniforme, rampa, borda e textura. Verifica cada pixel contra a média arredondada do macrobloco, cada flag, o SSE diretamente dos rasters e a linha do CSV do avaliador. O pico do PSNR é 255 nas duas imagens (§2.2, p. 3). Os tempos a seguir vieram de uma execução dos mesmos arquivos sintéticos, com o build padrão GCC 13.3.0 em Linux x86-64 e Intel Core i5-1035G1. O relógio de parede monotônico inclui a criação e a espera do processo.
+
+| maxval | Bytes | bpp físico | SSE | PSNR (dB) | Encoder local (s) |
+|---:|---:|---:|---:|---:|---:|
+| 255 | 290 | 0,1416015625 | 30.362.664 | 15,451604 | 0,002971 |
+| 180 | 291 | 0,14208984375 | 15.131.414 | 18,476208 | 0,002250 |
+
+#### Verificação da integração B2.2
+
+Use a CLI acima para gerar a Base B e o VOLENTE em destinos novos. Em `formato_v0.c`, `v0_calcular_tom` arredonda a média, `v0_analisar_macrobloco` mede o SSE das duas opções e `v0_calcular_orcamento` reserva o custo seguro. `volente_selecionar_guloso` distribui a folga por ganho por bit. `v0_codificar_volente` escreve os candidatos selecionados em ordem raster e compara a contagem do escritor com a previsão. O oráculo de teste confirma que 204 bits permitem ganho maior com dois candidatos de menor razão. Com 196 bits, o guloso e a enumeração escolhem o mesmo candidato.
+
+Para reproduzir em Bash, parta da raiz e compile em uma cópia nova.
+
+```bash
+raiz=$(pwd)
+rodada=$(mktemp -d)
+cp -a Makefile apps include src tests scripts "$rodada/"
+make -C "$rodada" check
+make -C "$rodada" check-v0 check-volente
+(cd "$rodada" && python3 -B tests/test_avaliar_lote.py -v)
+LC_ALL=C python3 -B "$rodada/tests/test_volente_integracao.py" --binarios "$rodada"
+# Opcional, roda somente house.pgm
+LC_ALL=C python3 -B "$rodada/tests/test_volente_integracao.py" --binarios "$rodada" \
+  --house "$raiz/dados/oficiais/house.pgm"
+```
+
+Se houver um build isolado da B1, passe `--anterior DIRETÓRIO` para comparar A0, A1, A2 e Base B com aquele build. Para avisos estritos e sanitizers, use duas cópias novas dos mesmos fontes.
+
+```bash
+estrito=$(mktemp -d)
+san=$(mktemp -d)
+cp -a Makefile apps include src tests "$estrito/"
+cp -a Makefile apps include src tests "$san/"
+make -C "$estrito" CFLAGS='-Wall -Wextra -pedantic -Wconversion -Wsign-conversion -Wshadow -Werror -std=c11' check
+export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+make -C "$san" CFLAGS='-Wall -Wextra -pedantic -std=c11 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie' check
+LC_ALL=C python3 -B "$san/tests/test_volente_integracao.py" --binarios "$san"
+```
+
+Com GCC 13.3.0 em Linux x86-64, as nove suítes C passaram no build padrão, estrito e com ASan/UBSan. A suíte Python de lote passou com 37 testes. A bancada usa uma referência Python que testa os cortes A2 por cálculo direto do SSE, seleciona com frações exatas e monta o fluxo a partir do contrato V0. Todos os bytes, pixels, SSE por macrobloco, SSE total e métricas do CSV conferiram nas duas sintéticas. Ambas incluem região uniforme, quadrantes de tons diferentes, gradiente, borda fina e textura determinística.
+
+| Sintética 128×128 | Modo | Bytes | bpp | SSE | MSE | PSNR (dB) |
+|---|---|---:|---:|---:|---:|---:|
+| maxval 255 | Base B | 290 | 0,1416015625 | 30.327.273 | 1851,0298 | 15,456669 |
+| maxval 255 | VOLENTE | 2.038 | 0,9951171875 | 2.653.803 | 161,9753 | 26,036316 |
+| maxval 180 | Base B | 291 | 0,14208984375 | 15.125.633 | 923,1954 | 18,477867 |
+| maxval 180 | VOLENTE | 2.039 | 0,99560546875 | 2.222.336 | 135,6406 | 26,806906 |
+
+Os dois fluxos VOLENTE tiveram 138 promoções e um bit de padding zero. O decoder comum preservou dimensões e `maxval`. A comparação com a B1 manteve os bytes dos quatro bitstreams e os rasters reconstruídos. A regressão de E/S com limite de arquivo de 128 bytes confirmou que a CLI identifica corretamente a estratégia que falhou e descarta o temporário. A versão anterior atribuía ao modo Base B uma falha do VOLENTE. O teste rejeitou também truncamento, padding sujo, bytes extras, tom fora da faixa e sub-bloco A1 não canônico.
+
+No teste isolado de `house.pgm` (512×512, maxval 255), a Base B teve 4.610 bytes, 0,140686035 bpp, SSE 142.015.306, MSE 541,7454 e PSNR 20,792851 dB. O VOLENTE teve 32.768 bytes, 1,0 bpp exato, SSE 17.430.562, MSE 66,4923 e PSNR 29,903089 dB, com 1.942 promoções e sete bits de padding. O SHA-256 da entrada coincidiu antes e depois. Em um Intel Core i5-1035G1 com o build padrão, o relógio monotônico de parede mediu 0,009602 s e 0,062904 s de encoder, respectivamente, incluindo criação e espera pelo processo.
+
+Os resultados desta seção cobrem duas sintéticas e uma imagem oficial isolada. O lote de 39 imagens, a verificação de até 60 s por imagem no laboratório e a validação nativa no Windows continuam pendentes. Confirme com Daniel o enquadramento da combinação V0 e a regra de PSNR infinito no ranking. Para a apresentação, retire os comentários do corpo dos fontes exibidos e mantenha o cabeçalho de identificação, conforme §6, item 7, p. 9.
 
 ---
 

@@ -837,13 +837,13 @@ static void testar_imagem_sintetica_128_e_erros(ResultadoTestes *resultado) {
             testar_caso_binario_invalido_a1(resultado, "erro A1: assinatura AC",
                                             mut, tam_a1, A1_ERR_ASSINATURA);
 
-            /* Versoes desconhecidas (0, 3, 7). */
+            /* Versoes desconhecidas (0, 7) e versao V0 com codigo de bloco A1. */
             memcpy(mut, bytes_a1, tam_a1);
             mut[1] = 0x00U;
             testar_caso_binario_invalido_a1(resultado, "erro A1: versao 0 (AB 00)",
                                             mut, tam_a1, A1_ERR_VERSAO);
             mut[1] = 0x60U;
-            testar_caso_binario_invalido_a1(resultado, "erro A1: versao 3 (AB 60)",
+            testar_caso_binario_invalido_a1(resultado, "API A1 rejeita V0; CLI rejeita AB 60",
                                             mut, tam_a1, A1_ERR_VERSAO);
             mut[1] = 0xE0U;
             testar_caso_binario_invalido_a1(resultado, "erro A1: versao 7 (AB E0)",

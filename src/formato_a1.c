@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "formato_a1.h"
+#include "formato_interno.h"
 
 #include <stdlib.h>
 
@@ -54,7 +54,7 @@ static bool codigo_para_lado(uint32_t codigo, size_t *lado_saida) {
     }
 }
 
-static A1Erro mapear_erro_escrita_bitstream(BitstreamErro erro) {
+A1Erro formato_erro_escrita_bits(BitstreamErro erro) {
     if (erro == BITSTREAM_OK) {
         return A1_OK;
     }
@@ -64,7 +64,7 @@ static A1Erro mapear_erro_escrita_bitstream(BitstreamErro erro) {
     return A1_ERR_ARGUMENTO;
 }
 
-static A1Erro mapear_erro_leitura_bitstream(BitstreamErro erro, A1Erro erro_eof) {
+A1Erro formato_erro_leitura_bits(BitstreamErro erro, A1Erro erro_eof) {
     if (erro == BITSTREAM_OK) {
         return A1_OK;
     }
@@ -150,9 +150,8 @@ static void gravar_bloco_4x4(struct pgm *imagem,
     }
 }
 
-static A1Erro ler_cabecalho_interno(LeitorBits *leitor,
-                                    bool aceitar_a0,
-                                    CabecalhoA1 *cabecalho_saida) {
+A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
+                             bool aceitar_v0, CabecalhoA1 *cabecalho_saida) {
     uint8_t assinatura = 0U;
     uint32_t versao = 0U;
     uint32_t codigo_lado = 0U;
@@ -168,7 +167,7 @@ static A1Erro ler_cabecalho_interno(LeitorBits *leitor,
 
     erro_bs = ler_byte(leitor, &assinatura);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
     if (assinatura != (uint8_t)A1_ASSINATURA) {
         return A1_ERR_ASSINATURA;
@@ -177,26 +176,27 @@ static A1Erro ler_cabecalho_interno(LeitorBits *leitor,
     // Valida a versao antes de interpretar os demais campos do byte de controle.
     erro_bs = ler_bits(leitor, 3U, &versao);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
-    if (versao != A1_VERSAO && !(aceitar_a0 && versao == A0_VERSAO)) {
+    if (versao != A1_VERSAO && !(aceitar_a0 && versao == A0_VERSAO) &&
+        !(aceitar_v0 && versao == V0_VERSAO)) {
         return A1_ERR_VERSAO;
     }
 
     erro_bs = ler_bits(leitor, 2U, &codigo_lado);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
     erro_bs = ler_bits(leitor, 2U, &codigo_bloco);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
     erro_bs = ler_bits(leitor, 1U, &flag_maxval);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
 
-    if (codigo_bloco != A1_CODIGO_BLOCO_4X4) {
+    if (codigo_bloco != (versao == V0_VERSAO ? V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4)) {
         return A1_ERR_BLOCO_NAO_SUPORTADO;
     }
     if (!codigo_para_lado(codigo_lado, &lado_imagem)) {
@@ -208,7 +208,7 @@ static A1Erro ler_cabecalho_interno(LeitorBits *leitor,
 
         erro_bs = ler_byte(leitor, &maxval_byte);
         if (erro_bs != BITSTREAM_OK) {
-            return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+            return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
         }
         // Contrato compacto: 255 e apenas implicito; explicito aceita somente 1..254.
         if (maxval_byte == 0U || maxval_byte == (uint8_t)A1_MAXVAL_PADRAO) {
@@ -219,13 +219,14 @@ static A1Erro ler_cabecalho_interno(LeitorBits *leitor,
 
     cabecalho_saida->versao = (unsigned int)versao;
     cabecalho_saida->lado_imagem = lado_imagem;
-    cabecalho_saida->lado_bloco = A1_LADO_BLOCO;
+    cabecalho_saida->lado_bloco = versao == V0_VERSAO ? V0_LADO_BLOCO : A1_LADO_BLOCO;
     cabecalho_saida->maxval = maxval;
     cabecalho_saida->maxval_explicito = (flag_maxval != 0U);
     return A1_OK;
 }
 
-A1Erro a1_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho) {
+A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho) {
+    uint32_t codigo_bloco;
     uint32_t codigo_lado = 0U;
     uint32_t flag_maxval;
     BitstreamErro erro_bs;
@@ -233,13 +234,13 @@ A1Erro a1_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalh
     if (escritor == NULL || cabecalho == NULL) {
         return A1_ERR_ARGUMENTO;
     }
-    if (cabecalho->versao != A1_VERSAO) {
+    if (cabecalho->versao != A1_VERSAO && cabecalho->versao != V0_VERSAO) {
         return A1_ERR_VERSAO;
     }
     if (!lado_para_codigo(cabecalho->lado_imagem, &codigo_lado)) {
         return A1_ERR_DIMENSOES;
     }
-    if (cabecalho->lado_bloco != A1_LADO_BLOCO) {
+    if (cabecalho->lado_bloco != (cabecalho->versao == V0_VERSAO ? V0_LADO_BLOCO : A1_LADO_BLOCO)) {
         return A1_ERR_BLOCO_NAO_SUPORTADO;
     }
     if (cabecalho->maxval == 0U || cabecalho->maxval > A1_MAXVAL_PADRAO) {
@@ -250,47 +251,58 @@ A1Erro a1_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalh
         return A1_ERR_MAXVAL;
     }
 
+    codigo_bloco = cabecalho->versao == V0_VERSAO ? V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4;
     flag_maxval = cabecalho->maxval_explicito ? 1U : 0U;
 
     erro_bs = escrever_byte(escritor, (uint8_t)A1_ASSINATURA);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
 
-    // Byte de controle MSB-first: versao=2 (010), lado (2), bloco=4x4 (00), flag (1).
-    erro_bs = escrever_bits(escritor, A1_VERSAO, 3U);
+    // Byte de controle MSB-first: versao (3), lado (2), bloco (2), flag (1).
+    erro_bs = escrever_bits(escritor, cabecalho->versao, 3U);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
     erro_bs = escrever_bits(escritor, codigo_lado, 2U);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
-    erro_bs = escrever_bits(escritor, A1_CODIGO_BLOCO_4X4, 2U);
+    erro_bs = escrever_bits(escritor, codigo_bloco, 2U);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
     erro_bs = escrever_bits(escritor, flag_maxval, 1U);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
 
     if (cabecalho->maxval_explicito) {
         erro_bs = escrever_byte(escritor, (uint8_t)cabecalho->maxval);
         if (erro_bs != BITSTREAM_OK) {
-            return mapear_erro_escrita_bitstream(erro_bs);
+            return formato_erro_escrita_bits(erro_bs);
         }
     }
 
     return A1_OK;
 }
 
+A1Erro a1_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho) {
+    if (escritor == NULL || cabecalho == NULL) {
+        return A1_ERR_ARGUMENTO;
+    }
+    if (cabecalho->versao != A1_VERSAO) {
+        return A1_ERR_VERSAO;
+    }
+    return formato_escrever_cabecalho(escritor, cabecalho);
+}
+
 A1Erro a1_ler_cabecalho(LeitorBits *leitor, CabecalhoA1 *cabecalho_saida) {
-    return ler_cabecalho_interno(leitor, false, cabecalho_saida);
+    return formato_ler_cabecalho(leitor, false, false, cabecalho_saida);
 }
 
 A1Erro a1_ler_cabecalho_auto(LeitorBits *leitor, CabecalhoA1 *cabecalho_saida) {
-    return ler_cabecalho_interno(leitor, true, cabecalho_saida);
+    return formato_ler_cabecalho(leitor, true, false, cabecalho_saida);
 }
 
 A1Erro a1_validar_bloco(const BlocoA1 *bloco, unsigned int maxval) {
@@ -433,18 +445,18 @@ A1Erro a1_escrever_bloco(EscritorBits *escritor,
 
     erro_bs = escrever_byte(escritor, bloco_a1.tom_inicial);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
     erro_bs = escrever_byte(escritor, bloco_a1.tom_secundario);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
 
     // Bloco com tons iguais omite o mapa (16 bits); dois tons grava 15 bits (31 bits).
     if (bloco_a1.tom_inicial != bloco_a1.tom_secundario) {
         erro_bs = escrever_bits(escritor, (uint32_t)bloco_a1.mapa_15, A1_BITS_MAPA);
         if (erro_bs != BITSTREAM_OK) {
-            return mapear_erro_escrita_bitstream(erro_bs);
+            return formato_erro_escrita_bits(erro_bs);
         }
     }
 
@@ -468,11 +480,11 @@ A1Erro a1_ler_bloco(LeitorBits *leitor,
 
     erro_bs = ler_byte(leitor, &bloco_a1.tom_inicial);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
     }
     erro_bs = ler_byte(leitor, &bloco_a1.tom_secundario);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
     }
 
     if ((unsigned int)bloco_a1.tom_inicial > maxval ||
@@ -485,7 +497,7 @@ A1Erro a1_ler_bloco(LeitorBits *leitor,
 
         erro_bs = ler_bits(leitor, A1_BITS_MAPA, &mapa_lido);
         if (erro_bs != BITSTREAM_OK) {
-            return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
+            return formato_erro_leitura_bits(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
         }
         bloco_a1.mapa_15 = (uint16_t)mapa_lido;
     }
@@ -533,7 +545,7 @@ static A1Erro codificar_imagem_interna(const struct pgm *imagem,
 
     erro_bs = iniciar_escritor(&escritor, saida);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
 
     cabecalho.versao = A1_VERSAO;
@@ -573,7 +585,7 @@ static A1Erro codificar_imagem_interna(const struct pgm *imagem,
 
     erro_bs = finalizar_escritor(&escritor);
     if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_escrita_bitstream(erro_bs);
+        return formato_erro_escrita_bits(erro_bs);
     }
 
     return A1_OK;
@@ -587,12 +599,8 @@ A1Erro a1_codificar_imagem_corte_otimo(const struct pgm *imagem, FILE *saida) {
     return codificar_imagem_interna(imagem, saida, true);
 }
 
-static A1Erro decodificar_imagem_interna(FILE *entrada,
-                                         bool aceitar_a0,
-                                         struct pgm *imagem_saida,
-                                         unsigned int *versao_saida) {
-    LeitorBits leitor;
-    CabecalhoA1 cabecalho = {0U, 0U, 0U, 0U, false};
+A1Erro formato_decodificar_payload_a(LeitorBits *leitor, const CabecalhoA1 *cabecalho,
+                                     struct pgm *imagem_saida) {
     struct pgm nova = {0};
     size_t total_pixels;
     size_t origem_y;
@@ -600,47 +608,30 @@ static A1Erro decodificar_imagem_interna(FILE *entrada,
     BitstreamErro erro_bs;
     A1Erro erro;
 
-    if (versao_saida != NULL) {
-        *versao_saida = 0U;
-    }
-    if (entrada == NULL || imagem_saida == NULL) {
-        return A1_ERR_ARGUMENTO;
-    }
-
-    erro_bs = iniciar_leitor(&leitor, entrada);
-    if (erro_bs != BITSTREAM_OK) {
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
-    }
-
-    erro = ler_cabecalho_interno(&leitor, aceitar_a0, &cabecalho);
-    if (erro != A1_OK) {
-        return erro;
-    }
-
-    if (cabecalho.lado_imagem == 0U ||
-        cabecalho.lado_imagem > SIZE_MAX / cabecalho.lado_imagem) {
+    if (cabecalho->lado_imagem == 0U ||
+        cabecalho->lado_imagem > SIZE_MAX / cabecalho->lado_imagem) {
         return A1_ERR_DIMENSOES;
     }
 
-    total_pixels = cabecalho.lado_imagem * cabecalho.lado_imagem;
+    total_pixels = cabecalho->lado_imagem * cabecalho->lado_imagem;
     nova.pData = malloc(total_pixels);
     if (nova.pData == NULL) {
         return A1_ERR_MEMORIA;
     }
     nova.tipo = PGM_FORMATO_P5;
-    nova.c = (int)cabecalho.lado_imagem;
+    nova.c = (int)cabecalho->lado_imagem;
     nova.r = nova.c;
-    nova.mv = (int)cabecalho.maxval;
+    nova.mv = (int)cabecalho->maxval;
 
-    for (origem_y = 0U; origem_y < cabecalho.lado_imagem; origem_y += A1_LADO_BLOCO) {
-        for (origem_x = 0U; origem_x < cabecalho.lado_imagem; origem_x += A1_LADO_BLOCO) {
+    for (origem_y = 0U; origem_y < cabecalho->lado_imagem; origem_y += A1_LADO_BLOCO) {
+        for (origem_x = 0U; origem_x < cabecalho->lado_imagem; origem_x += A1_LADO_BLOCO) {
             BlocoAMBTC4x4 bloco = {0U, 0U, 0U};
             uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4];
 
-            if (cabecalho.versao == A0_VERSAO) {
-                erro = mapear_erro_a0(a0_ler_bloco(&leitor, cabecalho.maxval, &bloco));
+            if (cabecalho->versao == A0_VERSAO) {
+                erro = mapear_erro_a0(a0_ler_bloco(leitor, cabecalho->maxval, &bloco));
             } else {
-                erro = a1_ler_bloco(&leitor, cabecalho.maxval, &bloco);
+                erro = a1_ler_bloco(leitor, cabecalho->maxval, &bloco);
             }
             if (erro != A1_OK) {
                 pgm_liberar(&nova);
@@ -657,17 +648,47 @@ static A1Erro decodificar_imagem_interna(FILE *entrada,
     }
 
     // Valida bits de padding zero no ultimo byte e exige EOF imediato.
-    erro_bs = finalizar_leitor(&leitor, true);
+    erro_bs = finalizar_leitor(leitor, true);
     if (erro_bs != BITSTREAM_OK) {
         pgm_liberar(&nova);
-        return mapear_erro_leitura_bitstream(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_PAYLOAD_TRUNCADO);
     }
 
     *imagem_saida = nova;
+    return A1_OK;
+}
+
+static A1Erro decodificar_imagem_interna(FILE *entrada,
+                                         bool aceitar_a0,
+                                         struct pgm *imagem_saida,
+                                         unsigned int *versao_saida) {
+    LeitorBits leitor;
+    CabecalhoA1 cabecalho = {0U, 0U, 0U, 0U, false};
+    BitstreamErro erro_bs;
+    A1Erro erro;
+
     if (versao_saida != NULL) {
+        *versao_saida = 0U;
+    }
+    if (entrada == NULL || imagem_saida == NULL) {
+        return A1_ERR_ARGUMENTO;
+    }
+
+    erro_bs = iniciar_leitor(&leitor, entrada);
+    if (erro_bs != BITSTREAM_OK) {
+        return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
+    }
+
+    erro = formato_ler_cabecalho(&leitor, aceitar_a0, false, &cabecalho);
+    if (erro != A1_OK) {
+        return erro;
+    }
+
+    erro = formato_decodificar_payload_a(&leitor, &cabecalho, imagem_saida);
+    if (erro == A1_OK && versao_saida != NULL) {
         *versao_saida = cabecalho.versao;
     }
-    return A1_OK;
+    return erro;
 }
 
 A1Erro a1_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida) {
@@ -714,6 +735,8 @@ const char *a1_mensagem_erro(A1Erro erro) {
             return "falha de entrada/saida ao ler, gravar ou publicar arquivo";
         case A1_ERR_MEMORIA:
             return "falha de alocacao de memoria";
+        case A1_ERR_INTERNO:
+            return "inconsistencia interna do codificador";
         default:
             return "erro desconhecido no formato A1";
     }

@@ -77,7 +77,8 @@ typedef enum {
     A1_ERR_PADDING,
     A1_ERR_BYTES_EXTRAS,
     A1_ERR_IO,
-    A1_ERR_MEMORIA
+    A1_ERR_MEMORIA,
+    A1_ERR_INTERNO
 } A1Erro;
 
 typedef struct {

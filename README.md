@@ -51,18 +51,24 @@ Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test
 - `make check-a0` — compila `./encoder`, `./decoder` e executa a suíte de formato A0 e ponta a ponta (Figura 3 `C2 19 C7 11`, `128×128`, `1024×1024` com `65.536` blocos, `P2`/`P5`, `maxval` customizado, blocos uniformes, arquivos inválidos e proteção de arquivos).
 - `make check-a1` — compila `./encoder`, `./decoder` e executa a suíte do formato experimental A1 (cabeçalhos versão `2`, vetores independentes de payload, padding, forma não canônica, despacho automático A0/A1 no `decoder` e imagem sintética `128×128`).
 - `make check-a2` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte da estratégia A2 (corte ótimo de menor erro SSE no formato A1, vetores unitários, oráculo exaustivo, duas imagens sintéticas `128×128` e regressões de CLI).
+- `make check-v0` — testa os dois modos do formato V0 e o fluxo Base B com imagens sintéticas.
+- `make check-volente` — testa candidatos, orçamento da Categoria B, desempates e o oráculo exato pequeno do seletor guloso.
 - `make check-metricas` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte numérica, de CSV, de erros e de ponta a ponta.
 - `make all` — compila `encoder`, `decoder`, `avaliador` e todos os binários de teste em `build/`.
-- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1`, `check-a2` e `check-metricas`).
+- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1`, `check-a2`, `check-v0`, `check-volente` e `check-metricas`).
 
-#### Como executar a referência A0, o formato A1, a estratégia A2 e o avaliador
+#### Como executar A0, A1, A2 e V0
 
 ```sh
 make encoder decoder avaliador
 ./encoder entrada.pgm saida.bin                               # padrao A0 (versao 1)
 ./encoder entrada.pgm saida-a1.bin --formato a1               # formato A1 (versao 2, corte pela media)
 ./encoder entrada.pgm saida-a2.bin --formato a1 --corte otimo # estrategia A2 no formato A1 (corte otimo SSE)
-./decoder saida.bin reconstruida.pgm                          # identifica A0 ou A1/A2 automaticamente (P5 padrao)
+./encoder entrada.pgm saida-v0.bin --formato v0              # Base B: um tom por macrobloco 8x8
+./encoder entrada.pgm saida-volente.bin --formato v0 --volente guloso # seleção gulosa sob orçamento B
+./decoder saida-v0.bin rec-v0.pgm                            # o mesmo decoder identifica A0, A1/A2 e V0
+./avaliador entrada.pgm rec-v0.pgm saida-v0.bin --parametros variante=V0-Base-B --csv base-b.csv
+./decoder saida.bin reconstruida.pgm                          # P5 padrao
 ./decoder saida-a2.bin rec-p2.pgm --p2                        # identifica A1/A2 automaticamente e grava P2
 ./avaliador entrada.pgm reconstruida.pgm saida.bin
 ./avaliador entrada.pgm reconstruida.pgm saida.bin --parametros 'versao=A0;bloco=4' --csv saida.csv
@@ -115,7 +121,8 @@ A referência A0 (`encoder`, `decoder` e `avaliador`) e a variante experimental 
 - **Formato A1 ("bit fantasma"):** armazena blocos de um tom em 16 bits e blocos de dois tons em 31 bits. Na comparação oficial, preservou largura, altura, `maxval` e os 9.830.400 pixels reconstruídos pela A0. Os CSVs, tempos e metadados estão em [`experimentos/a1/`](experimentos/a1/). Veja os [comandos de reprodução](docs/arquitetura.md#34-comparação-a0a1-nas-39-imagens-oficiais).
 - **Fase 4.1 — Estratégia A2:** corte ótimo de menor erro SSE implementado e testado em vetores, oráculo e imagens sintéticas. A2 escolhe os tons e o mapa de cada bloco `4×4` no encoder (`--formato a1 --corte otimo`), reutilizando o formato binário A1 (versão 2) e o mesmo `decoder`.
 - **Fase 4.2 — Comparação A1 × A2 nas 39 imagens oficiais:** concluída e registrada em [`experimentos/a2/`](experimentos/a2/) e em [`docs/arquitetura.md`](docs/arquitetura.md#36-comparação-a1a2-nas-39-imagens-oficiais). A2 reduziu o SSE agregado em 12,947641%, sem piorar blocos ou alterar bytes por imagem; todas as 39 imagens ficaram no teto A. `ruler.512.pgm` teve PSNR `inf` nos dois modos.
-- **Próximos experimentos, ainda não medidos:** quantização de tons, modos adaptativos/Volante (A3), categoria B, codificação de entropia e filtro aprendido por imagem.
+- **V0 e B2.1 do VOLENTE BTV:** `--formato v0` produz a Base B; `--formato v0 --volente guloso` escolhe entre modo seguro e quatro quadrantes AMBTC A2 sob o orçamento inteiro. A bancada sintética 128×128 reduziu SSE de 94.400 para 0, com 290→297 bytes. Em uma bancada de seleção, o guloso escolheu ganho 230.400, enquanto enumeração exata encontrou ganho 345.600 — o seletor é determinístico, mas não garante ótimo inteiro. Nenhum resultado das 39 imagens foi produzido nesta etapa. Consulte o [contrato V0 e o VOLENTE](docs/arquitetura.md#37-formato-v0-e-base-b).
+- **Próximos experimentos:** lote oficial da Categoria B, quantização de tons, entropia e filtro aprendido.
 
 | Evolução | Bytes totais | bpp máximo no CSV | Imagens no teto A | Imagens no teto B |
 |---|---:|---:|---:|---:|
@@ -130,10 +137,10 @@ A1 e A2 tiveram média matemática de PSNR +∞ porque `ruler.512.pgm` foi recon
 ## Estrutura do repositório
 
 ```text
-apps/               # Pontos de entrada (encoder.c com A0/A1/A2, decoder.c auto A0/A1 e avaliador.c)
-include/            # Headers públicos (bitstream.h, pgm.h, ambtc.h, formato_a0.h, formato_a1.h e metricas.h)
-src/                # Implementações dos módulos (bitstream.c, pgm.c, ambtc.c, formato_a0.c, formato_a1.c e metricas.c)
-tests/              # Suíte de testes (test_bitstream.c, test_pgm.c, test_ambtc.c, test_a0.c, test_a1.c, test_a2.c, test_metricas.c e test_avaliar_lote.py)
+apps/               # Pontos de entrada (encoder.c com A0/A1/A2/V0, decoder.c auto A0/A1/V0 e avaliador.c)
+include/            # Headers públicos (inclui formato_v0.h e volente_btv.h)
+src/                # Implementações (inclui formato_v0.c e volente_btv.c)
+tests/              # Suítes C, inclusive test_v0.c e test_volente_btv.c, mais o lote Python
 scripts/            # Scripts auxiliares de perfil e avaliação em lote
 experimentos/a0/    # CSVs, manifesto e procedência da linha de base A0
 experimentos/a1/    # CSVs, comparação A0/A1, tempos e procedência da Fase 3.2
@@ -141,7 +148,7 @@ experimentos/a2/    # CSVs, comparação A1/A2, tempos e procedência da Fase 4.
 dados/              # Diretórios locais dos datasets (oficiais/ e exemplos/ ignorados no Git; .gitkeep versionados)
 saidas/             # Destinos reservados para bitstreams e PGMs reconstruídos
 docs/
-  arquitetura.md    # Responsabilidades dos módulos, contratos A0/A1/A2 e decisões técnicas
+  arquitetura.md    # Responsabilidades dos módulos, contratos A0/A1/A2/V0 e decisões técnicas
   ambtc.md          # Contrato, aritmética inteira, Figura 3, corte ótimo A2 e testes do bloco AMBTC 4×4
   bitstream.md      # Contrato, estrutura e testes do módulo de bitstream
   pgm.md            # Contrato, adaptação da interface do professor, portabilidade e testes do módulo PGM
@@ -385,3 +392,16 @@ Nesta rodada de integração na branch `trabalho-final`, o assistente de IA (**A
 4. Executar toda a verificação pós-integração em cópias isoladas em `/tmp` (sem executar `make clean` no checkout original e sem rodar o lote oficial da Fase 4.2).
 
 - **Pendência de revisão humana:** a equipe deve revisar os commits locais, o `Makefile` e a adaptação PGM antes de fazer `push`, confirmar os pontos em aberto com o professor Daniel, validar o módulo PGM em Windows e revisar os cabeçalhos `[PREENCHER]` nos arquivos `.c`/`.h` antes da apresentação.
+
+
+### Formato V0 e Base B da Categoria B
+
+O assistente ChatGPT Codex (GPT-6.2) conferiu o contrato binário existente, implementou `src/formato_v0.c`, integrou o encoder e o despacho no decoder, escreveu a suíte `tests/test_v0.c` e documentou o formato. O pedido orientou a usar a versão 3 somente após confirmar que estava livre, reutilizar a representação A1 nos quadrantes e gerar pela CLI apenas a Base B. A verificação usou vetores de bytes calculados separadamente, arquivos sintéticos de ponta a ponta, regressões A0/A1/A2 e builds isolados com avisos estritos e ASan/UBSan.
+
+Na revisão independente da B1, o assistente **Antigravity / Gemini** recalculou independentemente os vetores V0 (modos 0 e 1), as duas sintéticas `128×128` e o fluxo em `house.pgm`, confirmou a integridade byte a byte de A0/A1/A2 antes e depois da B1 e corrigiu `v0_codificar_base` em `src/formato_v0.c` para validar todas as amostras `<= maxval` antes de gravar o cabeçalho no fluxo (alinhando o contrato ao de A0 e A1, com regressão em `tests/test_v0.c`: `51.079` verificações sem falhas em builds padrão, estrito e ASan/UBSan). A revisão pela equipe está pendente.
+
+Na B2.1, o assistente ChatGPT Codex contribuiu com `src/volente_btv.c` e `include/volente_btv.h`, a análise e codificação dos candidatos V0 em `src/formato_v0.c`, a opção `--volente guloso` em `apps/encoder.c` e testes unitários/oráculo e integração sintética. A equipe deve revisar as mudanças e recalcular as bancadas antes de usá-las como resultado oficial; a seleção gulosa não promete ótimo inteiro.
+
+Na B2.2, ChatGPT Codex acrescentou comentários em português aos algoritmos V0 e VOLENTE, corrigiu o rótulo da falha de escrita na CLI e reforçou as regressões do seletor. A nova bancada `tests/test_volente_integracao.py` conferiu bytes e pixels com uma implementação de referência em Python. A verificação incluiu duas sintéticas, comparação com um build da B1, avisos estritos, ASan/UBSan e um teste isolado de `house.pgm`. Os comandos e valores medidos estão na [verificação da integração](docs/arquitetura.md#verificação-da-integração-b22).
+
+Na auditoria independente da B2.2, o assistente **Antigravity / Gemini** revisou o seletor, o orçamento, a serialização, o decoder, os comentários didáticos e a bancada Python, reproduziu integralmente em cópias isoladas as suítes padrão, estrita (`-Werror`), ASan/UBSan, a compatibilidade byte a byte de A0/A1/A2 contra o commit `713e97d` e o teste isolado de `house.pgm`. Corrigiu um teste de desempate por menor custo em `tests/test_volente_btv.c` (que não detectava a remoção desse critério por coincidir com o menor índice), acrescentou a linha `Compilador:` ausente no cabeçalho desse arquivo e completou dependências transitivas de cabeçalhos no `Makefile` (`formato_a1.o`, `encoder.o`, `decoder.o` e `test_volente_btv.o`). A equipe deve revisar todas as alterações locais antes de commitar ou preparar o lote oficial.
