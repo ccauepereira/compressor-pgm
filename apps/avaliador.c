@@ -116,8 +116,8 @@ static bool interpretar_argumentos(int argc,
 int main(int argc, char **argv) {
     ArgumentosAvaliador args;
     const char *nome_imagem;
-    ImagemPGM original = {0};
-    ImagemPGM reconstruida = {0};
+    struct pgm original = {0};
+    struct pgm reconstruida = {0};
     uint64_t bytes_binario = 0U;
     ResultadoMetricas res;
     ErroPGM erro_pgm;

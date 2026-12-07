@@ -120,10 +120,34 @@ typedef struct {
 
 | Função | Responsabilidade |
 |---|---|
-| `ambtc_codificar_bloco_4x4(pixels, &bloco)` | Codifica 16 pixels `uint8_t` em `BlocoAMBTC4x4` (`tom_alto`, `tom_baixo`, `mapa`). Rejeita ponteiros nulos com `AMBTC_ERR_ARGUMENTO`. |
+| `ambtc_codificar_bloco_4x4(pixels, &bloco)` | Codifica 16 pixels `uint8_t` pelo corte clássico pela média (A0/A1) em `BlocoAMBTC4x4` (`tom_alto`, `tom_baixo`, `mapa`). Rejeita ponteiros nulos com `AMBTC_ERR_ARGUMENTO`. |
+| `ambtc_codificar_bloco_4x4_otimo(pixels, &bloco)` | Codifica 16 pixels `uint8_t` pela estratégia **A2** (corte ótimo de menor erro SSE inteiro), mantendo representação canônica compatível com o formato A1. |
+| `ambtc_calcular_sse_bloco_4x4(pixels, &bloco, &sse)` | Calcula o SSE inteiro (`uint32_t`) entre os 16 pixels originais e a reconstrução do `BlocoAMBTC4x4`. |
 | `ambtc_decodificar_bloco_4x4(&bloco, pixels_saida)` | Percorre os índices `0..15`, lê o bit `15 - i` do `mapa` via `>>` e `&` e grava `bloco->tom_alto` se o bit for `1` ou `bloco->tom_baixo` se for `0`. |
 | `ambtc_obter_bit_mapa_4x4(mapa, indice, &bit)` | Extrai o bit (`0` ou `1`) do pixel `indice` (`0..15`). Retorna `AMBTC_ERR_ARGUMENTO` se `bit == NULL` ou `AMBTC_ERR_INDICE` se `indice >= 16`. |
 | `ambtc_mensagem_erro(erro)` | Devolve a descrição textual em português do código `AmbtcErro`. |
+
+---
+
+## 5.1 Estratégia A2 — Corte ótimo de menor erro (Fase 4.1)
+
+A estratégia **A2** (`ambtc_codificar_bloco_4x4_otimo`) altera apenas a escolha de tons e mapa no **encoder**; o formato binário gravado em disco continua sendo o **A1 (versão 2)** e o **mesmo `decoder`** reconstrói arquivos A1 e A2 sem opção externa.
+
+- **Bloco uniforme:** detecta diretamente que os 16 pixels são iguais, retorna `tom_alto = tom_baixo = pixels[0]`, `mapa = 0xFFFF`, `SSE = 0` e serialização A1 de `16` bits.
+- **Bloco não uniforme:**
+  1. Inicializa o melhor candidato com `ambtc_codificar_bloco_4x4` (corte clássico pela média) e seu `SSE` inteiro real.
+  2. Ordena uma cópia local dos 16 pixels sem perder a ordem espacial original.
+  3. Percorre os cortes `k = 1..15` avaliando somente divisões entre intensidades distintas (`ordenado[k - 1] < ordenado[k]`).
+  4. Calcula os tons inteiros de cada grupo com a mesma regra do núcleo (`(soma + quantidade / 2) / quantidade`, empate `.5` para cima) e o SSE exato em `uint32_t`:
+     ```c
+     SSE_grupo = (Q + n * c * c) - (2 * c * S)
+     ```
+     onde `Q + n * c * c <= 2.080.800` e `Q + n * c * c >= 2 * c * S` sempre, evitando overflow e subtração negativa em inteiros sem sinal.
+  5. **Política de desempate (melhoria estrita `<`):** substitui o melhor candidato apenas quando `SSE_candidato < melhor_SSE`. Empate com A1 preserva o candidato A1; empates entre cortes melhores que A1 preservam o menor `k` avaliado.
+  6. **Mapa espacial:** quando um corte `k` vence, reconstrói o mapa na ordem espacial original marcando bit `1` (posição `15 - indice`) para `pixels[indice] >= ordenado[k]` e bit `0` caso contrário.
+- **Precondição de `maxval`:** a API de bloco não recebe `maxval`; a validação `0 <= pixels[i] <= maxval` cabe à camada de imagem (`a1_codificar_imagem_corte_otimo`). Como os tons são médias arredondadas de subconjuntos não vazios de `pixels`, eles sempre permanecem em `[min(pixels), max(pixels)] <= maxval`.
+- **Igualdade de tamanho A1 × A2 (sob este contrato):** blocos originais uniformes geram `16` bits e blocos originais não uniformes garantem `tom_baixo <= ordenado[k - 1] < ordenado[k] <= tom_alto` (`31` bits canônicos) em ambos os métodos; logo `bytes_A2 == bytes_A1` para a mesma imagem válida, embora os bytes do conteúdo mudem. Essa propriedade vale especificamente para este contrato A1+A2 e não deve ser generalizada para modos futuros.
+- **Exemplo da Figura 3:** A1 obtém `a = 194`, `b = 25`, `mapa = 0xC711`, `SSE = 25.681`; A2 escolhe `k = 11` (`a = 224`, `b = 42`, `mapa = 0x0711`, `SSE = 23.426`, payload A1 isolado `2A E0 0E 22` com 1 bit zero de padding).
 
 **Propriedade dos dados e precondições:** o módulo não usa variáveis globais nem alocação dinâmica; todos os vetores e structs pertencem ao chamador. Em C, parâmetros de vetor decaem para ponteiro: as funções validam `NULL`, mas é precondição do chamador fornecer buffers com ao menos `16` bytes válidos (`AMBTC_PIXELS_BLOCO_4X4`). Em chamadas com argumentos inválidos, os dados existentes não são corrompidos.
 

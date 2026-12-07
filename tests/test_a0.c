@@ -136,7 +136,7 @@ static FILE *criar_tmpfile_bytes(const uint8_t *dados, size_t tamanho) {
     return f;
 }
 
-static void colocar_bloco_na_imagem(ImagemPGM *imagem,
+static void colocar_bloco_na_imagem(struct pgm *imagem,
                                     size_t origem_y,
                                     size_t origem_x,
                                     const uint8_t pixels_bloco[16]) {
@@ -145,13 +145,13 @@ static void colocar_bloco_na_imagem(ImagemPGM *imagem,
 
     for (l = 0U; l < 4U; l++) {
         for (c = 0U; c < 4U; c++) {
-            imagem->pixels[(origem_y + l) * imagem->largura + (origem_x + c)] =
+            imagem->pData[(origem_y + l) * (size_t)imagem->c + (origem_x + c)] =
                 pixels_bloco[l * 4U + c];
         }
     }
 }
 
-static bool conferir_bloco_na_imagem(const ImagemPGM *imagem,
+static bool conferir_bloco_na_imagem(const struct pgm *imagem,
                                      size_t origem_y,
                                      size_t origem_x,
                                      const uint8_t esperado[16]) {
@@ -160,7 +160,7 @@ static bool conferir_bloco_na_imagem(const ImagemPGM *imagem,
 
     for (l = 0U; l < 4U; l++) {
         for (c = 0U; c < 4U; c++) {
-            if (imagem->pixels[(origem_y + l) * imagem->largura + (origem_x + c)] !=
+            if (imagem->pData[(origem_y + l) * (size_t)imagem->c + (origem_x + c)] !=
                 esperado[l * 4U + c]) {
                 return false;
             }
@@ -337,8 +337,8 @@ static void testar_arquivo_completo_128(ResultadoTestes *resultado) {
     const char *pgm_out = "build/a0_test_128_out.pgm";
     size_t tam_vetor = 0U;
     uint8_t *vetor = criar_vetor_128_figura3(&tam_vetor);
-    ImagemPGM img = {0};
-    ImagemPGM rec = {0};
+    struct pgm img = {0};
+    struct pgm rec = {0};
     size_t y;
     size_t x;
     bool resto_zeros = true;
@@ -355,14 +355,14 @@ static void testar_arquivo_completo_128(ResultadoTestes *resultado) {
               "128x128: CLI decoder sobre binario independente");
     verificar(resultado, pgm_ler(pgm_out, &rec) == PGM_OK, "128x128: ler PGM reconstruido");
     verificar(resultado,
-              rec.largura == 128U && rec.altura == 128U && rec.maxval == 255U,
+              rec.c == 128U && rec.r == 128U && rec.mv == 255U,
               "128x128: dimensoes e maxval 255");
-    if (rec.pixels != NULL) {
+    if (rec.pData != NULL) {
         verificar(resultado, conferir_bloco_na_imagem(&rec, 0U, 0U, fig3_rec),
                   "128x128: bloco (0,0) reconstruido igual a Figura 3(c)");
         for (y = 0U; y < 128U && resto_zeros; y++) {
             for (x = 0U; x < 128U; x++) {
-                if ((y >= 4U || x >= 4U) && rec.pixels[y * 128U + x] != 0U) {
+                if ((y >= 4U || x >= 4U) && rec.pData[y * 128U + x] != 0U) {
                     resto_zeros = false;
                     break;
                 }
@@ -373,12 +373,12 @@ static void testar_arquivo_completo_128(ResultadoTestes *resultado) {
     pgm_liberar(&rec);
 
     /* B) Encoder sobre PGM 128x128 gera exatamente os 4098 bytes esperados. */
-    img.largura = 128U;
-    img.altura = 128U;
-    img.maxval = 255U;
-    img.pixels = calloc(128U * 128U, 1U);
-    verificar(resultado, img.pixels != NULL, "128x128: alocar imagem original");
-    if (img.pixels != NULL) {
+    img.c = 128U;
+    img.r = 128U;
+    img.mv = 255U;
+    img.pData = calloc(128U * 128U, 1U);
+    verificar(resultado, img.pData != NULL, "128x128: alocar imagem original");
+    if (img.pData != NULL) {
         colocar_bloco_na_imagem(&img, 0U, 0U, fig3_orig);
         verificar(resultado, pgm_escrever(pgm_in, &img, PGM_FORMATO_P5) == PGM_OK,
                   "128x128: gravar PGM original");
@@ -440,7 +440,7 @@ static void testar_arquivo_completo_128(ResultadoTestes *resultado) {
                       executar_cli("./decoder build/a0_test_128_enc.bin build/a0_test_128_out.pgm") == 0 &&
                       pgm_ler(pgm_out, &rec) == PGM_OK,
                       "128x128 espacial: decodificar");
-            if (rec.pixels != NULL) {
+            if (rec.pData != NULL) {
                 verificar(resultado,
                           conferir_bloco_na_imagem(&rec, 0U, 0U, fig3_rec) &&
                           conferir_bloco_na_imagem(&rec, 0U, 4U, b1) &&
@@ -486,24 +486,24 @@ static void testar_imagem_1024_65536_blocos(ResultadoTestes *resultado) {
     const char *pgm_rec = "build/a0_test_1024_rec.pgm";
     uint8_t meio_bloco[16];
     uint8_t penultimo_bloco[16];
-    ImagemPGM img = {0};
-    ImagemPGM rec = {0};
+    struct pgm img = {0};
+    struct pgm rec = {0};
     uint8_t *bin_bytes = NULL;
     size_t bin_tam = 0U;
 
     memset(meio_bloco, 123, sizeof(meio_bloco));
     memset(penultimo_bloco, 44, sizeof(penultimo_bloco));
 
-    img.largura = 1024U;
-    img.altura = 1024U;
-    img.maxval = 255U;
-    img.pixels = malloc(1024U * 1024U);
-    verificar(resultado, img.pixels != NULL, "1024x1024: alocar 1 MiB");
-    if (img.pixels == NULL) {
+    img.c = 1024U;
+    img.r = 1024U;
+    img.mv = 255U;
+    img.pData = malloc(1024U * 1024U);
+    verificar(resultado, img.pData != NULL, "1024x1024: alocar 1 MiB");
+    if (img.pData == NULL) {
         return;
     }
 
-    memset(img.pixels, 17, 1024U * 1024U);
+    memset(img.pData, 17, 1024U * 1024U);
     colocar_bloco_na_imagem(&img, 0U, 0U, fig3_orig);
     colocar_bloco_na_imagem(&img, 512U, 0U, meio_bloco);
     colocar_bloco_na_imagem(&img, 1020U, 1016U, penultimo_bloco);
@@ -535,9 +535,9 @@ static void testar_imagem_1024_65536_blocos(ResultadoTestes *resultado) {
               executar_cli("./decoder build/a0_test_1024_out.bin build/a0_test_1024_rec.pgm") == 0,
               "1024x1024: CLI decoder");
     verificar(resultado, pgm_ler(pgm_rec, &rec) == PGM_OK, "1024x1024: ler PGM reconstruido");
-    if (rec.pixels != NULL) {
+    if (rec.pData != NULL) {
         verificar(resultado,
-                  rec.largura == 1024U && rec.altura == 1024U && rec.maxval == 255U,
+                  rec.c == 1024U && rec.r == 1024U && rec.mv == 255U,
                   "1024x1024: metadados reconstruidos");
         verificar(resultado, conferir_bloco_na_imagem(&rec, 0U, 0U, fig3_rec),
                   "1024x1024: primeiro bloco reconstruido");
@@ -547,7 +547,7 @@ static void testar_imagem_1024_65536_blocos(ResultadoTestes *resultado) {
                   "1024x1024: bloco 65534 reconstruido");
         verificar(resultado, conferir_bloco_na_imagem(&rec, 1020U, 1020U, ultimo_bloco),
                   "1024x1024: bloco 65535 (ultimo) reconstruido sem overflow de 16 bits");
-        verificar(resultado, rec.pixels[100U * 1024U + 100U] == 17U,
+        verificar(resultado, rec.pData[100U * 1024U + 100U] == 17U,
                   "1024x1024: fundo preservado");
     }
 
@@ -571,9 +571,9 @@ static void testar_ida_e_volta_p2_e_p5(ResultadoTestes *resultado) {
         180U, 180U,  20U,  20U,
          20U,  20U, 180U, 180U
     };
-    ImagemPGM orig = {0};
-    ImagemPGM out_p5 = {0};
-    ImagemPGM out_p2 = {0};
+    struct pgm orig = {0};
+    struct pgm out_p5 = {0};
+    struct pgm out_p2 = {0};
     uint8_t *b_p2 = NULL;
     uint8_t *b_p5 = NULL;
     size_t t_p2 = 0U;
@@ -581,17 +581,17 @@ static void testar_ida_e_volta_p2_e_p5(ResultadoTestes *resultado) {
     uint8_t cab_arq[2] = {0U};
     FILE *f;
 
-    orig.largura = 128U;
-    orig.altura = 128U;
-    orig.maxval = 200U;
-    orig.pixels = malloc(128U * 128U);
-    verificar(resultado, orig.pixels != NULL, "P2/P5: alocar imagem");
-    if (orig.pixels == NULL) {
+    orig.c = 128U;
+    orig.r = 128U;
+    orig.mv = 200U;
+    orig.pData = malloc(128U * 128U);
+    verificar(resultado, orig.pData != NULL, "P2/P5: alocar imagem");
+    if (orig.pData == NULL) {
         return;
     }
 
     /* Imagem composta apenas de blocos exatos (1 ou 2 tons) -> reconstrucao exata. */
-    memset(orig.pixels, 60, 128U * 128U);
+    memset(orig.pData, 60, 128U * 128U);
     colocar_bloco_na_imagem(&orig, 0U, 0U, bloco_dois_tons);
     colocar_bloco_na_imagem(&orig, 64U, 64U, bloco_dois_tons);
 
@@ -640,14 +640,14 @@ static void testar_ida_e_volta_p2_e_p5(ResultadoTestes *resultado) {
 
     verificar(resultado, pgm_ler(rec_p5, &out_p5) == PGM_OK, "P2/P5: reler reconstruida P5");
     verificar(resultado, pgm_ler(rec_p2, &out_p2) == PGM_OK, "P2/P5: reler reconstruida P2");
-    if (out_p5.pixels != NULL && out_p2.pixels != NULL) {
+    if (out_p5.pData != NULL && out_p2.pData != NULL) {
         verificar(resultado,
-                  out_p5.largura == 128U && out_p5.altura == 128U && out_p5.maxval == 200U &&
-                  memcmp(out_p5.pixels, orig.pixels, 128U * 128U) == 0,
+                  out_p5.c == 128U && out_p5.r == 128U && out_p5.mv == 200U &&
+                  memcmp(out_p5.pData, orig.pData, 128U * 128U) == 0,
                   "P2/P5: pixels P5 iguais a expectativa independente");
         verificar(resultado,
-                  out_p2.largura == 128U && out_p2.altura == 128U && out_p2.maxval == 200U &&
-                  memcmp(out_p2.pixels, orig.pixels, 128U * 128U) == 0,
+                  out_p2.c == 128U && out_p2.r == 128U && out_p2.mv == 200U &&
+                  memcmp(out_p2.pData, orig.pData, 128U * 128U) == 0,
                   "P2/P5: pixels P2 iguais a expectativa independente");
     }
 
@@ -678,8 +678,8 @@ static void testar_maxval_customizado_e_uniformes(ResultadoTestes *resultado) {
     const uint8_t esp_bloco0[4] = {0xB4U, 0x14U, 0xC7U, 0x11U};
     uint8_t unif_zero[16];
     uint8_t unif_180[16];
-    ImagemPGM img = {0};
-    ImagemPGM rec = {0};
+    struct pgm img = {0};
+    struct pgm rec = {0};
     uint8_t *bytes = NULL;
     size_t tam = 0U;
 
@@ -687,13 +687,13 @@ static void testar_maxval_customizado_e_uniformes(ResultadoTestes *resultado) {
     memset(unif_180, 180, sizeof(unif_180));
 
     /* 1. maxval = 180 com tons <= 180 e blocos uniformes (0, 90, 180). */
-    img.largura = 128U;
-    img.altura = 128U;
-    img.maxval = 180U;
-    img.pixels = malloc(128U * 128U);
-    verificar(resultado, img.pixels != NULL, "maxval 180: alocar");
-    if (img.pixels != NULL) {
-        memset(img.pixels, 90, 128U * 128U);
+    img.c = 128U;
+    img.r = 128U;
+    img.mv = 180U;
+    img.pData = malloc(128U * 128U);
+    verificar(resultado, img.pData != NULL, "maxval 180: alocar");
+    if (img.pData != NULL) {
+        memset(img.pData, 90, 128U * 128U);
         colocar_bloco_na_imagem(&img, 0U, 0U, bloco_valido_180);
         colocar_bloco_na_imagem(&img, 0U, 4U, unif_zero);
         colocar_bloco_na_imagem(&img, 0U, 8U, unif_180);
@@ -725,15 +725,15 @@ static void testar_maxval_customizado_e_uniformes(ResultadoTestes *resultado) {
                   executar_cli("./decoder build/a0_test_max180.bin build/a0_test_max180_rec.pgm") == 0 &&
                   pgm_ler(rec_180, &rec) == PGM_OK,
                   "maxval 180: decodificar");
-        if (rec.pixels != NULL) {
-            verificar(resultado, rec.maxval == 180U, "maxval 180: preservado pelo decoder");
-            verificar(resultado, memcmp(rec.pixels, img.pixels, 128U * 128U) == 0,
+        if (rec.pData != NULL) {
+            verificar(resultado, rec.mv == 180U, "maxval 180: preservado pelo decoder");
+            verificar(resultado, memcmp(rec.pData, img.pData, 128U * 128U) == 0,
                       "maxval 180: pixels e blocos uniformes reconstruidos exatamente");
         }
         pgm_liberar(&rec);
 
         /* 2. maxval = 255 com maior pixel == 180: decoder preserva 255 sem rebaixar. */
-        img.maxval = 255U;
+        img.mv = 255U;
         verificar(resultado, pgm_escrever(pgm_255_baixo, &img, PGM_FORMATO_P5) == PGM_OK,
                   "maxval 255 com pixels <= 180: gravar PGM");
         verificar(resultado,
@@ -741,7 +741,7 @@ static void testar_maxval_customizado_e_uniformes(ResultadoTestes *resultado) {
                   executar_cli("./decoder build/a0_test_max255_baixo.bin build/a0_test_max255_baixo_rec.pgm") == 0 &&
                   pgm_ler(rec_255_baixo, &rec) == PGM_OK,
                   "maxval 255 com pixels <= 180: ida e volta");
-        verificar(resultado, rec.maxval == 255U,
+        verificar(resultado, rec.mv == 255U,
                   "maxval 255 preservado mesmo quando maior pixel vale 180");
         pgm_liberar(&rec);
     }
@@ -763,14 +763,14 @@ static void testar_caso_binario_invalido(ResultadoTestes *resultado,
     const char *bin_inv = "build/a0_test_invalido.bin";
     const char *pgm_dest = "build/a0_test_invalido_out.pgm";
     FILE *f;
-    ImagemPGM img = {0};
+    struct pgm img = {0};
     A0Erro obtido;
 
     f = criar_tmpfile_bytes(dados, tamanho);
     verificar(resultado, f != NULL, "invalido: criar tmpfile");
     if (f != NULL) {
         obtido = a0_decodificar_imagem(f, &img);
-        verificar(resultado, obtido == erro_esperado && img.pixels == NULL, descricao);
+        verificar(resultado, obtido == erro_esperado && img.pData == NULL, descricao);
         pgm_liberar(&img);
         fclose(f);
     }
@@ -909,8 +909,8 @@ static void testar_arquivos_e_argumentos_invalidos(ResultadoTestes *resultado) {
         const char *pgm_4x4 = "build/a0_test_4x4.pgm";
         const char *pgm_ret = "build/a0_test_128x256.pgm";
         uint8_t pix16[16] = {0U};
-        ImagemPGM pequena = {4U, 4U, 255U, pix16};
-        ImagemPGM retangular = {128U, 256U, 255U, NULL};
+        struct pgm pequena = {.c = 4U, .r = 4U, .mv = 255U, .pData = pix16};
+        struct pgm retangular = {.c = 128U, .r = 256U, .mv = 255U, .pData = NULL};
 
         verificar(resultado, pgm_escrever(pgm_4x4, &pequena, PGM_FORMATO_P5) == PGM_OK, "gravar PGM 4x4");
         verificar(resultado,
@@ -918,9 +918,9 @@ static void testar_arquivos_e_argumentos_invalidos(ResultadoTestes *resultado) {
                   !arquivo_existe("build/a0_test_4x4.bin"),
                   "CLI encoder rejeita imagem 4x4 fora do padrao");
 
-        retangular.pixels = calloc(128U * 256U, 1U);
-        verificar(resultado, retangular.pixels != NULL, "alocar fixture PGM 128x256");
-        if (retangular.pixels != NULL) {
+        retangular.pData = calloc(128U * 256U, 1U);
+        verificar(resultado, retangular.pData != NULL, "alocar fixture PGM 128x256");
+        if (retangular.pData != NULL) {
             verificar(resultado, pgm_escrever(pgm_ret, &retangular, PGM_FORMATO_P5) == PGM_OK, "gravar PGM 128x256");
             verificar(resultado,
                       executar_cli("./encoder build/a0_test_128x256.pgm build/a0_test_128x256.bin 2>/dev/null") != 0 &&
@@ -952,14 +952,14 @@ static void testar_protecao_de_arquivos(ResultadoTestes *resultado) {
     uint8_t *bin_valido = criar_vetor_128_figura3(&tam_bin);
     uint8_t *pgm_bytes = NULL;
     size_t pgm_tam = 0U;
-    ImagemPGM img = {0};
+    struct pgm img = {0};
 
-    img.largura = 128U;
-    img.altura = 128U;
-    img.maxval = 255U;
-    img.pixels = calloc(128U * 128U, 1U);
-    verificar(resultado, img.pixels != NULL && bin_valido != NULL, "protecao: preparar fixtures");
-    if (img.pixels == NULL || bin_valido == NULL) {
+    img.c = 128U;
+    img.r = 128U;
+    img.mv = 255U;
+    img.pData = calloc(128U * 128U, 1U);
+    verificar(resultado, img.pData != NULL && bin_valido != NULL, "protecao: preparar fixtures");
+    if (img.pData == NULL || bin_valido == NULL) {
         pgm_liberar(&img);
         free(bin_valido);
         return;

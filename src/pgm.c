@@ -9,6 +9,7 @@
 #include "pgm.h"
 
 #include <ctype.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,7 +17,19 @@
 /* Limite recomendado pela especificacao Netpbm para linhas em P2. */
 #define PGM_P2_MAX_LINHA 70U
 
-static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha) {
+static ErroPGM consumir_lf_se_presente(FILE *arquivo, bool *encontrou) {
+    int c = fgetc(arquivo);
+    *encontrou = c == '\n';
+    if (c == EOF) {
+        return ferror(arquivo) != 0 ? PGM_IO : PGM_OK;
+    }
+    if (!*encontrou && ungetc(c, arquivo) == EOF) {
+        return PGM_IO;
+    }
+    return PGM_OK;
+}
+
+static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha, int *fim) {
     int c;
 
     // Cauê: na especificacao PGM, comentarios terminam em LF ou CR.
@@ -31,6 +44,9 @@ static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha) {
         return exigir_fim_linha ? PGM_TRUNCADO : PGM_OK;
     }
 
+    if (fim != NULL) {
+        *fim = c;
+    }
     return PGM_OK;
 }
 
@@ -40,7 +56,7 @@ static ErroPGM pular_espacos_e_comentarios(FILE *arquivo, int *primeiro_char) {
     for (;;) {
         c = fgetc(arquivo);
         if (c == '#') {
-            ErroPGM erro = pular_comentario(arquivo, true);
+            ErroPGM erro = pular_comentario(arquivo, true, NULL);
             if (erro != PGM_OK) {
                 return erro;
             }
@@ -56,7 +72,7 @@ static ErroPGM pular_espacos_e_comentarios(FILE *arquivo, int *primeiro_char) {
     }
 }
 
-static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida) {
+static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida, bool *cabecalho_crlf) {
     int c = 0;
     int segundo;
     int separador;
@@ -84,7 +100,7 @@ static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida) {
         return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
     }
     if (separador == '#') {
-        erro = pular_comentario(arquivo, true);
+        erro = pular_comentario(arquivo, true, &separador);
         if (erro != PGM_OK) {
             return erro;
         }
@@ -93,13 +109,17 @@ static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida) {
     }
 
     *formato_saida = segundo - '0';
+    if (separador == '\r') {
+        return consumir_lf_se_presente(arquivo, cabecalho_crlf);
+    }
     return PGM_OK;
 }
 
 static ErroPGM ler_numero(FILE *arquivo,
                           size_t *valor_saida,
                           ErroPGM erro_estouro,
-                          bool exigir_separador) {
+                          bool exigir_separador,
+                          int *separador_saida) {
     int c = 0;
     size_t valor = 0U;
     bool estouro = false;
@@ -137,7 +157,7 @@ static ErroPGM ler_numero(FILE *arquivo,
     }
 
     if (c == '#') {
-        erro = pular_comentario(arquivo, exigir_separador);
+        erro = pular_comentario(arquivo, exigir_separador, &c);
         if (erro != PGM_OK) {
             return erro;
         }
@@ -146,50 +166,57 @@ static ErroPGM ler_numero(FILE *arquivo,
     }
 
     *valor_saida = valor;
+    if (separador_saida != NULL) {
+        *separador_saida = c;
+    }
     return PGM_OK;
 }
 
-static ErroPGM ler_cabecalho_pgm(FILE *arquivo,
-                                 ImagemPGM *imagem,
-                                 int *formato_saida) {
+static ErroPGM ler_cabecalho_pgm(FILE *arquivo, struct pgm *imagem) {
+    size_t colunas = 0U;
+    size_t linhas = 0U;
     size_t maximo = 0U;
-    ErroPGM erro;
+    bool cabecalho_crlf = false;
+    int separador = 0;
+    ErroPGM erro = ler_assinatura(arquivo, &imagem->tipo, &cabecalho_crlf);
 
-    erro = ler_assinatura(arquivo, formato_saida);
     if (erro != PGM_OK) {
         return erro;
     }
-
-    erro = ler_numero(arquivo, &imagem->largura, PGM_DIMENSOES, true);
+    erro = ler_numero(arquivo, &colunas, PGM_DIMENSOES, true, NULL);
     if (erro != PGM_OK) {
         return erro;
     }
-
-    erro = ler_numero(arquivo, &imagem->altura, PGM_DIMENSOES, true);
+    erro = ler_numero(arquivo, &linhas, PGM_DIMENSOES, true, NULL);
     if (erro != PGM_OK) {
         return erro;
     }
-
-    if (imagem->largura == 0U || imagem->altura == 0U ||
-        imagem->largura > SIZE_MAX / imagem->altura) {
+    if (colunas == 0U || linhas == 0U || colunas > INT_MAX ||
+        linhas > INT_MAX || colunas > SIZE_MAX / linhas) {
         return PGM_DIMENSOES;
     }
 
-    // Cauê: o unico caractere de espaco apos maxval encerra o cabecalho P5.
-    erro = ler_numero(arquivo, &maximo, PGM_MAXVAL, true);
+    erro = ler_numero(arquivo, &maximo, PGM_MAXVAL, true, &separador);
     if (erro != PGM_OK) {
         return erro;
     }
-
     if (maximo == 0U || maximo > 255U) {
         return PGM_MAXVAL;
     }
 
-    imagem->maxval = (unsigned int)maximo;
+    imagem->c = (int)colunas;
+    imagem->r = (int)linhas;
+    imagem->mv = (int)maximo;
+    // So trata CRLF apos maxval se a linha da assinatura ja usar CRLF.
+    // Nos demais P5, um LF que segue o separador CR pode ser o primeiro pixel.
+    if (imagem->tipo == PGM_FORMATO_P5 && cabecalho_crlf && separador == '\r') {
+        bool encontrou_lf;
+        return consumir_lf_se_presente(arquivo, &encontrou_lf);
+    }
     return PGM_OK;
 }
 
-static ErroPGM ler_raster_p5(FILE *arquivo, ImagemPGM *imagem, size_t quantidade) {
+static ErroPGM ler_raster_p5(FILE *arquivo, struct pgm *imagem, size_t quantidade) {
     size_t i;
 
     for (i = 0U; i < quantidade; i++) {
@@ -197,28 +224,28 @@ static ErroPGM ler_raster_p5(FILE *arquivo, ImagemPGM *imagem, size_t quantidade
         if (c == EOF) {
             return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
         }
-        if ((unsigned int)c > imagem->maxval) {
+        if (c > imagem->mv) {
             return PGM_AMOSTRA;
         }
-        imagem->pixels[i] = (uint8_t)c;
+        imagem->pData[i] = (uint8_t)c;
     }
 
     return PGM_OK;
 }
 
-static ErroPGM ler_raster_p2(FILE *arquivo, ImagemPGM *imagem, size_t quantidade) {
+static ErroPGM ler_raster_p2(FILE *arquivo, struct pgm *imagem, size_t quantidade) {
     size_t i;
 
     for (i = 0U; i < quantidade; i++) {
         size_t valor = 0U;
-        ErroPGM erro = ler_numero(arquivo, &valor, PGM_AMOSTRA, false);
+        ErroPGM erro = ler_numero(arquivo, &valor, PGM_AMOSTRA, false, NULL);
         if (erro != PGM_OK) {
             return erro;
         }
-        if (valor > imagem->maxval) {
+        if (valor > (size_t)imagem->mv) {
             return PGM_AMOSTRA;
         }
-        imagem->pixels[i] = (uint8_t)valor;
+        imagem->pData[i] = (uint8_t)valor;
     }
 
     return PGM_OK;
@@ -246,7 +273,7 @@ static ErroPGM verificar_excedente_p2(FILE *arquivo) {
 
     while ((c = fgetc(arquivo)) != EOF) {
         if (c == '#') {
-            ErroPGM erro = pular_comentario(arquivo, false);
+            ErroPGM erro = pular_comentario(arquivo, false, NULL);
             if (erro != PGM_OK) {
                 return erro;
             }
@@ -263,24 +290,24 @@ static ErroPGM verificar_excedente_p2(FILE *arquivo) {
 }
 
 static ErroPGM escrever_raster_p5(FILE *arquivo,
-                                  const ImagemPGM *imagem,
+                                  const struct pgm *imagem,
                                   size_t quantidade) {
-    if (fwrite(imagem->pixels, 1U, quantidade, arquivo) != quantidade) {
+    if (fwrite(imagem->pData, 1U, quantidade, arquivo) != quantidade) {
         return PGM_IO;
     }
     return PGM_OK;
 }
 
 static ErroPGM escrever_raster_p2(FILE *arquivo,
-                                  const ImagemPGM *imagem,
+                                  const struct pgm *imagem,
                                   size_t quantidade) {
     size_t i;
     unsigned int largura_linha = 0U;
 
     for (i = 0U; i < quantidade; i++) {
-        unsigned int pixel = imagem->pixels[i];
+        unsigned int pixel = imagem->pData[i];
         unsigned int digitos = pixel >= 100U ? 3U : (pixel >= 10U ? 2U : 1U);
-        bool fim_fileira = ((i + 1U) % imagem->largura) == 0U;
+        bool fim_fileira = ((i + 1U) % (size_t)imagem->c) == 0U;
 
         // Cauê: mantem linhas P2 dentro do limite de 70 caracteres do Netpbm.
         if (largura_linha > 0U && largura_linha + 1U + digitos > PGM_P2_MAX_LINHA) {
@@ -311,29 +338,25 @@ static ErroPGM escrever_raster_p2(FILE *arquivo,
     return PGM_OK;
 }
 
-void pgm_liberar(ImagemPGM *imagem) {
+void pgm_liberar(struct pgm *imagem) {
     if (imagem != NULL) {
-        free(imagem->pixels);
-        imagem->largura = 0U;
-        imagem->altura = 0U;
-        imagem->maxval = 0U;
-        imagem->pixels = NULL;
+        free(imagem->pData);
+        *imagem = (struct pgm){0};
     }
 }
 
-int pgm_dimensoes_trabalho(const ImagemPGM *imagem) {
-    if (imagem == NULL || imagem->largura != imagem->altura) {
+int pgm_dimensoes_trabalho(const struct pgm *imagem) {
+    if (imagem == NULL || imagem->c != imagem->r) {
         return 0;
     }
-    return imagem->largura == 128U || imagem->largura == 256U ||
-           imagem->largura == 512U || imagem->largura == 1024U;
+    return imagem->c == 128U || imagem->c == 256U ||
+           imagem->c == 512U || imagem->c == 1024U;
 }
 
-ErroPGM pgm_ler(const char *caminho, ImagemPGM *imagem) {
+ErroPGM pgm_ler(const char *caminho, struct pgm *imagem) {
     FILE *arquivo;
-    ImagemPGM nova = {0};
+    struct pgm nova = {0};
     size_t quantidade;
-    int formato = 0;
     ErroPGM erro;
 
     if (caminho == NULL || imagem == NULL) {
@@ -345,19 +368,19 @@ ErroPGM pgm_ler(const char *caminho, ImagemPGM *imagem) {
         return PGM_IO;
     }
 
-    erro = ler_cabecalho_pgm(arquivo, &nova, &formato);
+    erro = ler_cabecalho_pgm(arquivo, &nova);
     if (erro != PGM_OK) {
         goto fim;
     }
 
-    quantidade = nova.largura * nova.altura;
-    nova.pixels = malloc(quantidade);
-    if (nova.pixels == NULL) {
+    quantidade = (size_t)nova.c * (size_t)nova.r;
+    nova.pData = malloc(quantidade);
+    if (nova.pData == NULL) {
         erro = PGM_MEMORIA;
         goto fim;
     }
 
-    if (formato == PGM_FORMATO_P5) {
+    if (nova.tipo == PGM_FORMATO_P5) {
         erro = ler_raster_p5(arquivo, &nova, quantidade);
         if (erro == PGM_OK) {
             erro = verificar_excedente_p5(arquivo);
@@ -381,46 +404,46 @@ fim:
     return erro;
 }
 
-static ErroPGM validar_escrita(const ImagemPGM *imagem, int formato) {
+static ErroPGM validar_escrita(const struct pgm *imagem, int formato) {
     size_t quantidade;
     size_t i;
 
-    if (imagem == NULL || imagem->pixels == NULL) {
+    if (imagem == NULL || imagem->pData == NULL) {
         return PGM_ARGUMENTO;
     }
     if (formato != PGM_FORMATO_P2 && formato != PGM_FORMATO_P5) {
         return PGM_ARGUMENTO;
     }
-    if (imagem->largura == 0U || imagem->altura == 0U ||
-        imagem->largura > SIZE_MAX / imagem->altura) {
+    if (imagem->c <= 0 || imagem->r <= 0 ||
+        (size_t)imagem->c > SIZE_MAX / (size_t)imagem->r) {
         return PGM_DIMENSOES;
     }
-    if (imagem->maxval == 0U || imagem->maxval > 255U) {
+    if (imagem->mv <= 0 || imagem->mv > 255) {
         return PGM_MAXVAL;
     }
 
-    quantidade = imagem->largura * imagem->altura;
+    quantidade = (size_t)imagem->c * (size_t)imagem->r;
     for (i = 0U; i < quantidade; i++) {
-        if (imagem->pixels[i] > imagem->maxval) {
+        if (imagem->pData[i] > imagem->mv) {
             return PGM_AMOSTRA;
         }
     }
     return PGM_OK;
 }
 
-static ErroPGM escrever_imagem_validada(FILE *arquivo, const ImagemPGM *imagem, int formato) {
-    if (fprintf(arquivo, "P%d\n%zu %zu\n%u\n",
-                formato, imagem->largura, imagem->altura, imagem->maxval) < 0) {
+static ErroPGM escrever_imagem_validada(FILE *arquivo, const struct pgm *imagem, int formato) {
+    if (fprintf(arquivo, "P%d\n%d %d\n%d\n",
+                formato, imagem->c, imagem->r, imagem->mv) < 0) {
         return PGM_IO;
     }
 
     if (formato == PGM_FORMATO_P5) {
-        return escrever_raster_p5(arquivo, imagem, imagem->largura * imagem->altura);
+        return escrever_raster_p5(arquivo, imagem, (size_t)imagem->c * (size_t)imagem->r);
     }
-    return escrever_raster_p2(arquivo, imagem, imagem->largura * imagem->altura);
+    return escrever_raster_p2(arquivo, imagem, (size_t)imagem->c * (size_t)imagem->r);
 }
 
-ErroPGM pgm_escrever_fluxo(FILE *arquivo, const ImagemPGM *imagem, int formato) {
+ErroPGM pgm_escrever_fluxo(FILE *arquivo, const struct pgm *imagem, int formato) {
     ErroPGM erro;
 
     if (arquivo == NULL) {
@@ -433,7 +456,7 @@ ErroPGM pgm_escrever_fluxo(FILE *arquivo, const ImagemPGM *imagem, int formato) 
     return escrever_imagem_validada(arquivo, imagem, formato);
 }
 
-ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato) {
+ErroPGM pgm_escrever(const char *caminho, const struct pgm *imagem, int formato) {
     FILE *arquivo;
     ErroPGM erro;
 
@@ -460,6 +483,37 @@ ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato) 
     }
 
     return erro;
+}
+
+void readPGMImage(struct pgm *imagem, char *caminho) {
+    ErroPGM erro = pgm_ler(caminho, imagem);
+    if (erro != PGM_OK) {
+        fprintf(stderr, "Erro ao ler PGM '%s': %s.\n",
+                caminho != NULL ? caminho : "", pgm_mensagem(erro));
+    }
+}
+
+void writePGMImage(struct pgm *imagem, char *caminho) {
+    ErroPGM erro = pgm_escrever(caminho, imagem, imagem != NULL ? imagem->tipo : 0);
+    if (erro != PGM_OK) {
+        fprintf(stderr, "Erro ao gravar PGM '%s': %s.\n",
+                caminho != NULL ? caminho : "", pgm_mensagem(erro));
+    }
+}
+
+void viewPGMImage(struct pgm *imagem) {
+    size_t quantidade;
+
+    if (validar_escrita(imagem, imagem != NULL ? imagem->tipo : 0) != PGM_OK) {
+        return;
+    }
+    printf("Tipo: %d\nDimensoes: [%d %d]\nMax: %d\n",
+           imagem->tipo, imagem->c, imagem->r, imagem->mv);
+    quantidade = (size_t)imagem->c * (size_t)imagem->r;
+    for (size_t i = 0U; i < quantidade; i++) {
+        printf("%u%c", (unsigned int)imagem->pData[i],
+               (i + 1U) % (size_t)imagem->c == 0U ? '\n' : ' ');
+    }
 }
 
 const char *pgm_mensagem(ErroPGM erro) {

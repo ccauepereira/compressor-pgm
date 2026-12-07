@@ -19,21 +19,23 @@
 
 /*
  * Contrato do modulo PGM:
- * - pixels e um vetor linear em ordem de linhas (indice = y * largura + x).
- * - maxval atua como limite superior permitido das amostras (1 a 255).
+ * - pData e o raster linear (indice = y * c + x).
+ * - mv atua como limite superior permitido das amostras (1 a 255).
  * - Na leitura P5, aceita 0 bytes extras ou exatamente um unico LF ('\n')
  *   apos o raster para compatibilidade com arquivos oficiais da disciplina.
- * - Posse de memoria: inicialize ImagemPGM com {0} antes de chamar pgm_ler e
+ * - Posse de memoria: inicialize struct pgm com {0} antes de chamar pgm_ler e
  *   chame pgm_liberar(&imagem) antes de reutilizar a struct. Em caso de falha
  *   de pgm_ler, o conteudo de *imagem nao e alterado.
  */
 
-typedef struct {
-    size_t largura;
-    size_t altura;
-    unsigned int maxval;
-    uint8_t *pixels;
-} ImagemPGM;
+/* Estrutura fornecida por Daniel Ferreira em pgm.zip. */
+struct pgm {
+    int tipo;
+    int c;
+    int r;
+    int mv;
+    unsigned char *pData;
+};
 
 typedef enum {
     PGM_OK = 0,
@@ -48,12 +50,20 @@ typedef enum {
     PGM_EXCEDENTE
 } ErroPGM;
 
-ErroPGM pgm_ler(const char *caminho, ImagemPGM *imagem);
-ErroPGM pgm_escrever(const char *caminho, const ImagemPGM *imagem, int formato);
+/* Interface do material da disciplina. Leitura e escrita relatam erro
+ * em stderr. A escrita usa imagem->tipo e preserva imagem->mv.
+ */
+void readPGMImage(struct pgm *imagem, char *caminho);
+void writePGMImage(struct pgm *imagem, char *caminho);
+void viewPGMImage(struct pgm *imagem);
+
+/* Operacoes com retorno de erro para chamadores que precisam recupera-lo. */
+ErroPGM pgm_ler(const char *caminho, struct pgm *imagem);
+ErroPGM pgm_escrever(const char *caminho, const struct pgm *imagem, int formato);
 /* Escreve no arquivo aberto em modo binario. O chamador deve verificar fclose. */
-ErroPGM pgm_escrever_fluxo(FILE *arquivo, const ImagemPGM *imagem, int formato);
-void pgm_liberar(ImagemPGM *imagem);
-int pgm_dimensoes_trabalho(const ImagemPGM *imagem);
+ErroPGM pgm_escrever_fluxo(FILE *arquivo, const struct pgm *imagem, int formato);
+void pgm_liberar(struct pgm *imagem);
+int pgm_dimensoes_trabalho(const struct pgm *imagem);
 const char *pgm_mensagem(ErroPGM erro);
 
 #endif

@@ -27,13 +27,13 @@
  * Decisao inicial da equipe (isolada para facil ajuste caso o professor
  * oriente politica diferente): exige maxval valido e igual nas duas imagens.
  */
-static MetricasErro validar_maxval_compativel(const ImagemPGM *original,
-                                              const ImagemPGM *reconstruida) {
-    if (original->maxval == 0U || original->maxval > 255U ||
-        reconstruida->maxval == 0U || reconstruida->maxval > 255U) {
+static MetricasErro validar_maxval_compativel(const struct pgm *original,
+                                              const struct pgm *reconstruida) {
+    if (original->mv <= 0 || original->mv > 255 ||
+        reconstruida->mv <= 0 || reconstruida->mv > 255) {
         return METRICAS_ERR_MAXVAL;
     }
-    if (original->maxval != reconstruida->maxval) {
+    if (original->mv != reconstruida->mv) {
         return METRICAS_ERR_MAXVAL;
     }
     return METRICAS_OK;
@@ -55,8 +55,8 @@ static bool calcular_total_pixels(size_t largura,
     return true;
 }
 
-MetricasErro metricas_calcular(const ImagemPGM *original,
-                               const ImagemPGM *reconstruida,
+MetricasErro metricas_calcular(const struct pgm *original,
+                               const struct pgm *reconstruida,
                                uint64_t bytes_bitstream,
                                ResultadoMetricas *resultado_saida) {
     uint64_t total_pixels = 0U;
@@ -67,15 +67,15 @@ MetricasErro metricas_calcular(const ImagemPGM *original,
     ResultadoMetricas res;
 
     if (original == NULL || reconstruida == NULL || resultado_saida == NULL ||
-        original->pixels == NULL || reconstruida->pixels == NULL) {
+        original->pData == NULL || reconstruida->pData == NULL) {
         return METRICAS_ERR_ARGUMENTO;
     }
-    if (original->largura == 0U || original->altura == 0U ||
-        original->largura != reconstruida->largura ||
-        original->altura != reconstruida->altura) {
+    if (original->c <= 0 || original->r <= 0 ||
+        original->c != reconstruida->c ||
+        original->r != reconstruida->r) {
         return METRICAS_ERR_DIMENSOES;
     }
-    if (!calcular_total_pixels(original->largura, original->altura, &total_pixels)) {
+    if (!calcular_total_pixels((size_t)original->c, (size_t)original->r, &total_pixels)) {
         return METRICAS_ERR_OVERFLOW;
     }
 
@@ -91,14 +91,14 @@ MetricasErro metricas_calcular(const ImagemPGM *original,
         return METRICAS_ERR_OVERFLOW;
     }
 
-    quantidade = original->largura * original->altura;
+    quantidade = (size_t)original->c * (size_t)original->r;
     for (i = 0U; i < quantidade; i++) {
-        if (original->pixels[i] > original->maxval ||
-            reconstruida->pixels[i] > reconstruida->maxval) {
+        if (original->pData[i] > original->mv ||
+            reconstruida->pData[i] > reconstruida->mv) {
             return METRICAS_ERR_AMOSTRA;
         }
         // Subtrai com tipo com sinal para evitar underflow em uint8_t.
-        int64_t diferenca = (int64_t)original->pixels[i] - (int64_t)reconstruida->pixels[i];
+        int64_t diferenca = (int64_t)original->pData[i] - (int64_t)reconstruida->pData[i];
         uint64_t erro_quad = (uint64_t)(diferenca * diferenca);
 
         if (sse > UINT64_MAX - erro_quad) {
@@ -107,8 +107,8 @@ MetricasErro metricas_calcular(const ImagemPGM *original,
         sse += erro_quad;
     }
 
-    res.largura = original->largura;
-    res.altura = original->altura;
+    res.largura = (size_t)original->c;
+    res.altura = (size_t)original->r;
     res.total_pixels = total_pixels;
     res.bytes_bitstream = bytes_bitstream;
     res.sse = sse;

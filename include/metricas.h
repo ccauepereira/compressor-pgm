@@ -79,8 +79,8 @@ typedef struct {
     double bpp;
 } ResultadoMetricas;
 
-MetricasErro metricas_calcular(const ImagemPGM *original,
-                               const ImagemPGM *reconstruida,
+MetricasErro metricas_calcular(const struct pgm *original,
+                               const struct pgm *reconstruida,
                                uint64_t bytes_bitstream,
                                ResultadoMetricas *resultado_saida);
 

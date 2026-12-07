@@ -50,18 +50,20 @@ Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test
 - `make check-ambtc` — compila separadamente e executa a suíte determinística do bloco AMBTC 4×4 (Figura 3, uniformes, dois tons, arredondamento, extremos, argumentos inválidos e independência).
 - `make check-a0` — compila `./encoder`, `./decoder` e executa a suíte de formato A0 e ponta a ponta (Figura 3 `C2 19 C7 11`, `128×128`, `1024×1024` com `65.536` blocos, `P2`/`P5`, `maxval` customizado, blocos uniformes, arquivos inválidos e proteção de arquivos).
 - `make check-a1` — compila `./encoder`, `./decoder` e executa a suíte do formato experimental A1 (cabeçalhos versão `2`, vetores independentes de payload, padding, forma não canônica, despacho automático A0/A1 no `decoder` e imagem sintética `128×128`).
+- `make check-a2` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte da estratégia A2 (corte ótimo de menor erro SSE no formato A1, vetores unitários, oráculo exaustivo, duas imagens sintéticas `128×128` e regressões de CLI).
 - `make check-metricas` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte numérica, de CSV, de erros e de ponta a ponta.
 - `make all` — compila `encoder`, `decoder`, `avaliador` e todos os binários de teste em `build/`.
-- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1` e `check-metricas`).
+- `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1`, `check-a2` e `check-metricas`).
 
-#### Como executar a referência A0, a variante A1 e o avaliador
+#### Como executar a referência A0, o formato A1, a estratégia A2 e o avaliador
 
 ```sh
 make encoder decoder avaliador
-./encoder entrada.pgm saida.bin                  # padrao A0 (versao 1)
-./encoder entrada.pgm saida-a1.bin --formato a1  # formato experimental A1 (versao 2)
-./decoder saida.bin reconstruida.pgm             # identifica A0 ou A1 automaticamente (P5 padrao)
-./decoder saida-a1.bin rec-p2.pgm --p2           # identifica A1 automaticamente e grava P2
+./encoder entrada.pgm saida.bin                               # padrao A0 (versao 1)
+./encoder entrada.pgm saida-a1.bin --formato a1               # formato A1 (versao 2, corte pela media)
+./encoder entrada.pgm saida-a2.bin --formato a1 --corte otimo # estrategia A2 no formato A1 (corte otimo SSE)
+./decoder saida.bin reconstruida.pgm                          # identifica A0 ou A1/A2 automaticamente (P5 padrao)
+./decoder saida-a2.bin rec-p2.pgm --p2                        # identifica A1/A2 automaticamente e grava P2
 ./avaliador entrada.pgm reconstruida.pgm saida.bin
 ./avaliador entrada.pgm reconstruida.pgm saida.bin --parametros 'versao=A0;bloco=4' --csv saida.csv
 ```
@@ -110,8 +112,16 @@ O último comando valida formato P2/P5, dimensões, `maxval` e raster pelo módu
 A referência A0 (`encoder`, `decoder` e `avaliador`) e a variante experimental A1 ("bit fantasma", selecionável por `--formato a1` no `encoder` e detectada automaticamente no `decoder`) estão implementadas e testadas (detalhes em [`docs/arquitetura.md`](docs/arquitetura.md)):
 
 - **Fase 2.3 — Linha de base A0 nas 39 imagens oficiais (concluída):** a rodada verificada, com os artefatos leves em [`experimentos/a0/`](experimentos/a0/), está fora dos limites de taxa das duas categorias (`2,000244` bpp máximo pelo cabeçalho). Consulte os [resultados consolidados e comandos de reprodução](docs/arquitetura.md#27-linha-de-base-a0--fase-23).
-- **Fase 3.1 — Formato experimental A1 ("bit fantasma", implementada e testada em vetores/imagem sintética):** reduz blocos uniformes para `16` bits (sem mapa) e blocos de dois tons para `31` bits (15 bits de mapa + pixel 0 implícito em `t0`), preservando a reconstrução da A0. Ainda **não** executada nas 39 imagens oficiais.
-- **Fase 3.2 e ideias futuras (pendentes):** execução comparativa A0 vs A1 nas 39 imagens oficiais (`resultados.csv`, tempos e confirmação da previsão de `ruler.512.pgm`), corte ótimo (A2), quantização de tons, modos/volante (A3), categorias A/B, codificação de entropia e filtro aprendido por imagem (sem ganhos presumidos antes de medições reais).
+- **Formato A1 ("bit fantasma"):** armazena blocos de um tom em 16 bits e blocos de dois tons em 31 bits. Na comparação oficial, preservou largura, altura, `maxval` e os 9.830.400 pixels reconstruídos pela A0. Os CSVs, tempos e metadados estão em [`experimentos/a1/`](experimentos/a1/). Veja os [comandos de reprodução](docs/arquitetura.md#34-comparação-a0a1-nas-39-imagens-oficiais).
+- **Fase 4.1 — Estratégia A2 (corte ótimo de menor erro SSE, implementada e testada em vetores/oráculo/sintéticas):** escolhe os dois tons e o mapa de cada bloco `4×4` minimizando o SSE no `encoder` (`--formato a1 --corte otimo`), reutilizando integralmente o formato binário A1 (versão 2) e o mesmo `decoder`. A avaliação nas 39 imagens oficiais pertence à **Fase 4.2** (ainda não executada).
+- **Próximos experimentos:** avaliação oficial da A2 (Fase 4.2), quantização de tons, modos/volante (A3), codificação de entropia e filtro aprendido por imagem.
+
+| Evolução | Bytes totais | bpp máximo no CSV | Imagens no teto A | Imagens no teto B |
+|---|---:|---:|---:|---:|
+| A0 — AMBTC pela média, 32 bits por bloco | 2.457.678 | 2,000244 | 0/39 | 0/39 |
+| A1 — mesmo AMBTC, com mapa abreviado ou omitido | 2.327.532 | 1,937744 | 39/39 | 0/39 |
+
+As duas versões tiveram média matemática de PSNR de +∞ porque `ruler.512.pgm` foi reconstruída exatamente. A média auxiliar das 38 imagens de PSNR finito foi 33,159909 dB em ambas. A A1 respeita o teto de taxa da Categoria A em 39/39 imagens, mas a aprovação oficial na categoria ainda depende de confirmar com Daniel como registrar o infinito e medir o encoder no computador do laboratório.
 
 ---
 
@@ -289,3 +299,31 @@ Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
 Codex revisou a compatibilidade A0, conferiu a representação A1 com vetores independentes e comparou todos os mapas válidos para quatro pares de tons representativos. Corrigiu a validação do bloco A0 de origem e acrescentou testes que verificam a rejeição antes de escrever. Em cópia isolada, `make check` passou com 385 verificações A1 e zero falhas, inclusive no build com avisos estritos e ASan/UBSan. A revisão mediu imagens sintéticas. A previsão para `ruler.512.pgm` e a comparação do lote oficial permanecem para a Fase 3.2.
 
 Na revisão seguinte, Codex unificou a limpeza do temporário no encoder A0/A1 e esclareceu o contrato da API A1. Também confirmou, por falha injetada, que um teste de E/S podia passar sem sua entrada de teste e fez a suíte acusar a falha de preparação. Os testes do despacho passaram a conferir códigos de erro da A0. `make check` passou em cópia isolada com 404 verificações A1, também com avisos estritos e ASan/UBSan.
+
+### Comparação A0/A1 nas imagens oficiais
+
+Codex adaptou o script Python de avaliação para selecionar o formato e comparar os rasters de saída do decoder. Acrescentou testes de regressão, executou os dois lotes com os mesmos executáveis C de um build isolado, recalculou as métricas, verificou o bitstream de `ruler.512.pgm` e registrou os resultados e a reprodução. A equipe deve revisar os arquivos locais antes de registrar uma versão na planilha.
+
+### Revisão independente da Fase 3.2
+
+Nesta revisão independente, o assistente de IA (**Antigravity / Gemini**) conferiu o estado do Git, o enunciado oficial (`trabalho_final.pdf`), a procedência dos 39 PGMs contra `imagens_pgm.zip`, os hashes dos artefatos preservados em `experimentos/a1/` e a procedência das versões de `scripts/avaliar_lote.py`. Recompilou o commit `4491c21` em cópia isolada (`make check` com 1.215 verificações C, também com avisos estritos e ASan/UBSan), reexecutou A0 e A1 sobre os 39 PGMs oficiais, recalculou independentemente pixels, MSE, PSNR, bpp e a leitura bit a bit de `ruler.512.a1.bin` (confirmando `45.142` bytes, `AB 50`, 6 bits zero de padding e reprodução byte a byte dos CSVs preservados). Corrigiu defeitos reproduzidos em `scripts/avaliar_lote.py` (comparação de reconstruções para `P2`/`P5` com comentários, resumo comparativo com economia agregada e qualificação de medição local/teto de bpp, preservação do formato `--porcelain` em `git_status`, validação de caminho ancestral em `--csv`/`--tempos`, publicação de `tempos.csv` com LF no encerramento do lote e coerência `MSE × PSNR`), ampliou `tests/test_avaliar_lote.py` para 27 regressões e preservou integralmente `experimentos/a0/` e `experimentos/a1/`. A equipe deve revisar o diff antes de commitar ou registrar resultados na planilha.
+
+### Fase 4.1 — Estratégia A2 (corte ótimo de menor erro SSE, em revisão pela equipe)
+
+Nesta rodada, o assistente de IA (**Antigravity / Gemini**) foi utilizado para:
+
+1. Conferir o estado do repositório, os módulos `ambtc`, `formato_a0`, `formato_a1`, `apps/encoder.c`, `apps/decoder.c`, `apps/avaliador.c`, a suíte `tests/test_a1.c` e a matriz da Figura 3 diretamente em `trabalho_final.pdf` (p. 3).
+2. Implementar o corte ótimo de menor erro inteiro (`ambtc_codificar_bloco_4x4_otimo` e `ambtc_calcular_sse_bloco_4x4`) em [`include/ambtc.h`](include/ambtc.h) e [`src/ambtc.c`](src/ambtc.c), reutilizando o arredondamento inteiro do núcleo (empate `.5` para cima), inicialização com o candidato clássico A1 e política de melhoria estrita (`<`).
+3. Integrar `a1_codificar_imagem_corte_otimo` em [`include/formato_a1.h`](include/formato_a1.h) e [`src/formato_a1.c`](src/formato_a1.c) e a opção `--corte media|otimo` (exigindo `--formato a1` para `--corte otimo`) em [`apps/encoder.c`](apps/encoder.c), mantendo inalterados o contrato binário A1, `apps/decoder.c` e `apps/avaliador.c`.
+4. Criar a suíte [`tests/test_a2.c`](tests/test_a2.c) (`make check-a2`, 109 verificações cobrindo os 8 vetores unitários independentes, oráculo exaustivo de otimalidade, duas imagens sintéticas `128×128` com `maxval=255` e `maxval=180` ponta a ponta e regressões de CLI) e atualizar `Makefile`, `docs/ambtc.md`, `docs/arquitetura.md` e este `README.md`.
+
+- **Validação executada (em cópias isoladas em `/tmp`, preservando `build/` e executáveis da raiz):** `make check` padrão (`BITSTREAM: 202/0`, `PGM: 101/0`, `AMBTC: 119/0`, `A0: 255/0`, `A1: 404/0`, `A2: 109/0`, `METRICAS: 134/0`), compilação e execução estrita com `-Wconversion -Wsign-conversion -Wshadow -Werror -g -fsanitize=address,undefined` (`0` avisos, `0` falhas, `0` erros de sanitizer), regressão Python (`tests/test_avaliar_lote.py`: 27/27) e teste inicial opcional com uma única imagem (`dados/oficiais/house.pgm`, fora do lote oficial da Fase 4.2).
+- **Pendência de revisão humana:** revisar o diff completo, preencher matrículas `[PREENCHER]`, confirmar entendimento da busca por cortes e desempates pela equipe e conduzir a avaliação oficial das 39 imagens na Fase 4.2.
+
+### Revisão da estratégia A2 e do módulo PGM
+
+Codex revisou a busca de corte ótimo, conferiu o exemplo da Figura 3 com um oráculo de pares de tons e corrigiu a suíte A2 para reportar uma reconstrução ausente sem acessar o raster. A estratégia A2 e o formato A1 passaram nos testes de regressão. Em `house.pgm`, os bitstreams e as reconstruções de cada modo (A0, A1 e A2) coincidiram byte a byte antes e depois da migração de PGM.
+
+O projeto usa a `struct pgm` e as três assinaturas fornecidas em `pgm.zip`. O módulo compartilhado mantém leitura e escrita P2/P5, preserva `maxval` e usa E/S binária da biblioteca padrão. O teste em Linux preservou pixels de controle no raster P5, inclusive com cabeçalho CRLF. Consulte [a origem da interface, a correção de portabilidade e o comando para Windows](docs/pgm.md).
+
+Em cópias isoladas, `make check` passou com 1.332 verificações C. O mesmo conjunto passou com avisos estritos e com ASan/UBSan. `python3 -B tests/test_avaliar_lote.py -v` passou com 27 testes. As duas imagens sintéticas confirmaram bytes A1/A2 iguais e SSE menor em A2. A validação Windows e o lote completo da Fase 4.2 seguem pendentes.

@@ -37,6 +37,20 @@
  *   mais proximo com empate exato em 0,5 arredondado para cima.
  * - Bloco uniforme: todos os pixels pertencem ao grupo alto (mapa = 0xFFFF) e
  *   tom_alto == tom_baixo == valor do bloco, sem divisao por zero.
+ * - Estrategia A2 (ambtc_codificar_bloco_4x4_otimo):
+ *     * Para bloco uniforme, produz tom_alto == tom_baixo == pixels[0] e
+ *       mapa = 0xFFFF (SSE = 0).
+ *     * Para bloco nao uniforme, inicializa com o candidato classico A1,
+ *       ordena copia local dos 16 pixels e avalia todos os cortes k = 1..15
+ *       onde ordenado[k - 1] < ordenado[k], usando o mesmo arredondamento
+ *       inteiro (empate em 0,5 para cima).
+ *     * Substitui o melhor candidato apenas se o SSE inteiro for estritamente
+ *       menor (empate preserva A1; empates entre cortes melhores que A1
+ *       preservam o menor k).
+ *     * Precondicao de faixa: esta API nao recebe maxval; o chamador deve
+ *       garantir 0 <= pixels[i] <= maxval antes da chamada. Como os tons sao
+ *       medias arredondadas de subconjuntos nao vazios dos pixels, ambos
+ *       permanecem no intervalo [min(pixels), max(pixels)] <= maxval.
  * - Propriedade dos dados: este modulo nao aloca memoria dinamica; todos os
  *   buffers de entrada e saida pertencem ao chamador. Em erro, os dados de
  *   entrada nao sao modificados.
@@ -55,6 +69,12 @@ typedef struct {
 } BlocoAMBTC4x4;
 
 AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4], BlocoAMBTC4x4 *bloco_saida);
+
+AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4], BlocoAMBTC4x4 *bloco_saida);
+
+AmbtcErro ambtc_calcular_sse_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4],
+                                       const BlocoAMBTC4x4 *bloco,
+                                       uint32_t *sse_saida);
 
 AmbtcErro ambtc_decodificar_bloco_4x4(const BlocoAMBTC4x4 *bloco,uint8_t pixels_saida[AMBTC_PIXELS_BLOCO_4X4]);
 

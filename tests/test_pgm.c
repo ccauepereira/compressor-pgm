@@ -49,7 +49,7 @@ static void testar_caso_erro(ResultadoTestes *resultado,
                              const void *dados,
                              size_t tamanho,
                              ErroPGM esperado) {
-    ImagemPGM imagem = {0};
+    struct pgm imagem = {0};
     ErroPGM obtido;
 
     if (!gravar_fixture(CAMINHO_FIXTURE, dados, tamanho)) {
@@ -70,7 +70,7 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
     const unsigned char p5_mesma_linha[] = "P5 # comentario na mesma linha\n2 1\n255\nAB";
     const unsigned char p5_colado[] = "P5#colado\n2 1\n255\nCD";
     const unsigned char p5_cr_comentario[] = "P5\n# comentario CR\r1 1\n255\nZ";
-    ImagemPGM imagem = {0};
+    struct pgm imagem = {0};
 
     /* P2 com comentarios no cabecalho e entre pixels, conferindo todos os valores. */
     conferir(resultado,
@@ -80,10 +80,10 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK,
              "ler P2 com comentarios entre tokens e pixels");
     conferir(resultado,
-             imagem.largura == 2U && imagem.altura == 2U && imagem.maxval == 15U &&
-             imagem.pixels != NULL && imagem.pixels[0] == 0U &&
-             imagem.pixels[1] == 5U && imagem.pixels[2] == 10U &&
-             imagem.pixels[3] == 15U,
+             imagem.c == 2U && imagem.r == 2U && imagem.mv == 15U &&
+             imagem.pData != NULL && imagem.pData[0] == 0U &&
+             imagem.pData[1] == 5U && imagem.pData[2] == 10U &&
+             imagem.pData[3] == 15U,
              "conferir dimensoes, maxval e pixels lidos de P2");
     pgm_liberar(&imagem);
 
@@ -95,8 +95,8 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "gravar fixture P2 sem LF apos ultimo pixel");
     conferir(resultado,
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK &&
-             imagem.largura == 2U && imagem.altura == 1U && imagem.maxval == 15U &&
-             imagem.pixels != NULL && imagem.pixels[0] == 3U && imagem.pixels[1] == 15U,
+             imagem.c == 2U && imagem.r == 1U && imagem.mv == 15U &&
+             imagem.pData != NULL && imagem.pData[0] == 3U && imagem.pData[1] == 15U,
              "ler P2 encerrando no ultimo digito antes de EOF");
     pgm_liberar(&imagem);
 
@@ -115,9 +115,9 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK,
              "ler P5 com bytes especiais no inicio do raster");
     conferir(resultado,
-             imagem.largura == 3U && imagem.altura == 1U && imagem.maxval == 255U &&
-             imagem.pixels != NULL && imagem.pixels[0] == 0x23U &&
-             imagem.pixels[1] == 0x0AU && imagem.pixels[2] == 0x20U,
+             imagem.c == 3U && imagem.r == 1U && imagem.mv == 255U &&
+             imagem.pData != NULL && imagem.pData[0] == 0x23U &&
+             imagem.pData[1] == 0x0AU && imagem.pData[2] == 0x20U,
              "preservar bytes 0x23, 0x0A e 0x20 no raster P5");
     pgm_liberar(&imagem);
 
@@ -127,7 +127,7 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "gravar fixture P5 comentario mesma linha");
     conferir(resultado,
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK &&
-             imagem.pixels != NULL && imagem.pixels[0] == 'A' && imagem.pixels[1] == 'B',
+             imagem.pData != NULL && imagem.pData[0] == 'A' && imagem.pData[1] == 'B',
              "ler P5 com comentario na mesma linha de P5");
     pgm_liberar(&imagem);
 
@@ -137,7 +137,7 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "gravar fixture P5 comentario colado");
     conferir(resultado,
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK &&
-             imagem.pixels != NULL && imagem.pixels[0] == 'C' && imagem.pixels[1] == 'D',
+             imagem.pData != NULL && imagem.pData[0] == 'C' && imagem.pData[1] == 'D',
              "ler P5 com comentario colado em P5");
     pgm_liberar(&imagem);
 
@@ -146,9 +146,63 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "gravar fixture P5 comentario com CR");
     conferir(resultado,
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_OK &&
-             imagem.pixels != NULL && imagem.pixels[0] == 'Z',
+             imagem.pData != NULL && imagem.pData[0] == 'Z',
              "ler P5 com comentario terminado em CR");
     pgm_liberar(&imagem);
+}
+
+static void testar_interface_professor(ResultadoTestes *resultado) {
+    char entrada[] = "build/pgm professor entrada.pgm";
+    char saida[] = "build/pgm professor saida.pgm";
+    const unsigned char arquivo_crlf[] =
+        "P5\r\n# cabecalho com CRLF\r\n5 1\r\n180\r\n\x0A\x00\x0D\x0A\x1A";
+    const unsigned char raster[] = {0x0A, 0x00, 0x0D, 0x0A, 0x1A};
+    const unsigned char separador_cr[] = "P5\n1 1\n180\r\x0A";
+    struct pgm imagem = {0};
+    struct pgm volta = {0};
+    const int tipos[] = {PGM_FORMATO_P2, PGM_FORMATO_P5};
+
+    if (!gravar_fixture(entrada, arquivo_crlf, sizeof(arquivo_crlf) - 1U)) {
+        conferir(resultado, false, "gravar P5 com CRLF e caminho com espacos");
+        goto fim;
+    }
+    readPGMImage(&imagem, entrada);
+    conferir(resultado, imagem.tipo == 5 && imagem.c == 5 && imagem.r == 1 &&
+             imagem.mv == 180 && imagem.pData != NULL &&
+             memcmp(imagem.pData, raster, sizeof(raster)) == 0,
+             "readPGMImage separa CRLF do cabecalho e preserva bytes do raster");
+
+    for (size_t i = 0U; i < sizeof(tipos) / sizeof(tipos[0]); i++) {
+        imagem.tipo = tipos[i];
+        remove(saida);
+        writePGMImage(&imagem, saida);
+        conferir(resultado, pgm_ler(saida, &volta) == PGM_OK &&
+                 volta.tipo == tipos[i] && volta.c == 5 && volta.r == 1 &&
+                 volta.mv == 180 && memcmp(volta.pData, raster, sizeof(raster)) == 0,
+                 "writePGMImage preserva tipo, maxval e raster com caminho com espacos");
+        pgm_liberar(&volta);
+    }
+
+    testar_caso_erro(resultado, "P5 CRLF truncado rejeitado", arquivo_crlf,
+                     sizeof(arquivo_crlf) - 2U, PGM_TRUNCADO);
+    conferir(resultado, gravar_fixture(entrada, separador_cr, sizeof(separador_cr) - 1U) &&
+             pgm_ler(entrada, &volta) == PGM_OK && volta.pData[0] == 0x0A,
+             "P5 com CR isolado no fim do cabecalho preserva pixel inicial LF");
+    pgm_liberar(&volta);
+    conferir(resultado, volta.tipo == 0 && volta.c == 0 && volta.r == 0 &&
+             volta.mv == 0 && volta.pData == NULL, "liberacao zera a struct do professor");
+
+    imagem.c = -1;
+    conferir(resultado, pgm_escrever(saida, &imagem, PGM_FORMATO_P5) == PGM_DIMENSOES,
+             "rejeitar dimensao negativa na struct do professor");
+    imagem.c = 5;
+    imagem.mv = -1;
+    conferir(resultado, pgm_escrever(saida, &imagem, PGM_FORMATO_P5) == PGM_MAXVAL,
+             "rejeitar maxval negativo na struct do professor");
+fim:
+    pgm_liberar(&imagem);
+    remove(entrada);
+    remove(saida);
 }
 
 static void testar_dados_excedentes(ResultadoTestes *resultado) {
@@ -258,9 +312,9 @@ static size_t maior_linha_arquivo(const char *caminho) {
 
 static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) {
     uint8_t pixels_orig[6] = {0U, 0x23U, 0x0AU, 0x20U, 127U, 200U};
-    ImagemPGM original = {3U, 2U, 200U, pixels_orig};
-    ImagemPGM volta = {0};
-    ImagemPGM imagem = {0};
+    struct pgm original = {.c = 3U, .r = 2U, .mv = 200U, .pData = pixels_orig};
+    struct pgm volta = {0};
+    struct pgm imagem = {0};
     int formatos[2] = {PGM_FORMATO_P2, PGM_FORMATO_P5};
     size_t i;
 
@@ -273,9 +327,9 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
                  pgm_ler(CAMINHO_SAIDA, &volta) == PGM_OK,
                  "reler PGM gravado");
         conferir(resultado,
-                 volta.pixels != NULL && volta.largura == original.largura &&
-                 volta.altura == original.altura && volta.maxval == original.maxval &&
-                 memcmp(volta.pixels, original.pixels, sizeof(pixels_orig)) == 0,
+                 volta.pData != NULL && volta.c == original.c &&
+                 volta.r == original.r && volta.mv == original.mv &&
+                 memcmp(volta.pData, original.pData, sizeof(pixels_orig)) == 0,
                  "preservar dimensoes, maxval e pixels na ida e volta");
         pgm_liberar(&volta);
     }
@@ -283,7 +337,7 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
     /* Linhas P2 respeitam limite de 70 caracteres mesmo em imagem larga. */
     {
         uint8_t *linha_larga = malloc(256U);
-        ImagemPGM larga = {256U, 1U, 255U, linha_larga};
+        struct pgm larga = {.c = 256U, .r = 1U, .mv = 255U, .pData = linha_larga};
         conferir(resultado, linha_larga != NULL, "alocar imagem 256x1 para teste P2");
         if (linha_larga != NULL) {
             memset(linha_larga, 200, 256U);
@@ -295,7 +349,7 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
                      "linhas P2 respeitam limite de 70 caracteres");
             conferir(resultado,
                      pgm_ler(CAMINHO_SAIDA, &volta) == PGM_OK &&
-                     volta.pixels != NULL && memcmp(volta.pixels, linha_larga, 256U) == 0,
+                     volta.pData != NULL && memcmp(volta.pData, linha_larga, 256U) == 0,
                      "reler P2 com quebra de linha <= 70 chars");
             pgm_liberar(&volta);
             free(linha_larga);
@@ -312,8 +366,8 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
              "gravar fixture truncada para invariante");
     conferir(resultado,
              pgm_ler(CAMINHO_FIXTURE, &imagem) == PGM_TRUNCADO &&
-             imagem.largura == 3U && imagem.altura == 2U &&
-             imagem.pixels != NULL && imagem.pixels[1] == 0x23U,
+             imagem.c == 3U && imagem.r == 2U &&
+             imagem.pData != NULL && imagem.pData[1] == 0x23U,
              "struct anterior permanece intacta apos falha de pgm_ler");
     pgm_liberar(&imagem);
 
@@ -329,10 +383,10 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
              "pgm_escrever em diretorio inexistente");
 
     {
-        ImagemPGM sem_pixels = {2U, 2U, 255U, NULL};
-        ImagemPGM dim_zero = {0U, 2U, 255U, pixels_orig};
-        ImagemPGM max_invalido = {3U, 2U, 256U, pixels_orig};
-        ImagemPGM amostra_alta = {3U, 2U, 100U, pixels_orig};
+        struct pgm sem_pixels = {.c = 2U, .r = 2U, .mv = 255U, .pData = NULL};
+        struct pgm dim_zero = {.c = 0U, .r = 2U, .mv = 255U, .pData = pixels_orig};
+        struct pgm max_invalido = {.c = 3U, .r = 2U, .mv = 256U, .pData = pixels_orig};
+        struct pgm amostra_alta = {.c = 3U, .r = 2U, .mv = 100U, .pData = pixels_orig};
 
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &sem_pixels, PGM_FORMATO_P5) == PGM_ARGUMENTO, "escrever pixels NULL");
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &dim_zero, PGM_FORMATO_P5) == PGM_DIMENSOES, "escrever largura zero");
@@ -371,19 +425,19 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
 }
 
 static void testar_dimensoes_e_mensagens(ResultadoTestes *resultado) {
-    const size_t validos[4] = {128U, 256U, 512U, 1024U};
-    const size_t invalidos[4] = {0U, 64U, 300U, 2048U};
-    ImagemPGM retangular = {256U, 512U, 255U, NULL};
+    const int validos[4] = {128U, 256U, 512U, 1024U};
+    const int invalidos[4] = {0U, 64U, 300U, 2048U};
+    struct pgm retangular = {.c = 256U, .r = 512U, .mv = 255U, .pData = NULL};
     size_t i;
 
     for (i = 0U; i < 4U; i++) {
-        ImagemPGM quadrada = {validos[i], validos[i], 255U, NULL};
+        struct pgm quadrada = {.c = validos[i], .r = validos[i], .mv = 255U, .pData = NULL};
         conferir(resultado,
                  pgm_dimensoes_trabalho(&quadrada) == 1,
                  "aceitar lado quadrado oficial do trabalho");
     }
     for (i = 0U; i < 4U; i++) {
-        ImagemPGM quadrada = {invalidos[i], invalidos[i], 255U, NULL};
+        struct pgm quadrada = {.c = invalidos[i], .r = invalidos[i], .mv = 255U, .pData = NULL};
         conferir(resultado,
                  pgm_dimensoes_trabalho(&quadrada) == 0,
                  "rejeitar lado fora do padrao do trabalho");
@@ -403,13 +457,14 @@ int main(int argc, char **argv) {
     int i;
 
     testar_leitura_p2_e_p5(&resultado);
+    testar_interface_professor(&resultado);
     testar_dados_excedentes(&resultado);
     testar_entradas_invalidas(&resultado);
     testar_escrita_reconstrucao_e_contratos(&resultado);
     testar_dimensoes_e_mensagens(&resultado);
 
     for (i = 1; i < argc; i++) {
-        ImagemPGM imagem = {0};
+        struct pgm imagem = {0};
         ErroPGM erro = pgm_ler(argv[i], &imagem);
 
         resultado.verificacoes++;
@@ -417,8 +472,8 @@ int main(int argc, char **argv) {
             fprintf(stderr, "FALHA (%s): %s\n", argv[i], pgm_mensagem(erro));
             resultado.falhas++;
         } else {
-            printf("%s %zux%zu maxval=%u\n",
-                   argv[i], imagem.largura, imagem.altura, imagem.maxval);
+            printf("%s %dx%d maxval=%d\n",
+                   argv[i], imagem.c, imagem.r, imagem.mv);
             pgm_liberar(&imagem);
         }
     }

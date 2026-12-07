@@ -137,7 +137,7 @@ static FILE *criar_tmpfile_bytes(const uint8_t *dados, size_t tamanho) {
     return f;
 }
 
-static void colocar_bloco_na_imagem(ImagemPGM *imagem,
+static void colocar_bloco_na_imagem(struct pgm *imagem,
                                     size_t origem_y,
                                     size_t origem_x,
                                     const uint8_t pixels_bloco[16]) {
@@ -146,7 +146,7 @@ static void colocar_bloco_na_imagem(ImagemPGM *imagem,
 
     for (l = 0U; l < 4U; l++) {
         for (c = 0U; c < 4U; c++) {
-            imagem->pixels[(origem_y + l) * imagem->largura + (origem_x + c)] =
+            imagem->pData[(origem_y + l) * (size_t)imagem->c + (origem_x + c)] =
                 pixels_bloco[l * 4U + c];
         }
     }
@@ -605,7 +605,7 @@ static void testar_caso_binario_invalido_a1(ResultadoTestes *resultado,
     const char *bin_inv = "build/a1_test_invalido.bin";
     const char *pgm_dest = "build/a1_test_invalido_out.pgm";
     FILE *f;
-    ImagemPGM img = {0};
+    struct pgm img = {0};
     unsigned int versao = 99U;
     A1Erro obtido;
 
@@ -613,7 +613,7 @@ static void testar_caso_binario_invalido_a1(ResultadoTestes *resultado,
     verificar(resultado, f != NULL, "invalido A1: criar tmpfile");
     if (f != NULL) {
         obtido = a1_decodificar_imagem_auto(f, &img, &versao);
-        verificar(resultado, obtido == erro_esperado && img.pixels == NULL && versao == 0U,
+        verificar(resultado, obtido == erro_esperado && img.pData == NULL && versao == 0U,
                   descricao);
         pgm_liberar(&img);
         fclose(f);
@@ -667,10 +667,10 @@ static void testar_imagem_sintetica_128_e_erros(ResultadoTestes *resultado) {
     const char *rec_a0_pgm = "build/a1_test_128_rec_a0.pgm";
     const char *rec_a1_pgm = "build/a1_test_128_rec_a1.pgm";
     const char *rec_a1_p2 = "build/a1_test_128_rec_a1_p2.pgm";
-    ImagemPGM orig = {0};
-    ImagemPGM rec_a0 = {0};
-    ImagemPGM rec_a1 = {0};
-    ImagemPGM rec_p2 = {0};
+    struct pgm orig = {0};
+    struct pgm rec_a0 = {0};
+    struct pgm rec_a1 = {0};
+    struct pgm rec_p2 = {0};
     uint8_t *bytes_a0 = NULL;
     uint8_t *bytes_a1 = NULL;
     size_t tam_a0 = 0U;
@@ -682,12 +682,12 @@ static void testar_imagem_sintetica_128_e_erros(ResultadoTestes *resultado) {
     size_t by;
     size_t bx;
 
-    orig.largura = 128U;
-    orig.altura = 128U;
-    orig.maxval = 255U;
-    orig.pixels = malloc(128U * 128U);
-    verificar(resultado, orig.pixels != NULL, "128x128 A1: alocar imagem sintetica");
-    if (orig.pixels == NULL) {
+    orig.c = 128U;
+    orig.r = 128U;
+    orig.mv = 255U;
+    orig.pData = malloc(128U * 128U);
+    verificar(resultado, orig.pData != NULL, "128x128 A1: alocar imagem sintetica");
+    if (orig.pData == NULL) {
         return;
     }
 
@@ -779,8 +779,8 @@ static void testar_imagem_sintetica_128_e_erros(ResultadoTestes *resultado) {
     {
         FILE *fa0 = fopen(bin_a0, "rb");
         FILE *fa1 = fopen(bin_a1, "rb");
-        ImagemPGM ia0 = {0};
-        ImagemPGM ia1 = {0};
+        struct pgm ia0 = {0};
+        struct pgm ia1 = {0};
         unsigned int va0 = 0U;
         unsigned int va1 = 0U;
 
@@ -807,18 +807,18 @@ static void testar_imagem_sintetica_128_e_erros(ResultadoTestes *resultado) {
     verificar(resultado, pgm_ler(rec_a1_pgm, &rec_a1) == PGM_OK, "128x128 A1: ler PGM rec A1");
     verificar(resultado, pgm_ler(rec_a1_p2, &rec_p2) == PGM_OK, "128x128 A1: ler PGM rec A1 P2");
 
-    if (rec_a0.pixels != NULL && rec_a1.pixels != NULL && rec_p2.pixels != NULL) {
+    if (rec_a0.pData != NULL && rec_a1.pData != NULL && rec_p2.pData != NULL) {
         size_t p;
         size_t diferencas = 0U;
 
         verificar(resultado,
-                  rec_a0.largura == 128U && rec_a0.altura == 128U && rec_a0.maxval == 255U &&
-                  rec_a1.largura == 128U && rec_a1.altura == 128U && rec_a1.maxval == 255U &&
-                  rec_p2.largura == 128U && rec_p2.altura == 128U && rec_p2.maxval == 255U,
+                  rec_a0.c == 128U && rec_a0.r == 128U && rec_a0.mv == 255U &&
+                  rec_a1.c == 128U && rec_a1.r == 128U && rec_a1.mv == 255U &&
+                  rec_p2.c == 128U && rec_p2.r == 128U && rec_p2.mv == 255U,
                   "128x128 A1: dimensoes e maxval identicos entre A0, A1 P5 e A1 P2");
 
         for (p = 0U; p < 128U * 128U; p++) {
-            if (rec_a0.pixels[p] != rec_a1.pixels[p] || rec_a0.pixels[p] != rec_p2.pixels[p]) {
+            if (rec_a0.pData[p] != rec_a1.pData[p] || rec_a0.pData[p] != rec_p2.pData[p]) {
                 diferencas++;
             }
         }
@@ -948,23 +948,23 @@ static void testar_maxval_customizado_io_e_protecao_a1(ResultadoTestes *resultad
         180U, 180U, 180U,  20U,
         180U, 180U, 180U,  20U
     };
-    ImagemPGM orig = {0};
-    ImagemPGM ia0 = {0};
-    ImagemPGM ia1 = {0};
+    struct pgm orig = {0};
+    struct pgm ia0 = {0};
+    struct pgm ia1 = {0};
     uint8_t *bytes_a1 = NULL;
     size_t tam_a1 = 0U;
 
-    orig.largura = 128U;
-    orig.altura = 128U;
-    orig.maxval = 180U;
-    orig.pixels = malloc(128U * 128U);
-    verificar(resultado, orig.pixels != NULL, "maxval 180 A1: alocar");
-    if (orig.pixels == NULL) {
+    orig.c = 128U;
+    orig.r = 128U;
+    orig.mv = 180U;
+    orig.pData = malloc(128U * 128U);
+    verificar(resultado, orig.pData != NULL, "maxval 180 A1: alocar");
+    if (orig.pData == NULL) {
         return;
     }
 
     /* 1 bloco de dois tons (31 bits, p0 baixo -> t0=20 < t1=180) + 1023 uniformes (16 bits). */
-    memset(orig.pixels, 90, 128U * 128U);
+    memset(orig.pData, 90, 128U * 128U);
     colocar_bloco_na_imagem(&orig, 0U, 0U, bloco_baixo_180);
 
     verificar(resultado, pgm_escrever(pgm_180, &orig, PGM_FORMATO_P5) == PGM_OK,
@@ -988,13 +988,13 @@ static void testar_maxval_customizado_io_e_protecao_a1(ResultadoTestes *resultad
               pgm_ler(rec_a0, &ia0) == PGM_OK &&
               pgm_ler(rec_a1, &ia1) == PGM_OK,
               "maxval 180 A1: decodificar A0 e A1");
-    if (ia0.pixels != NULL && ia1.pixels != NULL) {
+    if (ia0.pData != NULL && ia1.pData != NULL) {
         verificar(resultado,
-                  ia0.largura == 128U && ia0.altura == 128U &&
-                  ia1.largura == 128U && ia1.altura == 128U &&
-                  ia0.maxval == 180U && ia1.maxval == 180U &&
-                  memcmp(ia0.pixels, ia1.pixels, 128U * 128U) == 0 &&
-                  memcmp(ia1.pixels, orig.pixels, 128U * 128U) == 0,
+                  ia0.c == 128U && ia0.r == 128U &&
+                  ia1.c == 128U && ia1.r == 128U &&
+                  ia0.mv == 180U && ia1.mv == 180U &&
+                  memcmp(ia0.pData, ia1.pData, 128U * 128U) == 0 &&
+                  memcmp(ia1.pData, orig.pData, 128U * 128U) == 0,
                   "maxval 180 A1: preservado e reconstrucao identica a A0 e ao original");
     }
     pgm_liberar(&ia0);
@@ -1004,7 +1004,7 @@ static void testar_maxval_customizado_io_e_protecao_a1(ResultadoTestes *resultad
     {
         FILE *rb = fopen(pgm_180, "rb");
         FILE *wb = fopen("build/a1_test_io_wb.tmp", "wb");
-        ImagemPGM tmp_img = {0};
+        struct pgm tmp_img = {0};
 
         verificar(resultado, rb != NULL && wb != NULL,
                   "IO A1: preparar arquivos somente para leitura e somente para escrita");
@@ -1093,14 +1093,14 @@ static void testar_erros_a0_no_despacho(ResultadoTestes *resultado) {
     const uint8_t uniforme_nao_canonico[] = {0xABU, 0x20U, 5U, 5U, 0U, 0U};
     const uint8_t bloco_truncado[] = {0xABU, 0x20U, 0xC2U, 0x19U, 0xC7U};
     FILE *arquivo = criar_tmpfile_bytes(cab_a0, sizeof(cab_a0));
-    ImagemPGM imagem = {7U, 9U, 180U, NULL};
+    struct pgm imagem = {.c = 7U, .r = 9U, .mv = 180U, .pData = NULL};
 
     verificar(resultado, arquivo != NULL, "API estrita A1: preparar cabecalho A0");
     if (arquivo != NULL) {
         verificar(resultado,
                   a1_decodificar_imagem(arquivo, &imagem) == A1_ERR_VERSAO &&
-                  imagem.largura == 7U && imagem.altura == 9U &&
-                  imagem.maxval == 180U && imagem.pixels == NULL,
+                  imagem.c == 7U && imagem.r == 9U &&
+                  imagem.mv == 180U && imagem.pData == NULL,
                   "API estrita A1: recusa A0 e preserva a estrutura de saida");
         pgm_liberar(&imagem);
         fclose(arquivo);

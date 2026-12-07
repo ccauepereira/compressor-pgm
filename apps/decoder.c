@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
     const char *caminho_saida;
     int formato_saida = PGM_FORMATO_P5;
     FILE *arquivo_entrada = NULL;
-    ImagemPGM imagem = {0};
+    struct pgm imagem = {0};
     A0Erro erro_a0;
     A1Erro erro_dec;
     ErroPGM erro_pgm;

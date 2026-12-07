@@ -87,8 +87,8 @@ A0Erro a0_ler_bloco(LeitorBits *leitor,
                     unsigned int maxval,
                     BlocoAMBTC4x4 *bloco_saida);
 
-A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida);
-A0Erro a0_decodificar_imagem(FILE *entrada, ImagemPGM *imagem_saida);
+A0Erro a0_codificar_imagem(const struct pgm *imagem, FILE *saida);
+A0Erro a0_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida);
 
 bool a0_caminhos_textualmente_iguais(const char *caminho_a, const char *caminho_b);
 /* Em sucesso, o chamador possui o caminho alocado e o FILE exclusivo.

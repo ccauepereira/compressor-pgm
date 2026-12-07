@@ -135,7 +135,7 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
     /* 1. Imagens identicas 2x2: SSE=0, MSE=0, PSNR infinito. */
     {
         uint8_t p[4] = {10U, 20U, 30U, 40U};
-        ImagemPGM img = {2U, 2U, 255U, p};
+        struct pgm img = {.c = 2U, .r = 2U, .mv = 255U, .pData = p};
 
         verificar(resultado, metricas_calcular(&img, &img, 1U, &res) == METRICAS_OK,
                   "numerico 1: imagens identicas retorna OK");
@@ -149,8 +149,8 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
     {
         uint8_t orig_p[4] = {100U, 100U, 100U, 100U};
         uint8_t rec_p[4] = {101U, 99U, 101U, 99U};
-        ImagemPGM orig = {2U, 2U, 255U, orig_p};
-        ImagemPGM rec = {2U, 2U, 255U, rec_p};
+        struct pgm orig = {.c = 2U, .r = 2U, .mv = 255U, .pData = orig_p};
+        struct pgm rec = {.c = 2U, .r = 2U, .mv = 255U, .pData = rec_p};
 
         verificar(resultado, metricas_calcular(&orig, &rec, 1U, &res) == METRICAS_OK,
                   "numerico 2: erro +-1 retorna OK");
@@ -164,8 +164,8 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
     {
         uint8_t orig_p[4] = {50U, 50U, 50U, 50U};
         uint8_t rec_p[4] = {52U, 50U, 50U, 50U};
-        ImagemPGM orig = {2U, 2U, 255U, orig_p};
-        ImagemPGM rec = {2U, 2U, 255U, rec_p};
+        struct pgm orig = {.c = 2U, .r = 2U, .mv = 255U, .pData = orig_p};
+        struct pgm rec = {.c = 2U, .r = 2U, .mv = 255U, .pData = rec_p};
 
         verificar(resultado, metricas_calcular(&orig, &rec, 2U, &res) == METRICAS_OK,
                   "numerico 3: erro unico 2 retorna OK");
@@ -180,8 +180,8 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
     {
         uint8_t orig_p[4] = {0U, 255U, 0U, 255U};
         uint8_t rec_p[4] = {255U, 255U, 0U, 0U};
-        ImagemPGM orig = {2U, 2U, 255U, orig_p};
-        ImagemPGM rec = {2U, 2U, 255U, rec_p};
+        struct pgm orig = {.c = 2U, .r = 2U, .mv = 255U, .pData = orig_p};
+        struct pgm rec = {.c = 2U, .r = 2U, .mv = 255U, .pData = rec_p};
 
         verificar(resultado, metricas_calcular(&orig, &rec, 2U, &res) == METRICAS_OK,
                   "numerico 4: erro maximo 50% retorna OK");
@@ -205,8 +205,8 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
              25U,  25U,  25U, 194U,
              25U,  25U,  25U, 194U
         };
-        ImagemPGM orig = {4U, 4U, 255U, fig3_orig};
-        ImagemPGM rec = {4U, 4U, 255U, fig3_rec};
+        struct pgm orig = {.c = 4U, .r = 4U, .mv = 255U, .pData = fig3_orig};
+        struct pgm rec = {.c = 4U, .r = 4U, .mv = 255U, .pData = fig3_rec};
 
         verificar(resultado, metricas_calcular(&orig, &rec, 4U, &res) == METRICAS_OK,
                   "numerico 5: Figura 3 retorna OK");
@@ -225,8 +225,8 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
 
         verificar(resultado, zeros != NULL && brancos != NULL, "numerico 6: alocar 1024x1024");
         if (zeros != NULL && brancos != NULL) {
-            ImagemPGM orig = {1024U, 1024U, 255U, zeros};
-            ImagemPGM rec = {1024U, 1024U, 255U, brancos};
+            struct pgm orig = {.c = 1024U, .r = 1024U, .mv = 255U, .pData = zeros};
+            struct pgm rec = {.c = 1024U, .r = 1024U, .mv = 255U, .pData = brancos};
 
             memset(brancos, 255, n);
             verificar(resultado, metricas_calcular(&orig, &rec, 262146U, &res) == METRICAS_OK,
@@ -294,10 +294,10 @@ static void testar_bpp_real_e_categorias(ResultadoTestes *resultado) {
 static void testar_api_erros_e_csv(ResultadoTestes *resultado) {
     uint8_t p4[4] = {10U, 20U, 30U, 40U};
     uint8_t p16[16] = {0U};
-    ImagemPGM a = {2U, 2U, 255U, p4};
-    ImagemPGM b_dim = {4U, 4U, 255U, p16};
-    ImagemPGM b_max = {2U, 2U, 200U, p4};
-    ImagemPGM b_zero = {0U, 2U, 255U, p4};
+    struct pgm a = {.c = 2U, .r = 2U, .mv = 255U, .pData = p4};
+    struct pgm b_dim = {.c = 4U, .r = 4U, .mv = 255U, .pData = p16};
+    struct pgm b_max = {.c = 2U, .r = 2U, .mv = 200U, .pData = p4};
+    struct pgm b_zero = {.c = 0U, .r = 2U, .mv = 255U, .pData = p4};
     ResultadoMetricas res;
     char linha[256];
     uint64_t bytes = 99U;
@@ -312,8 +312,8 @@ static void testar_api_erros_e_csv(ResultadoTestes *resultado) {
     verificar(resultado, metricas_calcular(&a, &a, 0U, &res) == METRICAS_ERR_BINARIO_VAZIO, "API: 0 bytes");
     {
         uint8_t excedente[] = {181U, 20U, 30U, 40U};
-        ImagemPGM valida = {2U, 2U, 180U, p4};
-        ImagemPGM invalida = {2U, 2U, 180U, excedente};
+        struct pgm valida = {.c = 2U, .r = 2U, .mv = 180U, .pData = p4};
+        struct pgm invalida = {.c = 2U, .r = 2U, .mv = 180U, .pData = excedente};
         verificar(resultado, metricas_calcular(&valida, &invalida, 1U, &res) == METRICAS_ERR_AMOSTRA,
                   "API: rejeita amostra reconstruida acima do maxval");
         verificar(resultado, metricas_calcular(&invalida, &valida, 1U, &res) == METRICAS_ERR_AMOSTRA,
@@ -392,10 +392,10 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
     uint8_t p_orig[4] = {100U, 100U, 100U, 100U};
     uint8_t p_rec[4] = {101U, 99U, 101U, 99U};
     uint8_t p16[16] = {0U};
-    ImagemPGM img_orig = {2U, 2U, 255U, p_orig};
-    ImagemPGM img_rec = {2U, 2U, 255U, p_rec};
-    ImagemPGM img_dim = {4U, 4U, 255U, p16};
-    ImagemPGM img_max = {2U, 2U, 200U, p_orig};
+    struct pgm img_orig = {.c = 2U, .r = 2U, .mv = 255U, .pData = p_orig};
+    struct pgm img_rec = {.c = 2U, .r = 2U, .mv = 255U, .pData = p_rec};
+    struct pgm img_dim = {.c = 4U, .r = 4U, .mv = 255U, .pData = p16};
+    struct pgm img_max = {.c = 2U, .r = 2U, .mv = 200U, .pData = p_orig};
     char *conteudo = NULL;
     size_t tam = 0U;
     bool raiz_tinha_csv = arquivo_existe("resultados.csv");
@@ -572,10 +572,10 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
 
     /* Confere que entradas continuam legiveis e sem corrupcao e raiz sem resultados.csv novo. */
     {
-        ImagemPGM conf = {0};
+        struct pgm conf = {0};
         uint64_t b = 0U;
         verificar(resultado,
-                  pgm_ler(orig_pgm, &conf) == PGM_OK && conf.largura == 2U && conf.pixels[0] == 100U,
+                  pgm_ler(orig_pgm, &conf) == PGM_OK && conf.c == 2U && conf.pData[0] == 100U,
                   "protecao: PGM original intacto apos testes negativos");
         pgm_liberar(&conf);
         verificar(resultado,
@@ -612,7 +612,7 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
     const char *rec_p5 = "build/met_test_e2e/sintetica_128_rec.pgm";
     const char *rec_p2 = "build/met_test_e2e/sintetica_128_rec_p2.pgm";
     const char *csv = "build/met_test_e2e/e2e.csv";
-    ImagemPGM img = {0};
+    struct pgm img = {0};
     char *conteudo = NULL;
     size_t tam = 0U;
     size_t l;
@@ -631,15 +631,15 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
      * PSNR = 10 * log10(65025 / 1.56744384765625) = 16.0758841 + 30.1029996 = 46.178884,
      * bytes = 4098, bpp = 8 * 4098 / 16384 = 2.0009765625 -> 2.000977.
      */
-    img.largura = 128U;
-    img.altura = 128U;
-    img.maxval = 255U;
-    img.pixels = calloc(128U * 128U, 1U);
-    verificar(resultado, img.pixels != NULL, "E2E: alocar imagem 128x128");
-    if (img.pixels != NULL) {
+    img.c = 128U;
+    img.r = 128U;
+    img.mv = 255U;
+    img.pData = calloc(128U * 128U, 1U);
+    verificar(resultado, img.pData != NULL, "E2E: alocar imagem 128x128");
+    if (img.pData != NULL) {
         for (l = 0U; l < 4U; l++) {
             for (c = 0U; c < 4U; c++) {
-                img.pixels[l * 128U + c] = fig3_orig[l * 4U + c];
+                img.pData[l * 128U + c] = fig3_orig[l * 4U + c];
             }
         }
         verificar(resultado, pgm_escrever(orig, &img, PGM_FORMATO_P5) == PGM_OK, "E2E: gravar PGM 128x128");
@@ -664,14 +664,14 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
                   "E2E: avaliador sobre reconstrucao P2");
 
         {
-            ImagemPGM p2 = {0};
-            ImagemPGM p5 = {0};
+            struct pgm p2 = {0};
+            struct pgm p5 = {0};
             verificar(resultado,
                       pgm_ler(rec_p2, &p2) == PGM_OK && pgm_ler(rec_p5, &p5) == PGM_OK &&
-                      p2.largura == 128U && p2.altura == 128U &&
-                      p2.largura == p5.largura && p2.altura == p5.altura &&
-                      p2.maxval == p5.maxval &&
-                      memcmp(p2.pixels, p5.pixels, 128U * 128U) == 0,
+                      p2.c == 128U && p2.r == 128U &&
+                      p2.c == p5.c && p2.r == p5.r &&
+                      p2.mv == p5.mv &&
+                      memcmp(p2.pData, p5.pData, 128U * 128U) == 0,
                       "E2E: reconstrucoes P2 e P5 equivalem pixel a pixel");
             pgm_liberar(&p2);
             pgm_liberar(&p5);

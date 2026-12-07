@@ -41,6 +41,66 @@ static uint16_t mascara_bit_posicao_4x4(size_t indice) {
     return (uint16_t)(1U << deslocamento);
 }
 
+/* Ordena uma copia local de 16 pixels em ordem crescente sem alterar a entrada. */
+static void ordenar_pixels_bloco_4x4(uint8_t ordenado[AMBTC_PIXELS_BLOCO_4X4]) {
+    size_t i;
+
+    for (i = 1U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
+        uint8_t chave = ordenado[i];
+        size_t j = i;
+
+        while (j > 0U && ordenado[j - 1U] > chave) {
+            ordenado[j] = ordenado[j - 1U];
+            j--;
+        }
+        ordenado[j] = chave;
+    }
+}
+
+/*
+ * Calcula SSE exato de um grupo com soma S, soma de quadrados Q, quantidade n
+ * e tom inteiro c:
+ *   SSE = (Q + n * c * c) - (2 * c * S)
+ * Em 4x4 com amostras em 0..255, Q + n*c*c <= 2.080.800 (cabe em uint32_t) e
+ * Q + n*c*c >= 2*c*S sempre, evitando subtracao negativa em inteiros sem sinal.
+ */
+static uint32_t calcular_sse_grupo(uint32_t soma,
+                                   uint32_t soma_quadrados,
+                                   uint32_t quantidade,
+                                   uint8_t tom) {
+    uint32_t c = (uint32_t)tom;
+    uint32_t termo_positivo = soma_quadrados + (quantidade * c * c);
+    uint32_t termo_cruzado = 2U * c * soma;
+
+    return termo_positivo - termo_cruzado;
+}
+
+AmbtcErro ambtc_calcular_sse_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4],
+                                       const BlocoAMBTC4x4 *bloco,
+                                       uint32_t *sse_saida) {
+    uint32_t sse = 0U;
+    size_t indice;
+
+    if (pixels == NULL || bloco == NULL || sse_saida == NULL) {
+        return AMBTC_ERR_ARGUMENTO;
+    }
+
+    for (indice = 0U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
+        uint8_t bit = 0U;
+        int32_t original = (int32_t)pixels[indice];
+        int32_t reconstruido;
+        int32_t dif;
+
+        ambtc_obter_bit_mapa_4x4(bloco->mapa, indice, &bit);
+        reconstruido = (bit != 0U) ? (int32_t)bloco->tom_alto : (int32_t)bloco->tom_baixo;
+        dif = original - reconstruido;
+        sse += (uint32_t)(dif * dif);
+    }
+
+    *sse_saida = sse;
+    return AMBTC_OK;
+}
+
 AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4], BlocoAMBTC4x4 *bloco_saida) {
     uint32_t soma_total;
     uint32_t soma_altos = 0U;
@@ -84,6 +144,104 @@ AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4]
     bloco_saida->tom_alto = tom_alto;
     bloco_saida->tom_baixo = tom_baixo;
     bloco_saida->mapa = mapa;
+    return AMBTC_OK;
+}
+
+AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4],
+                                          BlocoAMBTC4x4 *bloco_saida) {
+    uint8_t ordenado[AMBTC_PIXELS_BLOCO_4X4];
+    BlocoAMBTC4x4 melhor_bloco = {0U, 0U, 0U};
+    uint32_t melhor_sse = 0U;
+    uint32_t soma_total = 0U;
+    uint32_t soma_quad_total = 0U;
+    uint32_t soma_baixo = 0U;
+    uint32_t soma_quad_baixo = 0U;
+    uint8_t melhor_tom_alto = 0U;
+    uint8_t melhor_tom_baixo = 0U;
+    uint8_t melhor_limiar = 0U;
+    int encontrou_corte_melhor = 0;
+    int uniforme = 1;
+    size_t i;
+    AmbtcErro erro;
+
+    if (pixels == NULL || bloco_saida == NULL) {
+        return AMBTC_ERR_ARGUMENTO;
+    }
+
+    for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
+        uint32_t valor = (uint32_t)pixels[i];
+        if (pixels[i] != pixels[0]) {
+            uniforme = 0;
+        }
+        ordenado[i] = pixels[i];
+        soma_total += valor;
+        soma_quad_total += valor * valor;
+    }
+
+    // Bloco uniforme: representacao canonica com mapa 0xFFFF e SSE zero (16 bits em A1).
+    if (uniforme != 0) {
+        bloco_saida->tom_alto = pixels[0];
+        bloco_saida->tom_baixo = pixels[0];
+        bloco_saida->mapa = 0xFFFFU;
+        return AMBTC_OK;
+    }
+
+    // Inicializa com o candidato classico A1 para garantir SSE_A2 <= SSE_A1 e preservar empates.
+    erro = ambtc_codificar_bloco_4x4(pixels, &melhor_bloco);
+    if (erro != AMBTC_OK) {
+        return erro;
+    }
+    erro = ambtc_calcular_sse_bloco_4x4(pixels, &melhor_bloco, &melhor_sse);
+    if (erro != AMBTC_OK) {
+        return erro;
+    }
+
+    ordenar_pixels_bloco_4x4(ordenado);
+
+    // Avalia somente cortes entre intensidades distintas em ordem crescente de k (1..15).
+    for (i = 1U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
+        uint32_t anterior = (uint32_t)ordenado[i - 1U];
+        soma_baixo += anterior;
+        soma_quad_baixo += anterior * anterior;
+
+        if (ordenado[i - 1U] < ordenado[i]) {
+            uint32_t qtd_baixo = (uint32_t)i;
+            uint32_t qtd_alto = AMBTC_PIXELS_BLOCO_4X4 - qtd_baixo;
+            uint32_t soma_alto = soma_total - soma_baixo;
+            uint32_t soma_quad_alto = soma_quad_total - soma_quad_baixo;
+            uint8_t tom_baixo = arredondar_media_inteira(soma_baixo, qtd_baixo);
+            uint8_t tom_alto = arredondar_media_inteira(soma_alto, qtd_alto);
+            uint32_t sse_candidato =
+                calcular_sse_grupo(soma_baixo, soma_quad_baixo, qtd_baixo, tom_baixo) +
+                calcular_sse_grupo(soma_alto, soma_quad_alto, qtd_alto, tom_alto);
+
+            // Substitui apenas em melhoria estrita: empates preservam A1 ou o menor k vencedor.
+            if (sse_candidato < melhor_sse) {
+                melhor_sse = sse_candidato;
+                melhor_tom_alto = tom_alto;
+                melhor_tom_baixo = tom_baixo;
+                melhor_limiar = ordenado[i];
+                encontrou_corte_melhor = 1;
+            }
+        }
+    }
+
+    if (encontrou_corte_melhor != 0) {
+        uint16_t mapa = 0U;
+
+        // Reconstroi o mapa na ordem espacial original: pixel >= limiar -> bit 1 (tom alto).
+        for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
+            if (pixels[i] >= melhor_limiar) {
+                mapa = (uint16_t)(mapa | mascara_bit_posicao_4x4(i));
+            }
+        }
+
+        melhor_bloco.tom_alto = melhor_tom_alto;
+        melhor_bloco.tom_baixo = melhor_tom_baixo;
+        melhor_bloco.mapa = mapa;
+    }
+
+    *bloco_saida = melhor_bloco;
     return AMBTC_OK;
 }
 

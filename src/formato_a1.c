@@ -120,7 +120,7 @@ static A1Erro mapear_erro_a0(A0Erro erro) {
     }
 }
 
-static void extrair_bloco_4x4(const ImagemPGM *imagem,
+static void extrair_bloco_4x4(const struct pgm *imagem,
                               size_t origem_y,
                               size_t origem_x,
                               uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4]) {
@@ -128,14 +128,14 @@ static void extrair_bloco_4x4(const ImagemPGM *imagem,
     size_t coluna;
 
     for (linha = 0U; linha < A1_LADO_BLOCO; linha++) {
-        size_t inicio_linha = (origem_y + linha) * imagem->largura + origem_x;
+        size_t inicio_linha = (origem_y + linha) * (size_t)imagem->c + origem_x;
         for (coluna = 0U; coluna < A1_LADO_BLOCO; coluna++) {
-            pixels_bloco[linha * A1_LADO_BLOCO + coluna] = imagem->pixels[inicio_linha + coluna];
+            pixels_bloco[linha * A1_LADO_BLOCO + coluna] = imagem->pData[inicio_linha + coluna];
         }
     }
 }
 
-static void gravar_bloco_4x4(ImagemPGM *imagem,
+static void gravar_bloco_4x4(struct pgm *imagem,
                              size_t origem_y,
                              size_t origem_x,
                              const uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4]) {
@@ -143,9 +143,9 @@ static void gravar_bloco_4x4(ImagemPGM *imagem,
     size_t coluna;
 
     for (linha = 0U; linha < A1_LADO_BLOCO; linha++) {
-        size_t inicio_linha = (origem_y + linha) * imagem->largura + origem_x;
+        size_t inicio_linha = (origem_y + linha) * (size_t)imagem->c + origem_x;
         for (coluna = 0U; coluna < A1_LADO_BLOCO; coluna++) {
-            imagem->pixels[inicio_linha + coluna] = pixels_bloco[linha * A1_LADO_BLOCO + coluna];
+            imagem->pData[inicio_linha + coluna] = pixels_bloco[linha * A1_LADO_BLOCO + coluna];
         }
     }
 }
@@ -499,7 +499,9 @@ A1Erro a1_ler_bloco(LeitorBits *leitor,
     return A1_OK;
 }
 
-A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
+static A1Erro codificar_imagem_interna(const struct pgm *imagem,
+                                       FILE *saida,
+                                       bool usar_corte_otimo) {
     EscritorBits escritor;
     CabecalhoA1 cabecalho;
     size_t total_pixels;
@@ -509,22 +511,22 @@ A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     BitstreamErro erro_bs;
     A1Erro erro;
 
-    if (imagem == NULL || imagem->pixels == NULL || saida == NULL) {
+    if (imagem == NULL || imagem->pData == NULL || saida == NULL) {
         return A1_ERR_ARGUMENTO;
     }
     if (!pgm_dimensoes_trabalho(imagem)) {
         return A1_ERR_DIMENSOES;
     }
-    if (imagem->maxval == 0U || imagem->maxval > A1_MAXVAL_PADRAO) {
+    if (imagem->mv <= 0 || imagem->mv > (int)A1_MAXVAL_PADRAO) {
         return A1_ERR_MAXVAL;
     }
-    if (imagem->largura > SIZE_MAX / imagem->altura) {
+    if ((size_t)imagem->c > SIZE_MAX / (size_t)imagem->r) {
         return A1_ERR_DIMENSOES;
     }
 
-    total_pixels = imagem->largura * imagem->altura;
+    total_pixels = (size_t)imagem->c * (size_t)imagem->r;
     for (i = 0U; i < total_pixels; i++) {
-        if ((unsigned int)imagem->pixels[i] > imagem->maxval) {
+        if (imagem->pData[i] > imagem->mv) {
             return A1_ERR_TOM_FORA_FAIXA;
         }
     }
@@ -535,10 +537,10 @@ A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     }
 
     cabecalho.versao = A1_VERSAO;
-    cabecalho.lado_imagem = imagem->largura;
+    cabecalho.lado_imagem = (size_t)imagem->c;
     cabecalho.lado_bloco = A1_LADO_BLOCO;
-    cabecalho.maxval = imagem->maxval;
-    cabecalho.maxval_explicito = (imagem->maxval != A1_MAXVAL_PADRAO);
+    cabecalho.maxval = (unsigned int)imagem->mv;
+    cabecalho.maxval_explicito = (cabecalho.maxval != A1_MAXVAL_PADRAO);
 
     erro = a1_escrever_cabecalho(&escritor, &cabecalho);
     if (erro != A1_OK) {
@@ -546,17 +548,23 @@ A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     }
 
     // Fluxo continuo: nenhum alinhamento entre blocos; padding apenas no fim do arquivo.
-    for (origem_y = 0U; origem_y < imagem->altura; origem_y += A1_LADO_BLOCO) {
-        for (origem_x = 0U; origem_x < imagem->largura; origem_x += A1_LADO_BLOCO) {
+    for (origem_y = 0U; origem_y < cabecalho.lado_imagem; origem_y += A1_LADO_BLOCO) {
+        for (origem_x = 0U; origem_x < cabecalho.lado_imagem; origem_x += A1_LADO_BLOCO) {
             uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4];
             BlocoAMBTC4x4 bloco = {0U, 0U, 0U};
+            AmbtcErro erro_ambtc;
 
             extrair_bloco_4x4(imagem, origem_y, origem_x, pixels_bloco);
-            if (ambtc_codificar_bloco_4x4(pixels_bloco, &bloco) != AMBTC_OK) {
+            if (usar_corte_otimo) {
+                erro_ambtc = ambtc_codificar_bloco_4x4_otimo(pixels_bloco, &bloco);
+            } else {
+                erro_ambtc = ambtc_codificar_bloco_4x4(pixels_bloco, &bloco);
+            }
+            if (erro_ambtc != AMBTC_OK) {
                 return A1_ERR_ARGUMENTO;
             }
 
-            erro = a1_escrever_bloco(&escritor, &bloco, imagem->maxval);
+            erro = a1_escrever_bloco(&escritor, &bloco, cabecalho.maxval);
             if (erro != A1_OK) {
                 return erro;
             }
@@ -571,13 +579,21 @@ A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     return A1_OK;
 }
 
+A1Erro a1_codificar_imagem(const struct pgm *imagem, FILE *saida) {
+    return codificar_imagem_interna(imagem, saida, false);
+}
+
+A1Erro a1_codificar_imagem_corte_otimo(const struct pgm *imagem, FILE *saida) {
+    return codificar_imagem_interna(imagem, saida, true);
+}
+
 static A1Erro decodificar_imagem_interna(FILE *entrada,
                                          bool aceitar_a0,
-                                         ImagemPGM *imagem_saida,
+                                         struct pgm *imagem_saida,
                                          unsigned int *versao_saida) {
     LeitorBits leitor;
     CabecalhoA1 cabecalho = {0U, 0U, 0U, 0U, false};
-    ImagemPGM nova = {0};
+    struct pgm nova = {0};
     size_t total_pixels;
     size_t origem_y;
     size_t origem_x;
@@ -607,16 +623,17 @@ static A1Erro decodificar_imagem_interna(FILE *entrada,
     }
 
     total_pixels = cabecalho.lado_imagem * cabecalho.lado_imagem;
-    nova.pixels = malloc(total_pixels);
-    if (nova.pixels == NULL) {
+    nova.pData = malloc(total_pixels);
+    if (nova.pData == NULL) {
         return A1_ERR_MEMORIA;
     }
-    nova.largura = cabecalho.lado_imagem;
-    nova.altura = cabecalho.lado_imagem;
-    nova.maxval = cabecalho.maxval;
+    nova.tipo = PGM_FORMATO_P5;
+    nova.c = (int)cabecalho.lado_imagem;
+    nova.r = nova.c;
+    nova.mv = (int)cabecalho.maxval;
 
-    for (origem_y = 0U; origem_y < nova.altura; origem_y += A1_LADO_BLOCO) {
-        for (origem_x = 0U; origem_x < nova.largura; origem_x += A1_LADO_BLOCO) {
+    for (origem_y = 0U; origem_y < cabecalho.lado_imagem; origem_y += A1_LADO_BLOCO) {
+        for (origem_x = 0U; origem_x < cabecalho.lado_imagem; origem_x += A1_LADO_BLOCO) {
             BlocoAMBTC4x4 bloco = {0U, 0U, 0U};
             uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4];
 
@@ -653,12 +670,12 @@ static A1Erro decodificar_imagem_interna(FILE *entrada,
     return A1_OK;
 }
 
-A1Erro a1_decodificar_imagem(FILE *entrada, ImagemPGM *imagem_saida) {
+A1Erro a1_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida) {
     return decodificar_imagem_interna(entrada, false, imagem_saida, NULL);
 }
 
 A1Erro a1_decodificar_imagem_auto(FILE *entrada,
-                                  ImagemPGM *imagem_saida,
+                                  struct pgm *imagem_saida,
                                   unsigned int *versao_saida) {
     return decodificar_imagem_interna(entrada, true, imagem_saida, versao_saida);
 }

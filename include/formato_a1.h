@@ -117,17 +117,21 @@ A1Erro a1_ler_bloco(LeitorBits *leitor,
                     unsigned int maxval,
                     BlocoAMBTC4x4 *bloco_saida);
 
-A1Erro a1_codificar_imagem(const ImagemPGM *imagem, FILE *saida);
+A1Erro a1_codificar_imagem(const struct pgm *imagem, FILE *saida);
+/* Codifica no mesmo formato binario A1 (versao 2), escolhendo os tons e o mapa
+ * de cada bloco 4x4 pela estrategia A2 (corte otimo de menor erro SSE).
+ */
+A1Erro a1_codificar_imagem_corte_otimo(const struct pgm *imagem, FILE *saida);
 /* O chamador abre e fecha os arquivos. Inicialize imagem_saida com {0} e
  * libere o raster anterior antes de reutiliza-la. Em erro, imagem_saida
  * permanece intacta. A funcao abaixo aceita somente A1.
  */
-A1Erro a1_decodificar_imagem(FILE *entrada, ImagemPGM *imagem_saida);
+A1Erro a1_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida);
 /* Aceita A0 e A1. Se informado, versao_saida recebe 0 em erro ou a versao
  * identificada apos validar o arquivo completo.
  */
 A1Erro a1_decodificar_imagem_auto(FILE *entrada,
-                                  ImagemPGM *imagem_saida,
+                                  struct pgm *imagem_saida,
                                   unsigned int *versao_saida);
 
 const char *a1_mensagem_erro(A1Erro erro);

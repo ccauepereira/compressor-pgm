@@ -84,7 +84,7 @@ static A0Erro mapear_erro_leitura_bitstream(BitstreamErro erro, A0Erro erro_eof)
     return A0_ERR_ARGUMENTO;
 }
 
-static void extrair_bloco_4x4(const ImagemPGM *imagem,
+static void extrair_bloco_4x4(const struct pgm *imagem,
                               size_t origem_y,
                               size_t origem_x,
                               uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4]) {
@@ -92,14 +92,14 @@ static void extrair_bloco_4x4(const ImagemPGM *imagem,
     size_t coluna;
 
     for (linha = 0U; linha < A0_LADO_BLOCO; linha++) {
-        size_t inicio_linha = (origem_y + linha) * imagem->largura + origem_x;
+        size_t inicio_linha = (origem_y + linha) * (size_t)imagem->c + origem_x;
         for (coluna = 0U; coluna < A0_LADO_BLOCO; coluna++) {
-            pixels_bloco[linha * A0_LADO_BLOCO + coluna] = imagem->pixels[inicio_linha + coluna];
+            pixels_bloco[linha * A0_LADO_BLOCO + coluna] = imagem->pData[inicio_linha + coluna];
         }
     }
 }
 
-static void gravar_bloco_4x4(ImagemPGM *imagem,
+static void gravar_bloco_4x4(struct pgm *imagem,
                              size_t origem_y,
                              size_t origem_x,
                              const uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4]) {
@@ -107,9 +107,9 @@ static void gravar_bloco_4x4(ImagemPGM *imagem,
     size_t coluna;
 
     for (linha = 0U; linha < A0_LADO_BLOCO; linha++) {
-        size_t inicio_linha = (origem_y + linha) * imagem->largura + origem_x;
+        size_t inicio_linha = (origem_y + linha) * (size_t)imagem->c + origem_x;
         for (coluna = 0U; coluna < A0_LADO_BLOCO; coluna++) {
-            imagem->pixels[inicio_linha + coluna] = pixels_bloco[linha * A0_LADO_BLOCO + coluna];
+            imagem->pData[inicio_linha + coluna] = pixels_bloco[linha * A0_LADO_BLOCO + coluna];
         }
     }
 }
@@ -357,7 +357,7 @@ A0Erro a0_ler_bloco(LeitorBits *leitor,
     return A0_OK;
 }
 
-A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
+A0Erro a0_codificar_imagem(const struct pgm *imagem, FILE *saida) {
     EscritorBits escritor;
     CabecalhoA0 cabecalho;
     size_t total_pixels;
@@ -367,22 +367,22 @@ A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     BitstreamErro erro_bs;
     A0Erro erro;
 
-    if (imagem == NULL || imagem->pixels == NULL || saida == NULL) {
+    if (imagem == NULL || imagem->pData == NULL || saida == NULL) {
         return A0_ERR_ARGUMENTO;
     }
     if (!pgm_dimensoes_trabalho(imagem)) {
         return A0_ERR_DIMENSOES;
     }
-    if (imagem->maxval == 0U || imagem->maxval > A0_MAXVAL_PADRAO) {
+    if (imagem->mv <= 0 || imagem->mv > (int)A0_MAXVAL_PADRAO) {
         return A0_ERR_MAXVAL;
     }
-    if (imagem->largura > SIZE_MAX / imagem->altura) {
+    if ((size_t)imagem->c > SIZE_MAX / (size_t)imagem->r) {
         return A0_ERR_DIMENSOES;
     }
 
-    total_pixels = imagem->largura * imagem->altura;
+    total_pixels = (size_t)imagem->c * (size_t)imagem->r;
     for (i = 0U; i < total_pixels; i++) {
-        if ((unsigned int)imagem->pixels[i] > imagem->maxval) {
+        if (imagem->pData[i] > imagem->mv) {
             return A0_ERR_TOM_FORA_FAIXA;
         }
     }
@@ -392,18 +392,18 @@ A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
         return mapear_erro_escrita_bitstream(erro_bs);
     }
 
-    cabecalho.lado_imagem = imagem->largura;
+    cabecalho.lado_imagem = (size_t)imagem->c;
     cabecalho.lado_bloco = A0_LADO_BLOCO;
-    cabecalho.maxval = imagem->maxval;
-    cabecalho.maxval_explicito = (imagem->maxval != A0_MAXVAL_PADRAO);
+    cabecalho.maxval = (unsigned int)imagem->mv;
+    cabecalho.maxval_explicito = (cabecalho.maxval != A0_MAXVAL_PADRAO);
 
     erro = a0_escrever_cabecalho(&escritor, &cabecalho);
     if (erro != A0_OK) {
         return erro;
     }
 
-    for (origem_y = 0U; origem_y < imagem->altura; origem_y += A0_LADO_BLOCO) {
-        for (origem_x = 0U; origem_x < imagem->largura; origem_x += A0_LADO_BLOCO) {
+    for (origem_y = 0U; origem_y < cabecalho.lado_imagem; origem_y += A0_LADO_BLOCO) {
+        for (origem_x = 0U; origem_x < cabecalho.lado_imagem; origem_x += A0_LADO_BLOCO) {
             uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4];
             BlocoAMBTC4x4 bloco = {0U, 0U, 0U};
 
@@ -412,7 +412,7 @@ A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
                 return A0_ERR_ARGUMENTO;
             }
 
-            erro = a0_escrever_bloco(&escritor, &bloco, imagem->maxval);
+            erro = a0_escrever_bloco(&escritor, &bloco, cabecalho.maxval);
             if (erro != A0_OK) {
                 return erro;
             }
@@ -427,10 +427,10 @@ A0Erro a0_codificar_imagem(const ImagemPGM *imagem, FILE *saida) {
     return A0_OK;
 }
 
-A0Erro a0_decodificar_imagem(FILE *entrada, ImagemPGM *imagem_saida) {
+A0Erro a0_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida) {
     LeitorBits leitor;
     CabecalhoA0 cabecalho = {0U, 0U, 0U, false};
-    ImagemPGM nova = {0};
+    struct pgm nova = {0};
     size_t total_pixels;
     size_t origem_y;
     size_t origem_x;
@@ -457,16 +457,17 @@ A0Erro a0_decodificar_imagem(FILE *entrada, ImagemPGM *imagem_saida) {
     }
 
     total_pixels = cabecalho.lado_imagem * cabecalho.lado_imagem;
-    nova.pixels = malloc(total_pixels);
-    if (nova.pixels == NULL) {
+    nova.pData = malloc(total_pixels);
+    if (nova.pData == NULL) {
         return A0_ERR_MEMORIA;
     }
-    nova.largura = cabecalho.lado_imagem;
-    nova.altura = cabecalho.lado_imagem;
-    nova.maxval = cabecalho.maxval;
+    nova.tipo = PGM_FORMATO_P5;
+    nova.c = (int)cabecalho.lado_imagem;
+    nova.r = nova.c;
+    nova.mv = (int)cabecalho.maxval;
 
-    for (origem_y = 0U; origem_y < nova.altura; origem_y += A0_LADO_BLOCO) {
-        for (origem_x = 0U; origem_x < nova.largura; origem_x += A0_LADO_BLOCO) {
+    for (origem_y = 0U; origem_y < cabecalho.lado_imagem; origem_y += A0_LADO_BLOCO) {
+        for (origem_x = 0U; origem_x < cabecalho.lado_imagem; origem_x += A0_LADO_BLOCO) {
             BlocoAMBTC4x4 bloco = {0U, 0U, 0U};
             uint8_t pixels_bloco[AMBTC_PIXELS_BLOCO_4X4];
 
