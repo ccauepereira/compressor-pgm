@@ -37,6 +37,10 @@ CABECALHO_RESULTADOS = [
     "parametros",
 ]
 LIMITE_TEMPO_ENCODER_S = 60.0
+PARAMETROS = {
+    "a0": "referencia=A0;bloco=4;fora_das_categorias",
+    "a1": "variante=A1;bloco=4;um_tom=16bits;dois_tons=31bits",
+}
 
 
 def sha256_arquivo(caminho: Path) -> str:
@@ -57,7 +61,7 @@ def consultar_git(raiz: Path, *argumentos: str) -> str:
             cwd=str(raiz),
             stderr=subprocess.DEVNULL,
             text=True,
-        ).strip()
+        ).rstrip("\r\n")
         return out
     except (OSError, subprocess.CalledProcessError):
         return "desconhecido"
@@ -97,6 +101,8 @@ def registrar_metadados(args: argparse.Namespace, executaveis: dict[str, Path]) 
         "git_status": consultar_git(raiz, "status", "--porcelain", "--untracked-files=all"),
         "script_sha256": sha256_arquivo(Path(__file__)),
         "argv": sys.argv,
+        "formato": args.formato,
+        "parametros": args.parametros,
         "cwd": str(Path.cwd()),
         "maquina": platform.node(),
         "cpu": cpu,
@@ -122,7 +128,7 @@ def registrar_metadados(args: argparse.Namespace, executaveis: dict[str, Path]) 
 
 
 def validar_resultados(caminho: Path, imagens: list[Path], bitstreams: Path,
-                       parametros: str) -> list[list[str]]:
+                       parametros: str, formato: str) -> list[list[str]]:
     with caminho.open("r", encoding="utf-8", newline="") as f:
         conteudo = f.read()
     linhas = list(csv.reader(io.StringIO(conteudo, newline=""), strict=True))
@@ -135,19 +141,147 @@ def validar_resultados(caminho: Path, imagens: list[Path], bitstreams: Path,
     for img, r in zip(imagens, registros):
         lado, altura, tamanho = map(int, r[1:4])
         bpp, mse, psnr = map(float, r[4:7])
-        binario = bitstreams / f"{img.stem}.a0.bin"
+        binario = bitstreams / f"{img.stem}.{formato}.bin"
+        psnr_inconsistente = False
+        if mse > 0 and math.isfinite(psnr):
+            mse_min = max(1.0 / (lado * altura), mse - 0.00005)
+            mse_max = mse + 0.00005
+            psnr_min = 10.0 * math.log10(65025.0 / mse_max) - 0.000001
+            psnr_max = 10.0 * math.log10(65025.0 / mse_min) + 0.000001
+            psnr_inconsistente = not (psnr_min <= psnr <= psnr_max)
         if (lado != altura or lado not in (128, 256, 512, 1024)
                 or tamanho <= 0 or tamanho != binario.stat().st_size
                 or not math.isfinite(bpp) or abs(bpp - 8 * tamanho / (lado * altura)) > 0.000000500001
                 or not math.isfinite(mse) or not 0 <= mse <= 65025
                 or (r[6] == "inf" and mse != 0)
                 or (r[6] != "inf" and (not math.isfinite(psnr) or psnr < 0))
-                or (mse == 0 and math.isfinite(psnr) and psnr < 10 * math.log10(65025 / 0.00005) - 0.0000005)):
+                or (mse == 0 and math.isfinite(psnr) and psnr < 10 * math.log10(65025 / 0.00005) - 0.0000005)
+                or psnr_inconsistente):
             # MSE positivo muito pequeno pode aparecer como 0.0000 no CSV.
             raise ValueError(f"Metadados ou metricas inconsistentes para {img.name}.")
         if r[7] != parametros:
             raise ValueError(f"Parametros inesperados no CSV para {img.name}.")
     return registros
+
+
+def conferir_versao(binario: Path, formato: str) -> None:
+    with binario.open("rb") as f:
+        cabecalho = f.read(2)
+    versao = {"a0": 1, "a1": 2}[formato]
+    if len(cabecalho) != 2 or cabecalho[0] != 0xAB or cabecalho[1] >> 5 != versao:
+        raise ValueError(f"Cabecalho de {binario} nao corresponde ao formato {formato}.")
+
+
+def ler_reconstrucao(caminho: Path) -> tuple[tuple[int, int, int], bytes]:
+    # Le PGM P2 ou P5 (incluindo comentarios e separadores validos), retornando
+    # (largura, altura, maxval) e o raster normalizado de 1 byte por pixel.
+    dados = caminho.read_bytes()
+    n = len(dados)
+    pos = 0
+    espacos = (0x20, 0x09, 0x0A, 0x0D, 0x0B, 0x0C)
+
+    def pular_espacos_e_comentarios() -> None:
+        nonlocal pos
+        while pos < n:
+            b = dados[pos]
+            if b in espacos:
+                pos += 1
+            elif b == 0x23:
+                while pos < n and dados[pos] not in (0x0A, 0x0D):
+                    pos += 1
+            else:
+                break
+
+    def ler_token() -> bytes:
+        nonlocal pos
+        pular_espacos_e_comentarios()
+        if pos >= n:
+            raise ValueError(f"Cabecalho ou amostras PGM incompletos: {caminho}")
+        ini = pos
+        while pos < n and dados[pos] not in espacos and dados[pos] != 0x23:
+            if dados[pos] == 0x00:
+                raise ValueError(f"Byte NUL invalido no cabecalho ou texto PGM: {caminho}")
+            pos += 1
+        return dados[ini:pos]
+
+    formato = ler_token()
+    if formato not in (b"P2", b"P5"):
+        raise ValueError(f"Reconstrucao PGM sem assinatura P2 ou P5 valida: {caminho}")
+    try:
+        largura = int(ler_token().decode("ascii"))
+        altura = int(ler_token().decode("ascii"))
+        maxval = int(ler_token().decode("ascii"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise ValueError(f"Cabecalho PGM invalido: {caminho}") from exc
+    if largura != altura or largura not in (128, 256, 512, 1024) or not 1 <= maxval <= 255:
+        raise ValueError(f"Dimensoes ou maxval invalidos: {caminho}")
+
+    total_pixels = largura * altura
+    if formato == b"P5":
+        # Em P5, apenas um unico caractere de espaco separa maxval do raster binario.
+        if pos >= n or dados[pos] not in espacos:
+            raise ValueError(f"Separador de raster P5 ausente ou invalido: {caminho}")
+        pos += 1
+        raster = dados[pos:]
+        if len(raster) != total_pixels or max(raster) > maxval:
+            raise ValueError(f"Raster P5 invalido: {caminho}")
+        return (largura, altura, maxval), raster
+
+    amostras = bytearray(total_pixels)
+    for i in range(total_pixels):
+        tok = ler_token()
+        if not tok.isdigit():
+            raise ValueError(f"Amostra P2 invalida: {caminho}")
+        val = int(tok)
+        if not 0 <= val <= maxval:
+            raise ValueError(f"Amostra P2 fora da faixa 0..{maxval}: {caminho}")
+        amostras[i] = val
+    pular_espacos_e_comentarios()
+    if pos != n:
+        raise ValueError(f"Dados extras apos o raster P2: {caminho}")
+    return (largura, altura, maxval), bytes(amostras)
+
+
+def comparar_reconstrucoes(a0: Path, a1: Path, nome: str) -> tuple[int, int, int]:
+    metadados_a0, pixels_a0 = ler_reconstrucao(a0)
+    metadados_a1, pixels_a1 = ler_reconstrucao(a1)
+    if metadados_a0 != metadados_a1:
+        raise ValueError(f"{nome}: largura/altura/maxval divergentes "
+                         f"(A0={metadados_a0}, A1={metadados_a1}).")
+    if pixels_a0 != pixels_a1:
+        posicao = next(i for i, (p0, p1) in enumerate(zip(pixels_a0, pixels_a1)) if p0 != p1)
+        y, x = divmod(posicao, metadados_a0[0])
+        raise ValueError(f"{nome}: pixel divergente em (x={x}, y={y}), "
+                         f"A0={pixels_a0[posicao]}, A1={pixels_a1[posicao]}.")
+    return metadados_a0
+
+
+def gravar_comparacao(caminho: Path, registros_a0: list[list[str]],
+                     registros_a1: list[list[str]],
+                     reconstrucoes: dict[str, tuple[int, int, int]]) -> None:
+    with caminho.open("x", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(("imagem", "largura", "altura", "maxval", "pixels_comparados",
+                    "pixels_diferentes", "bytes_a0", "bytes_a1", "economia_bytes",
+                    "reducao_percentual", "bpp_a0", "bpp_a1", "cat_a_a0", "cat_a_a1",
+                    "cat_b_a0", "cat_b_a1", "mse_a0", "mse_a1", "psnr_a0", "psnr_a1",
+                    "qualidade"))
+        for a0, a1 in zip(registros_a0, registros_a1):
+            nome = a1[0]
+            largura, altura, maxval = reconstrucoes[nome]
+            if a0[1:3] != a1[1:3] or tuple(map(int, a1[1:3])) != (largura, altura) or a0[5:7] != a1[5:7]:
+                raise ValueError(f"Dimensoes ou metricas dos CSVs divergem para {nome}.")
+            pixels = largura * altura
+            bytes_a0, bytes_a1 = int(a0[3]), int(a1[3])
+            economia = bytes_a0 - bytes_a1
+            w.writerow((nome, largura, altura, maxval, pixels, 0, bytes_a0, bytes_a1,
+                        economia, f"{100 * economia / bytes_a0:.6f}", a0[4], a1[4],
+                        "sim" if 4 * bytes_a0 <= pixels else "nao",
+                        "sim" if 4 * bytes_a1 <= pixels else "nao",
+                        "sim" if 8 * bytes_a0 <= pixels else "nao",
+                        "sim" if 8 * bytes_a1 <= pixels else "nao",
+                        a0[5], a1[5], a0[6], a1[6],
+                        "ambas_exatas" if a1[6] == "inf" else "metricas_iguais"))
 
 
 def publicar_resultados(parcial: Path, destino: Path) -> None:
@@ -203,9 +337,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--parametros",
         type=str,
-        default="referencia=A0;bloco=4;fora_das_categorias",
         help="Texto da coluna parametros (sem virgulas).",
     )
+    parser.add_argument("--formato", choices=PARAMETROS,
+                        help="Formato explicito do encoder (sem a opcao, usa o padrao A0).")
+    parser.add_argument("--comparar-a0", type=Path,
+                        help="Lote A0 concluido, com CSV padrao e os mesmos executaveis e entradas.")
     parser.add_argument(
         "--encoder",
         type=Path,
@@ -229,6 +366,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    # O encoder historico A0 aceita somente os dois caminhos posicionais.
+    opcoes_encoder = ["--formato", args.formato] if args.formato else []
+    args.formato = args.formato or "a0"
+    if args.parametros is None:
+        args.parametros = PARAMETROS[args.formato]
+    if args.comparar_a0 and args.formato != "a1":
+        sys.exit("Erro: --comparar-a0 requer --formato a1.")
 
     for proib in (",", "\n", "\r", '"'):
         if proib in args.parametros or not args.parametros:
@@ -242,6 +386,9 @@ def main() -> int:
         sys.exit(f"Erro: diretorio de dados nao encontrado: {args.dados}")
 
     imagens = sorted(args.dados.glob("*.pgm"), key=lambda img: os.fsencode(img.name))
+    nao_arquivos = [img for img in imagens if not img.is_file()]
+    if nao_arquivos:
+        sys.exit(f"Erro: entrada .pgm nao e arquivo regular: {nao_arquivos[0]}")
     if not imagens:
         sys.exit(f"Erro: nenhum arquivo .pgm encontrado em {args.dados}")
     if args.esperados > 0 and len(imagens) != args.esperados:
@@ -257,14 +404,21 @@ def main() -> int:
     arquivo_resumo = args.saida / "resumo.txt"
 
     parcial = args.saida / "resultados.parcial.csv"
-    reservados = (parcial, arquivo_sha, arquivo_resumo, args.saida / "metadados.json",
-                  args.saida / "build.log", args.saida / "INCOMPLETO")
+    tempos_parcial = args.saida / "tempos.parcial.csv"
+    comparacao_parcial = args.saida / "comparacao.parcial.csv"
+    comparacao = args.saida / "comparacao.csv"
+    reservados = (parcial, tempos_parcial, arquivo_sha, arquivo_resumo,
+                  args.saida / "metadados.json", args.saida / "build.log",
+                  args.saida / "INCOMPLETO", comparacao_parcial, comparacao)
+    saida_resolvida = args.saida.resolve()
     destinos = tuple(c.resolve() for c in (csv_resultados, csv_tempos, *reservados))
     diretorios_reservados = (dir_bitstreams.resolve(), dir_reconstruidas.resolve())
     if len(set(destinos)) != len(destinos) or any(
-        destino == args.saida.resolve()
+        destino == saida_resolvida
+        or destino in saida_resolvida.parents
         or any(destino == pasta or pasta in destino.parents for pasta in diretorios_reservados)
-        or any(outro in destino.parents for outro in destinos if outro != destino)
+        or any(outro in destino.parents or destino in outro.parents
+               for outro in destinos if outro != destino)
         for destino in destinos[:2]
     ):
         sys.exit("Erro: caminhos de saida coincidentes ou reservados.")
@@ -296,14 +450,42 @@ def main() -> int:
     metadados = registrar_metadados(args, executaveis)
     encoder_bin, decoder_bin, avaliador_bin = map(str, executaveis.values())
 
+    if args.comparar_a0:
+        referencia = args.comparar_a0
+        if os.path.lexists(referencia / "INCOMPLETO"):
+            raise ValueError(f"Lote A0 incompleto: {referencia}")
+        conferir_manifesto(referencia / "entradas.sha256", hashes_antes)
+        dados_a0 = json.loads((referencia / "metadados.json").read_text(encoding="utf-8"))
+        if (not isinstance(dados_a0, dict)
+                or dados_a0.get("formato") != "a0"
+                or not isinstance(dados_a0.get("parametros"), str)
+                or not isinstance(dados_a0.get("executaveis"), dict)
+                or any(
+                    not isinstance(dados_a0["executaveis"].get(nome), dict)
+                    or dados_a0["executaveis"][nome].get("sha256") != dados["sha256"]
+                    for nome, dados in metadados["executaveis"].items()
+                )):
+            raise ValueError("Lote A0 sem formato, parametros ou executaveis correspondentes.")
+        registros_a0 = validar_resultados(referencia / "resultados.csv", imagens,
+                                           referencia / "bitstreams", dados_a0["parametros"], "a0")
+
     # 2. Execucao encadeada isolada: encoder -> decoder -> avaliador.
     linhas_tempos = []
+    reconstrucoes = {}
     for img in imagens:
-        binario = dir_bitstreams / f"{img.stem}.a0.bin"
+        binario = dir_bitstreams / f"{img.stem}.{args.formato}.bin"
         reconstruida = dir_reconstruidas / f"{img.stem}_rec.pgm"
 
-        t_enc = executar_etapa([encoder_bin, str(img), str(binario)])
+        t_enc = executar_etapa([encoder_bin, str(img), str(binario), *opcoes_encoder])
+        conferir_versao(binario, args.formato)
         t_dec = executar_etapa([decoder_bin, str(binario), str(reconstruida)])
+        if not reconstruida.is_file():
+            raise ValueError(f"Decoder terminou sem produzir {reconstruida}.")
+        if args.comparar_a0:
+            conferir_versao(referencia / "bitstreams" / f"{img.stem}.a0.bin", "a0")
+            reconstrucoes[img.name] = comparar_reconstrucoes(
+                referencia / "reconstruidas" / reconstruida.name, reconstruida, img.name
+            )
         t_ava = executar_etapa(
             [
                 avaliador_bin,
@@ -336,12 +518,14 @@ def main() -> int:
             sys.exit(f"Erro: executavel alterado durante o lote: {caminho}")
 
     # 4. Leitura e validacao do resultados.csv gerado pelo avaliador.
-    registros = validar_resultados(parcial, imagens, dir_bitstreams, args.parametros)
+    registros = validar_resultados(parcial, imagens, dir_bitstreams, args.parametros, args.formato)
+    if args.comparar_a0:
+        gravar_comparacao(comparacao_parcial, registros_a0, registros, reconstrucoes)
 
-    # 5. Gravacao do CSV separado de tempos (enriquecido com dimensoes).
+    # 5. Gravacao do CSV separado de tempos em arquivo parcial (LF uniforme).
     dim_por_nome = {r[0]: (int(r[1]), int(r[2])) for r in registros}
-    with csv_tempos.open("x", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+    with tempos_parcial.open("x", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(
             [
                 "imagem",
@@ -369,7 +553,7 @@ def main() -> int:
 
     # 6. Consolidacao numerica e checagem exata em inteiros das categorias A e B.
     bpp_max = Fraction(-1)
-    bpp_max_img = ""
+    bpp_max_imgs = []
     excede_a = []
     excede_b = []
     psnrs = []
@@ -385,7 +569,9 @@ def main() -> int:
 
         if bpp_exato > bpp_max:
             bpp_max = bpp_exato
-            bpp_max_img = nome
+            bpp_max_imgs = [nome]
+        elif bpp_exato == bpp_max:
+            bpp_max_imgs.append(nome)
         if n_bytes * 4 > pixels:
             excede_a.append((nome, n_bytes, pixels, bpp_exato))
         if n_bytes * 8 > pixels:
@@ -402,9 +588,15 @@ def main() -> int:
     elegivel_a = len(excede_a) == 0
     elegivel_b = len(excede_b) == 0
     if elegivel_b:
-        enquadramento = "Elegivel nas Categorias A (<= 2,0 bpp) e B (<= 1,0 bpp)"
+        enquadramento = (
+            "Dentro dos tetos de bpp das Categorias A (<= 2,0 bpp) e B (<= 1,0 bpp); "
+            "demais regras e tempo no Lab pendentes"
+        )
     elif elegivel_a:
-        enquadramento = "Elegivel na Categoria A (<= 2,0 bpp); fora da Categoria B"
+        enquadramento = (
+            "Dentro do teto de bpp da Categoria A (<= 2,0 bpp); "
+            "fora da Categoria B (demais regras e tempo no Lab pendentes)"
+        )
     else:
         enquadramento = "Fora das Categorias A e B (limites de bpp excedidos)"
 
@@ -434,6 +626,46 @@ def main() -> int:
     t_ava_total = sum(x["tempo_avaliador_s"] for x in linhas_tempos)
     todas_no_tempo = all(x["respeita_60s"] for x in linhas_tempos)
 
+    if len(bpp_max_imgs) == 1:
+        detalhe_bpp_max = bpp_max_imgs[0]
+    else:
+        detalhe_bpp_max = f"{bpp_max_imgs[0]} e mais {len(bpp_max_imgs) - 1} empates"
+
+    linhas_comparacao_resumo = []
+    if args.comparar_a0:
+        total_pixels = sum(int(r[1]) * int(r[2]) for r in registros)
+        soma_bytes_a0 = sum(int(r[3]) for r in registros_a0)
+        soma_bytes_a1 = sum(int(r[3]) for r in registros)
+        economia_agregada = soma_bytes_a0 - soma_bytes_a1
+        reducao_agregada_pct = 100.0 * economia_agregada / soma_bytes_a0
+        reducoes_ind = [
+            (100.0 * (int(a0[3]) - int(a1[3])) / int(a0[3]), a1[0])
+            for a0, a1 in zip(registros_a0, registros)
+        ]
+        min_pct, min_nome = min(reducoes_ind)
+        max_pct, max_nome = max(reducoes_ind)
+        media_reducoes_ind = math.fsum(p for p, _ in reducoes_ind) / len(reducoes_ind)
+        cat_a_a0 = sum(1 for r in registros_a0 if int(r[3]) * 4 <= int(r[1]) * int(r[2]))
+        cat_b_a0 = sum(1 for r in registros_a0 if int(r[3]) * 8 <= int(r[1]) * int(r[2]))
+        linhas_comparacao_resumo = [
+            f"Comparacao A0 x A1: {total_pixels} pixels comparados, 0 diferentes",
+            (
+                f"Bytes totais: A0={soma_bytes_a0}, A1={soma_bytes_a1}, "
+                f"economia agregada={economia_agregada} bytes ({reducao_agregada_pct:.6f}%)"
+            ),
+            (
+                f"Reducao individual (distinta da agregada): min={min_pct:.6f}% ({min_nome}), "
+                f"max={max_pct:.6f}% ({max_nome}), media simples={media_reducoes_ind:.6f}%"
+            ),
+            (
+                f"Tetos por imagem (inteiros): Cat A A0={cat_a_a0}/{len(registros)} -> "
+                f"A1={len(registros) - len(excede_a)}/{len(registros)} | "
+                f"Cat B A0={cat_b_a0}/{len(registros)} -> "
+                f"A1={len(registros) - len(excede_b)}/{len(registros)}"
+            ),
+            f"CSV comparacao: {comparacao}",
+        ]
+
     commit = metadados["commit"]
     resumo_linhas = [
         f"Commit Git: {commit}",
@@ -442,10 +674,14 @@ def main() -> int:
         f"Enquadramento: {enquadramento}",
         f"Categoria A (<= 2.0 bpp exato em inteiros): {'SIM' if elegivel_a else 'NAO'} ({len(excede_a)}/{len(registros)} excedem)",
         f"Categoria B (<= 1.0 bpp exato em inteiros): {'SIM' if elegivel_b else 'NAO'} ({len(excede_b)}/{len(registros)} excedem)",
-        f"bpp maximo real: {float(bpp_max):.9f} ({bpp_max_img})",
+        f"bpp maximo real: {float(bpp_max):.9f} ({detalhe_bpp_max})",
         texto_media,
         *extremos,
-        f"Tempo maximo encoder: {t_enc_max['tempo_encoder_s']:.6f} s ({t_enc_max['imagem']}) | limite 60 s: {'OK' if todas_no_tempo else 'EXCEDEU'}",
+        *linhas_comparacao_resumo,
+        (
+            f"Tempo maximo encoder: {t_enc_max['tempo_encoder_s']:.6f} s ({t_enc_max['imagem']}) | "
+            f"medicao local ({'<= 60 s' if todas_no_tempo else 'EXCEDEU 60 s'}; verificar no Lab)"
+        ),
         f"Tempo total lote: encoder={t_enc_total:.4f} s, decoder={t_dec_total:.4f} s, avaliador={t_ava_total:.4f} s",
         f"CSV resultados: {csv_resultados}",
         f"CSV tempos: {csv_tempos}",
@@ -455,7 +691,12 @@ def main() -> int:
     with arquivo_resumo.open("x", encoding="utf-8") as f:
         f.write(resumo_texto)
     publicar_resultados(parcial, csv_resultados)
+    publicar_resultados(tempos_parcial, csv_tempos)
+    if args.comparar_a0:
+        os.link(comparacao_parcial, comparacao)
+        comparacao_parcial.unlink()
     parcial.unlink()
+    tempos_parcial.unlink()
     marcador.unlink()
     print(resumo_texto, end="")
     return 0
