@@ -1,12 +1,12 @@
 /*********************************************************/
 /* Aluno: Ana Marcela Lucena Pontes                      */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050426                             */
 /* Aluno: Bruno Vinicius Peregrino Bomfim                */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050043                             */
 /* Aluno: Ruan Fernandes Azevedo                         */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050353                             */
 /* Aluno: Cauê Cavalcante Pereira                        */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
@@ -25,8 +25,6 @@ A1Erro v0_calcular_orcamento(size_t lado, bool maxval_explicito,
                              V0Orcamento *orcamento_saida) {
     V0Orcamento calculado;
     uint64_t pixels;
-    FILE *cabecalho_temp;
-    EscritorBits escritor;
     CabecalhoA1 cabecalho;
     A1Erro erro;
     if (orcamento_saida == NULL || (lado != 128U && lado != 256U &&
@@ -36,24 +34,11 @@ A1Erro v0_calcular_orcamento(size_t lado, bool maxval_explicito,
     pixels = (uint64_t)lado * (uint64_t)lado;
     calculado.limite_bytes = pixels / 8U;
     calculado.limite_bits = calculado.limite_bytes * 8U;
-    /* Usa o serializador comum: o orçamento acompanha o cabeçalho real V0. */
-    cabecalho_temp = tmpfile();
-    if (cabecalho_temp == NULL) {
-        return A1_ERR_IO;
-    }
-    erro = formato_erro_escrita_bits(iniciar_escritor(&escritor, cabecalho_temp));
     cabecalho = (CabecalhoA1){V0_VERSAO, lado, V0_LADO_BLOCO,
                               maxval_explicito ? 254U : A1_MAXVAL_PADRAO,
                               maxval_explicito};
-    if (erro == A1_OK) {
-        erro = formato_escrever_cabecalho(&escritor, &cabecalho);
-    }
-    if (erro == A1_OK) {
-        calculado.bits_cabecalho = escritor.bits_escritos;
-    }
-    if (fclose(cabecalho_temp) != 0 && erro == A1_OK) {
-        erro = A1_ERR_IO;
-    }
+    /* Calcula o tamanho do cabeçalho pelo envelope comum, sem depender de tmpfile(). */
+    erro = formato_bits_cabecalho(&cabecalho, &calculado.bits_cabecalho);
     if (erro != A1_OK) {
         return erro;
     }

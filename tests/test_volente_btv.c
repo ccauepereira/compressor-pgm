@@ -1,12 +1,12 @@
 /*********************************************************/
 /* Aluno: Ana Marcela Lucena Pontes                      */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050426                             */
 /* Aluno: Bruno Vinicius Peregrino Bomfim                */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050043                             */
 /* Aluno: Ruan Fernandes Azevedo                         */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050353                             */
 /* Aluno: Cauê Cavalcante Pereira                        */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
@@ -138,15 +138,183 @@ static void testar_regras_gulosas(void) {
 }
 
 static void testar_orcamento(void) {
+    const struct {
+        size_t lado;
+        uint64_t limite_bytes;
+        uint64_t limite_bits;
+        uint64_t macroblocos;
+        uint64_t bits_base_255;
+        uint64_t folga_255;
+        uint64_t bits_base_exp;
+        uint64_t folga_exp;
+    } casos[] = {
+        {128U,  UINT64_C(2048),   UINT64_C(16384),   UINT64_C(256),   UINT64_C(2320),   UINT64_C(14064),  UINT64_C(2328),   UINT64_C(14056)},
+        {256U,  UINT64_C(8192),   UINT64_C(65536),   UINT64_C(1024),  UINT64_C(9232),   UINT64_C(56304),  UINT64_C(9240),   UINT64_C(56296)},
+        {512U,  UINT64_C(32768),  UINT64_C(262144),  UINT64_C(4096),  UINT64_C(36880),  UINT64_C(225264), UINT64_C(36888),  UINT64_C(225256)},
+        {1024U, UINT64_C(131072), UINT64_C(1048576), UINT64_C(16384), UINT64_C(147472), UINT64_C(901104), UINT64_C(147480), UINT64_C(901096)}
+    };
+    const size_t lados_invalidos[] = {0U, 64U, 127U, 2048U};
     V0Orcamento b = {0};
-    CONFERE(v0_calcular_orcamento(1024U, false, &b) == A1_OK);
-    CONFERE(b.limite_bytes == UINT64_C(131072));
-    CONFERE(b.limite_bits == UINT64_C(1048576));
-    CONFERE(b.bits_cabecalho == 16U && b.quantidade_macroblocos == 16384U);
-    CONFERE(b.bits_base == 147472U && b.folga_bits == 901104U);
-    CONFERE(v0_calcular_orcamento(1024U, true, &b) == A1_OK);
-    CONFERE(b.bits_base == 147480U && b.folga_bits == 901096U);
-    CONFERE(v0_calcular_orcamento(127U, false, &b) == A1_ERR_ARGUMENTO);
+
+    for (size_t i = 0U; i < sizeof casos / sizeof casos[0]; i++) {
+        CONFERE(v0_calcular_orcamento(casos[i].lado, false, &b) == A1_OK);
+        CONFERE(b.limite_bytes == casos[i].limite_bytes);
+        CONFERE(b.limite_bits == casos[i].limite_bits);
+        CONFERE(b.bits_cabecalho == 16U);
+        CONFERE(b.quantidade_macroblocos == casos[i].macroblocos);
+        CONFERE(b.bits_base == casos[i].bits_base_255);
+        CONFERE(b.folga_bits == casos[i].folga_255);
+        CONFERE((b.bits_base + b.folga_bits + 7U) / 8U == b.limite_bytes);
+
+        CONFERE(v0_calcular_orcamento(casos[i].lado, true, &b) == A1_OK);
+        CONFERE(b.limite_bytes == casos[i].limite_bytes);
+        CONFERE(b.limite_bits == casos[i].limite_bits);
+        CONFERE(b.bits_cabecalho == 24U);
+        CONFERE(b.quantidade_macroblocos == casos[i].macroblocos);
+        CONFERE(b.bits_base == casos[i].bits_base_exp);
+        CONFERE(b.folga_bits == casos[i].folga_exp);
+        CONFERE((b.bits_base + b.folga_bits + 7U) / 8U == b.limite_bytes);
+    }
+
+    V0Orcamento preservado = b;
+    for (size_t i = 0U; i < sizeof lados_invalidos / sizeof lados_invalidos[0]; i++) {
+        CONFERE(v0_calcular_orcamento(lados_invalidos[i], false, &preservado) == A1_ERR_ARGUMENTO);
+        CONFERE(preservado.limite_bytes == b.limite_bytes && preservado.folga_bits == b.folga_bits);
+    }
+    CONFERE(v0_calcular_orcamento(128U, false, NULL) == A1_ERR_ARGUMENTO);
+}
+
+static void testar_orcamento_vs_serializador(void) {
+    const size_t lados[] = {128U, 256U, 512U, 1024U};
+    const int maxvals[] = {255, 180};
+    const char *caminho_ro = "build/v0_test_volente_ro.tmp";
+
+    for (size_t i = 0U; i < sizeof lados / sizeof lados[0]; i++) {
+        size_t lado = lados[i];
+        size_t total = lado * lado;
+        uint8_t *pixels = malloc(total);
+        CONFERE(pixels != NULL);
+        memset(pixels, 100, total);
+        /* Primeiro macrobloco com 4 quadrantes uniformes distintos: promocao de 56 bits. */
+        const uint8_t tons[4] = {20U, 40U, 80U, 120U};
+        for (size_t y = 0U; y < 8U; y++) {
+            for (size_t x = 0U; x < 8U; x++) {
+                pixels[y * lado + x] = tons[(y / 4U) * 2U + x / 4U];
+            }
+        }
+
+        for (size_t m = 0U; m < sizeof maxvals / sizeof maxvals[0]; m++) {
+            int mv = maxvals[m];
+            bool explicito = (mv != 255);
+            V0Orcamento orc = {0};
+            struct pgm img = {PGM_FORMATO_P5, (int)lado, (int)lado, mv, pixels};
+            struct pgm rec = {0};
+            EscritorBits escritor;
+            CabecalhoA1 cab_a1 = {A1_VERSAO, lado, A1_LADO_BLOCO, (unsigned int)mv, explicito};
+            FILE *f = tmpfile();
+            CONFERE(f != NULL);
+            CONFERE(v0_calcular_orcamento(lado, explicito, &orc) == A1_OK);
+
+            /* Confere bits do envelope escritos pelo serializador real de cabecalho. */
+            CONFERE(iniciar_escritor(&escritor, f) == BITSTREAM_OK);
+            CONFERE(a1_escrever_cabecalho(&escritor, &cab_a1) == A1_OK);
+            CONFERE(escritor.bits_escritos == orc.bits_cabecalho);
+            CONFERE(finalizar_escritor(&escritor) == BITSTREAM_OK);
+            CONFERE(fclose(f) == 0);
+
+            /* Confere Base B: bytes fisicos == bits_base/8 e cabecalho == bytes*8 - 9*N. */
+            f = tmpfile();
+            CONFERE(f != NULL);
+            CONFERE(v0_codificar_base(&img, f) == A1_OK);
+            CONFERE(fseek(f, 0L, SEEK_END) == 0);
+            long tam_base = ftell(f);
+            CONFERE(tam_base > 0L);
+            CONFERE((uint64_t)tam_base * 8U == orc.bits_base);
+            CONFERE((uint64_t)tam_base * 8U - 9U * orc.quantidade_macroblocos == orc.bits_cabecalho);
+            CONFERE((uint64_t)tam_base <= orc.limite_bytes);
+            CONFERE(fclose(f) == 0);
+
+            /* Confere VOLENTE: 1 promocao (+56 bits = +7 bytes) em todos os lados, incl. 1024x1024. */
+            f = tmpfile();
+            CONFERE(f != NULL);
+            CONFERE(v0_codificar_volente(&img, f) == A1_OK);
+            CONFERE(fseek(f, 0L, SEEK_END) == 0);
+            long tam_vol = ftell(f);
+            CONFERE(tam_vol > 0L);
+            CONFERE((uint64_t)tam_vol == (orc.bits_base + 56U + 7U) / 8U);
+            CONFERE((uint64_t)tam_vol <= orc.limite_bytes);
+            rewind(f);
+            CONFERE(formato_decodificar_imagem(f, &rec) == A1_OK);
+            CONFERE(rec.c == (int)lado && rec.r == (int)lado && rec.mv == mv);
+            CONFERE(memcmp(rec.pData, pixels, total) == 0);
+            pgm_liberar(&rec);
+            CONFERE(fclose(f) == 0);
+
+            /* Confere arredondamento de padding nao nulo em 128x128: u=3 (+71 bits -> 1 bit de padding). */
+            if (lado == 128U) {
+                uint8_t orig_p0 = pixels[0];
+                pixels[0] = 0U;
+                f = tmpfile();
+                CONFERE(f != NULL);
+                CONFERE(v0_codificar_volente(&img, f) == A1_OK);
+                CONFERE(fseek(f, 0L, SEEK_END) == 0);
+                long tam_pad = ftell(f);
+                CONFERE(tam_pad > 0L);
+                CONFERE((uint64_t)tam_pad == (orc.bits_base + 71U + 7U) / 8U);
+                CONFERE((uint64_t)tam_pad <= orc.limite_bytes);
+                rewind(f);
+                CONFERE(formato_decodificar_imagem(f, &rec) == A1_OK);
+                CONFERE(rec.c == 128 && rec.r == 128 && rec.mv == mv);
+                CONFERE(memcmp(rec.pData, pixels, total) == 0);
+                pgm_liberar(&rec);
+                CONFERE(fclose(f) == 0);
+                pixels[0] = orig_p0;
+            }
+        }
+        free(pixels);
+    }
+
+    /* Rejeicao de maxval invalido e amostras acima de maxval sem gravar bytes. */
+    {
+        uint8_t raster[128U * 128U];
+        struct pgm invalida = {PGM_FORMATO_P5, 128, 128, 0, raster};
+        FILE *f = tmpfile();
+        EscritorBits escritor;
+        const CabecalhoA1 cabs_invalidos[] = {
+            {A1_VERSAO, 128U, A1_LADO_BLOCO, 255U, true},
+            {A1_VERSAO, 128U, A1_LADO_BLOCO, 180U, false},
+            {A1_VERSAO, 128U, A1_LADO_BLOCO, 0U, true},
+            {A1_VERSAO, 128U, A1_LADO_BLOCO, 256U, true}
+        };
+        memset(raster, 100, sizeof raster);
+        CONFERE(f != NULL);
+        CONFERE(iniciar_escritor(&escritor, f) == BITSTREAM_OK);
+        for (size_t k = 0U; k < sizeof cabs_invalidos / sizeof cabs_invalidos[0]; k++) {
+            CONFERE(a1_escrever_cabecalho(&escritor, &cabs_invalidos[k]) == A1_ERR_MAXVAL);
+        }
+        CONFERE(escritor.bits_escritos == 0U);
+        CONFERE(v0_codificar_volente(&invalida, f) == A1_ERR_MAXVAL);
+        invalida.mv = -1;
+        CONFERE(v0_codificar_volente(&invalida, f) == A1_ERR_MAXVAL);
+        invalida.mv = 256;
+        CONFERE(v0_codificar_volente(&invalida, f) == A1_ERR_MAXVAL);
+        invalida.mv = 180;
+        raster[128U * 128U - 1U] = 181U;
+        CONFERE(v0_codificar_volente(&invalida, f) == A1_ERR_TOM_FORA_FAIXA);
+        CONFERE(ftell(f) == 0L);
+        CONFERE(fclose(f) == 0);
+
+        /* Propagacao de erro real de escrita em fluxo somente leitura. */
+        raster[128U * 128U - 1U] = 100U;
+        (void)remove(caminho_ro);
+        FILE *cria = fopen(caminho_ro, "wb");
+        CONFERE(cria != NULL && fclose(cria) == 0);
+        FILE *somente_leitura = fopen(caminho_ro, "rb");
+        CONFERE(somente_leitura != NULL);
+        CONFERE(v0_codificar_volente(&invalida, somente_leitura) == A1_ERR_IO);
+        CONFERE(fclose(somente_leitura) == 0);
+        CONFERE(remove(caminho_ro) == 0);
+    }
 }
 
 static void testar_candidato_real(void) {
@@ -207,6 +375,7 @@ static void testar_vetor_b1(void) {
 
 int main(void) {
     testar_orcamento();
+    testar_orcamento_vs_serializador();
     testar_regras_gulosas();
     testar_oraculos();
     testar_candidato_real();
