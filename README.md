@@ -53,6 +53,7 @@ Os módulos **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test
 - `make check-a2` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte da estratégia A2 (corte ótimo de menor erro SSE no formato A1, vetores unitários, oráculo exaustivo, duas imagens sintéticas `128×128` e regressões de CLI).
 - `make check-v0` — testa os dois modos do formato V0 e o fluxo Base B com imagens sintéticas.
 - `make check-volente` — testa candidatos, orçamento da Categoria B, desempates e o oráculo exato pequeno do seletor guloso.
+- `make bancada-mapa-parcial` e `make check-mapa-parcial` — compilam e verificam a [simulação de candidatos experimentais 4×4 da Categoria B](experimentos/b_mapa_parcial/README.md).
 - `make check-metricas` — compila `./encoder`, `./decoder`, `./avaliador` e executa a suíte numérica, de CSV, de erros e de ponta a ponta.
 - `make all` — compila `encoder`, `decoder`, `avaliador` e todos os binários de teste em `build/`.
 - `make check` — executa todas as suítes ativas (`check-bitstream`, `check-pgm`, `check-ambtc`, `check-a0`, `check-a1`, `check-a2`, `check-v0`, `check-volente` e `check-metricas`).
