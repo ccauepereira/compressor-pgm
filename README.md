@@ -17,7 +17,7 @@ Este README explica o projeto pelo que cada parte faz. Os nomes internos curtos 
 
 A imagem original passa pelo codificador, que representa regiões usando poucos valores e mapas de bits. O arquivo comprimido guarda o que o decodificador precisa para reconstruir a imagem. O avaliador compara a reconstrução com a original.
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     PGM["Imagem original PGM"] --> ENC["Codificador"]
     ENC --> BIN["Arquivo comprimido"]
@@ -27,7 +27,7 @@ flowchart LR
     REC --> MET
     BIN --> MET
     MET --> CSV["Métricas e CSV"]
-\`\`\`
+```
 
 O decodificador recebe somente o arquivo comprimido. Ele não precisa da imagem original para reconstruir os pixels.
 
@@ -44,7 +44,7 @@ Neste projeto, o bloco de referência tem **4×4 pixels**:
 
 Um bit do mapa não guarda o valor original do pixel; ele escolhe entre os dois tons transmitidos.
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     B["Bloco original 4×4"] --> C["Separar em dois grupos"]
     C --> T["Calcular dois tons"]
@@ -52,7 +52,7 @@ flowchart LR
     T --> R["Tons + mapa"]
     M --> R
     R --> D["Reconstruir 16 pixels"]
-\`\`\`
+```
 
 Na Figura 3 do enunciado, a divisão clássica produz os tons **194** e **25** e o mapa **0xC711**. O exemplo completo, com somas, posições e matriz reconstruída, está em [docs/ambtc.md](docs/ambtc.md).
 
@@ -86,7 +86,7 @@ O codificador mede o SSE das duas reconstruções. Quando a detalhada reduz o er
 
 O VOLANTE ordena as opções pela redução de SSE por bit adicional. Compara essas razões por multiplicação cruzada em inteiros, sem arredondar a divisão. Em caso de empate, prefere o menor custo adicional e depois a posição mais cedo na imagem. Se uma opção não cabe no orçamento restante, pula para a próxima que talvez caiba.
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     I["Analisar macrobloco 8×8"] --> S["Medir opção econômica"]
     I --> D["Medir quatro blocos AMBTC 4×4"]
@@ -98,7 +98,7 @@ flowchart TD
     F -- "Não" --> N["Pular e testar a próxima"]
     P --> R["Gravar na ordem da imagem"]
     N --> R
-\`\`\`
+```
 
 **Os bits não são retirados de um macrobloco para serem transferidos a outro.** O codificador começa com todos na opção econômica e usa a folga total do arquivo para escolher promoções. O método é guloso e determinístico; não garante a combinação global de menor erro.
 
@@ -136,25 +136,25 @@ O relatório da maratona registra suítes C e Python, compilação com avisos es
 
 Na raiz do repositório:
 
-\`\`\`sh
+```sh
 make encoder decoder avaliador
 make check
-\`\`\`
+```
 
 Exemplo básico:
 
-\`\`\`sh
+```sh
 ./encoder entrada.pgm comprimida.bin
 ./decoder comprimida.bin reconstruida.pgm
 ./avaliador entrada.pgm reconstruida.pgm comprimida.bin --csv resultados.csv
-\`\`\`
+```
 
 Para escolher a busca de menor erro ou o VOLANTE, a CLI atual exige opções com identificadores internos:
 
-\`\`\`sh
+```sh
 ./encoder entrada.pgm comprimida.bin --formato a1 --corte otimo
 ./encoder entrada.pgm comprimida.bin --formato v0 --volente guloso
-\`\`\`
+```
 
 Os identificadores nas opções existem por compatibilidade com o código. Neste documento, as implementações são chamadas pelo que fazem. Consulte as opções disponíveis com ./encoder --ajuda e ./decoder --ajuda.
 
