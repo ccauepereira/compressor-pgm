@@ -1,0 +1,11 @@
+data=2026-12-10T18:55:07+00:00
+branch=trabalho-final
+commit=d214822750a9f5a08ee66d8a545f7069ec06984a
+compilador=gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+flags=-Wall -Wextra -pedantic -std=c11 (0 avisos)
+build=make -f bruno/Makefile.bruno all
+imagens=39 (dados/oficiais), SHA-256 39/39 iguais a experimentos/a0/entradas.sha256
+categoria_b=./encoder IMG BIN --formato v0 --volente guloso
+categoria_a=./encoder IMG BIN --formato a1 --corte otimo
+depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros P --csv resultados.csv
+validar_imagens=PGM 148/0, RECONSTRUCAO_V0 1248/0, MAXVAL 624/0 (verificacoes/falhas)
