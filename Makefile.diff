@@ -1,0 +1,152 @@
+--- Makefile
++++ bruno/Makefile.bruno
+@@ -1,7 +1,19 @@
++# [Bruno] Versao proposta do Makefile. Fica em bruno/ e roda da raiz:
++# [Bruno]   make -f bruno/Makefile.bruno check
++# [Bruno] Todas as linhas acrescentadas ou alteradas tem um comentario [Bruno].
+ CC = gcc
+ CFLAGS = -Wall -Wextra -pedantic -std=c11
+ LDFLAGS = -lm
+ .DEFAULT_GOAL := help
++# [Bruno] No Windows (MinGW) o gcc grava encoder.exe; sem o sufixo, o make
++# [Bruno] religava os programas a cada chamada e o clean deixava os .exe.
++EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
++# [Bruno] Interpretador usado pelas suites Python que ja existiam em tests/.
++PYTHON ?= python3
++# [Bruno] Pastas lidas por validar-imagens (os PGMs nao vao para o Git).
++IMAGENS = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
++# [Bruno] Pasta das suites novas (fora de tests/ para nao misturar com as da equipe).
++BRUNO_TESTS = bruno/tests
+ 
+ # Trabalho Final: compressor de imagens PGM com AMBTC.
+ BUILD_DIR = build
+@@ -14,13 +26,19 @@
+ OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
+ 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_a0 $(BUILD_DIR)/test_a1 \
+ 	$(BUILD_DIR)/test_a2 $(BUILD_DIR)/test_v0 \
+-	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
++	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas \
++	$(BUILD_DIR)/test_reconstrucao_v0 $(BUILD_DIR)/test_maxval
++# [Bruno] Linha acima: entram as suites de reconstrucao/SSE e de maxval.
++# [Bruno] Nomes dos programas com o sufixo do sistema (vazio no Linux, .exe no Windows).
++PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
+ OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
+ 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
+ 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
+ 
+ .PHONY: all check check-bitstream check-pgm check-ambtc check-a0 check-a1 \
+-	check-a2 check-v0 check-volente check-metricas clean help
++	check-a2 check-v0 check-volente check-metricas clean help \
++	check-reconstrucao check-maxval check-python check-completo validar-imagens
++# [Bruno] Linha acima: alvos novos.
+ 
+ # Cria a pasta dos objetos quando necessário.
+ $(BUILD_DIR):
+@@ -61,17 +79,31 @@
+ $(BUILD_DIR)/test_v0.o: include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_volente_btv.o: include/volente_btv.h include/formato_v0.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_metricas.o: include/metricas.h include/pgm.h
++# [Bruno] As duas suites novas ficam em bruno/tests; dependencias conferidas com gcc -MM.
++$(BUILD_DIR)/test_reconstrucao_v0.o: $(BRUNO_TESTS)/test_reconstrucao_v0.c include/metricas.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
++	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
++$(BUILD_DIR)/test_maxval.o: $(BRUNO_TESTS)/test_maxval.c include/metricas.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
++	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+ 
+ # Os executáveis usam as mesmas implementações; nenhum módulo é embutido no .c.
+-encoder: $(BUILD_DIR)/encoder.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++# [Bruno] As regras reais usam o nome com $(EXE); os nomes curtos so apontam para elas.
++encoder$(EXE): $(BUILD_DIR)/encoder.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
+-decoder: $(BUILD_DIR)/decoder.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++decoder$(EXE): $(BUILD_DIR)/decoder.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
+-avaliador: $(BUILD_DIR)/avaliador.o $(BUILD_DIR)/metricas.o $(BUILD_DIR)/pgm.o
++avaliador$(EXE): $(BUILD_DIR)/avaliador.o $(BUILD_DIR)/metricas.o $(BUILD_DIR)/pgm.o
+ 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+ 
++# [Bruno] No Linux EXE e vazio e estes apelidos nao sao criados (evita regra circular).
++ifneq ($(EXE),)
++.PHONY: encoder decoder avaliador
++encoder: encoder$(EXE)
++decoder: decoder$(EXE)
++avaliador: avaliador$(EXE)
++endif
++
+ # Cada suíte C tem seu executável próprio e liga apenas os módulos necessários.
+ $(BUILD_DIR)/test_bitstream: $(BUILD_DIR)/test_bitstream.o $(BUILD_DIR)/bitstream.o
+ 	$(CC) $(CFLAGS) $^ -o $@
+@@ -100,8 +132,17 @@
+ $(BUILD_DIR)/test_metricas: $(BUILD_DIR)/test_metricas.o $(BUILD_DIR)/metricas.o $(BUILD_DIR)/pgm.o
+ 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+ 
++# [Bruno] Suite nova: decoder de referencia independente + SSE pixel a pixel.
++$(BUILD_DIR)/test_reconstrucao_v0: $(BUILD_DIR)/test_reconstrucao_v0.o $(BUILD_DIR)/metricas.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
++
++# [Bruno] Suite nova: maxval (nivel maximo) na leitura, no V0 e no avaliador.
++$(BUILD_DIR)/test_maxval: $(BUILD_DIR)/test_maxval.o $(BUILD_DIR)/metricas.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
++
+ # all compila os três programas e todas as suítes; check também as executa.
+-all: encoder decoder avaliador $(OBJETOS_TESTES)
++# [Bruno] Usa $(PROGRAMAS) para gerar os nomes certos no Windows.
++all: $(PROGRAMAS) $(OBJETOS_TESTES)
+ 
+ check-bitstream: $(BUILD_DIR)/test_bitstream
+ 	./$<
+@@ -130,7 +171,31 @@
+ check-metricas: encoder decoder avaliador $(BUILD_DIR)/test_metricas
+ 	./$(BUILD_DIR)/test_metricas
+ 
+-check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-volente check-metricas
++# [Bruno] Executa a suite de reconstrucao e SSE em imagens sinteticas.
++check-reconstrucao: $(BUILD_DIR)/test_reconstrucao_v0
++	./$<
++
++# [Bruno] Executa a suite de maxval em imagens sinteticas.
++check-maxval: $(BUILD_DIR)/test_maxval
++	./$<
++
++# [Bruno] As duas suites Python ja existiam em tests/, mas nenhum alvo as executava.
++check-python: $(PROGRAMAS)
++	$(PYTHON) tests/test_volente_integracao.py
++	$(PYTHON) -m unittest tests/test_avaliar_lote.py
++
++# [Bruno] check agora inclui as duas suites C novas (linha alterada).
++check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-volente check-metricas check-reconstrucao check-maxval
++
++# [Bruno] check mais as suites Python (precisa de python3 instalado).
++check-completo: check check-python
++
++# [Bruno] Roda leitura PGM, reconstrucao/SSE e maxval nas imagens de dados/.
++validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_reconstrucao_v0 $(BUILD_DIR)/test_maxval
++	@if [ -z "$(strip $(IMAGENS))" ]; then echo "Nenhum PGM em dados/oficiais ou dados/exemplos."; exit 1; fi
++	./$(BUILD_DIR)/test_pgm $(IMAGENS)
++	./$(BUILD_DIR)/test_reconstrucao_v0 $(IMAGENS)
++	./$(BUILD_DIR)/test_maxval $(IMAGENS)
+ 
+ help:
+ 	@echo "all             - compila encoder, decoder, avaliador e todas as suites"
+@@ -146,12 +211,19 @@
+ 	@echo "check-v0        - compila e executa os testes do formato V0 e Base B"
+ 	@echo "check-volente   - compila e executa o seletor VOLENTE BTV"
+ 	@echo "check-metricas  - compila e executa os testes de métricas e CSV"
++	@echo "check-reconstrucao - decoder de referencia independente e SSE pixel a pixel (V0)"
++	@echo "check-maxval    - maxval na leitura PGM, no V0 e no avaliador"
++	@echo "check-python    - executa as suites Python de tests/ (integracao VOLENTE e lote)"
+ 	@echo "check           - executa todas as suítes C disponíveis"
++	@echo "check-completo  - check mais as suites Python"
++	@echo "validar-imagens - roda PGM, reconstrucao/SSE e maxval nas imagens de dados/"
+ 	@echo "clean           - remove executáveis, objetos e temporários conhecidos de build/"
+ 
+ # Remove só artefatos conhecidos; preserva qualquer outro arquivo em build/.
++# [Bruno] Tambem apaga os .exe do Windows e os temporarios de test_maxval.
+ clean:
+-	rm -f encoder decoder avaliador $(OBJETOS_COMPILADOS) $(OBJETOS_TESTES) \
++	rm -f encoder decoder avaliador $(PROGRAMAS) $(OBJETOS_COMPILADOS) $(OBJETOS_TESTES) \
++		$(addsuffix .exe,$(OBJETOS_TESTES)) $(BUILD_DIR)/maxval_tmp_* \
+ 		$(BUILD_DIR)/tmp_bitstream_io.bin $(BUILD_DIR)/pgm_fixture.tmp \
+ 		$(BUILD_DIR)/pgm_saida.tmp "$(BUILD_DIR)/pgm professor entrada.pgm" \
+ 		"$(BUILD_DIR)/pgm professor saida.pgm" $(BUILD_DIR)/a0_test_* \
