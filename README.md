@@ -113,6 +113,7 @@ flowchart TD
 | **Implementação 5 — Base da Categoria B** | Usa macroblocos 8×8 com a opção econômica de um tom, contando cabeçalho e padding no limite. |
 | **Implementação 6 — VOLANTE** | Escolhe quais macroblocos recebem a representação detalhada, respeitando o orçamento físico de 1,0 bpp. |
 | **Implementação 7 — Validação adversarial e lote oficial** | Verifica taxa, reconstrução, decodificador, reprodutibilidade e as 39 imagens oficiais. |
+| **Implementação 8 — V1 interpolado** | Compara modos uniforme, mapa interpolado 4×4→8×8, mapa completo 8×8 e quatro AMBTC 4×4 sob o mesmo orçamento. |
 
 As implementações 5 e 6 usam o mesmo formato de arquivo. O decodificador identifica as opções pelo cabeçalho e reconstrói cada macrobloco na ordem correta.
 
@@ -154,6 +155,7 @@ Para escolher a busca de menor erro ou o VOLANTE, a CLI atual exige opções com
 ```sh
 ./encoder entrada.pgm comprimida.bin --formato a1 --corte otimo
 ./encoder entrada.pgm comprimida.bin --formato v0 --volente guloso
+./encoder entrada.pgm comprimida-v1.bin --formato v1
 ```
 
 Os identificadores nas opções existem por compatibilidade com o código. Neste documento, as implementações são chamadas pelo que fazem. Consulte as opções disponíveis com ./encoder --ajuda e ./decoder --ajuda.
@@ -165,7 +167,7 @@ Os identificadores nas opções existem por compatibilidade com o código. Neste
 | Programas | apps/encoder.c, apps/decoder.c, apps/avaliador.c | Argumentos e ligação entre os módulos. |
 | Leitura e escrita PGM | include/pgm.h, src/pgm.c | Cabeçalho, dimensões, intensidade máxima e pixels. |
 | AMBTC 4×4 | include/ambtc.h, src/ambtc.c | Tons, mapa, reconstrução e cálculo do SSE. |
-| Representações e formatos binários | include/formato_a0.h, include/formato_a1.h, include/formato_v0.h e arquivos correspondentes em src/ | Cabeçalho, sinalização, custos e serialização. |
+| Representações e formatos binários | include/formato_a0.h, include/formato_a1.h, include/formato_v0.h, include/formato_v1.h e arquivos correspondentes em src/ | Cabeçalho, sinalização, custos e serialização. |
 | VOLANTE | include/volente_btv.h, src/volente_btv.c | Ordenação dos candidatos e seleção sob a folga de bits. |
 | Fluxo de bits | include/bitstream.h, src/bitstream.c | Leitura/escrita contínua, padding e erros de entrada/saída. |
 | Métricas | include/metricas.h, src/metricas.c | SSE, MSE, PSNR, bpp e CSV. |

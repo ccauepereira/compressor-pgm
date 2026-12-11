@@ -10,17 +10,18 @@ INC_DIR = include
 # Objetos compartilhados pelo encoder, decoder e pelos testes.
 OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
 OBJETOS_FORMATOS = $(BUILD_DIR)/formato_a0.o $(BUILD_DIR)/formato_a1.o \
-	$(BUILD_DIR)/formato_v0.o $(BUILD_DIR)/volente_btv.o
+	$(BUILD_DIR)/formato_v0.o $(BUILD_DIR)/formato_v1.o \
+	$(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/volente_btv.o
 OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_a0 $(BUILD_DIR)/test_a1 \
 	$(BUILD_DIR)/test_a2 $(BUILD_DIR)/test_v0 \
-	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
+	$(BUILD_DIR)/test_v1 $(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
 OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
 
 .PHONY: all check check-bitstream check-pgm check-ambtc check-a0 check-a1 \
-	check-a2 check-v0 check-volente check-metricas clean help
+	check-a2 check-v0 check-v1 check-volente check-metricas clean help
 
 # Cria a pasta dos objetos quando necessário.
 $(BUILD_DIR):
@@ -41,12 +42,14 @@ $(BUILD_DIR)/formato_a0.o: include/formato_a0.h include/ambtc.h include/bitstrea
 $(BUILD_DIR)/formato_a1.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/formato_v0.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/volente_btv.o: include/volente_btv.h
+$(BUILD_DIR)/formato_v1.o: src/formato_interno.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+$(BUILD_DIR)/interpolacao_mapa.o: include/interpolacao_mapa.h
 $(BUILD_DIR)/metricas.o: include/metricas.h include/pgm.h
 
-$(BUILD_DIR)/encoder.o: apps/encoder.c include/formato_v0.h include/volente_btv.h include/formato_a0.h include/formato_a1.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/encoder.o: apps/encoder.c include/formato_v0.h include/formato_v1.h include/volente_btv.h include/formato_a0.h include/formato_a1.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/decoder.o: apps/decoder.c include/formato_v0.h include/volente_btv.h include/formato_a0.h include/formato_a1.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/decoder.o: apps/decoder.c include/formato_v0.h include/formato_v1.h include/volente_btv.h include/formato_a0.h include/formato_a1.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/avaliador.o: apps/avaliador.c include/metricas.h include/pgm.h | $(BUILD_DIR)
@@ -59,6 +62,7 @@ $(BUILD_DIR)/test_a0.o: include/formato_a0.h include/ambtc.h include/bitstream.h
 $(BUILD_DIR)/test_a1.o: include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_a2.o: include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_v0.o: include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+$(BUILD_DIR)/test_v1.o: include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_volente_btv.o: include/volente_btv.h include/formato_v0.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_metricas.o: include/metricas.h include/pgm.h
 
@@ -94,6 +98,9 @@ $(BUILD_DIR)/test_a2: $(BUILD_DIR)/test_a2.o $(BUILD_DIR)/formato_a1.o $(BUILD_D
 $(BUILD_DIR)/test_v0: $(BUILD_DIR)/test_v0.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@
 
+$(BUILD_DIR)/test_v1: $(BUILD_DIR)/test_v1.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+	$(CC) $(CFLAGS) $^ -o $@
+
 $(BUILD_DIR)/test_volente_btv: $(BUILD_DIR)/test_volente_btv.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@
 
@@ -124,13 +131,16 @@ check-a2: encoder decoder avaliador $(BUILD_DIR)/test_a2
 check-v0: encoder decoder avaliador $(BUILD_DIR)/test_v0
 	./$(BUILD_DIR)/test_v0
 
+check-v1: encoder decoder $(BUILD_DIR)/test_v1
+	./$(BUILD_DIR)/test_v1
+
 check-volente: encoder decoder $(BUILD_DIR)/test_volente_btv
 	./$(BUILD_DIR)/test_volente_btv
 
 check-metricas: encoder decoder avaliador $(BUILD_DIR)/test_metricas
 	./$(BUILD_DIR)/test_metricas
 
-check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-volente check-metricas
+check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-v1 check-volente check-metricas
 
 help:
 	@echo "all             - compila encoder, decoder, avaliador e todas as suites"
@@ -144,6 +154,7 @@ help:
 	@echo "check-a1        - compila e executa os testes do formato A1"
 	@echo "check-a2        - compila e executa os testes da estratégia A2"
 	@echo "check-v0        - compila e executa os testes do formato V0 e Base B"
+	@echo "check-v1        - compila e executa os testes do formato V1 interpolado"
 	@echo "check-volente   - compila e executa o seletor VOLENTE BTV"
 	@echo "check-metricas  - compila e executa os testes de métricas e CSV"
 	@echo "check           - executa todas as suítes C disponíveis"

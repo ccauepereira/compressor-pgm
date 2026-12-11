@@ -571,8 +571,10 @@ A0Erro a0_publicar_temporario(const char *caminho_temp, const char *caminho_dest
         remove(caminho_temp);
         return A0_ERR_IO;
     }
-    // O arquivo vazio e nosso. Em Linux, rename o substitui pelo resultado.
-    if (fclose(reserva) != 0 || rename(caminho_temp, caminho_destino) != 0) {
+    // Em Windows, rename nao substitui o arquivo vazio reservado. Removemos
+    // somente a reserva que acabamos de criar antes de publicar o temporario.
+    if (fclose(reserva) != 0 || remove(caminho_destino) != 0 ||
+        rename(caminho_temp, caminho_destino) != 0) {
         remove(caminho_destino);
         remove(caminho_temp);
         return A0_ERR_IO;

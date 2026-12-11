@@ -18,11 +18,14 @@
 #include "formato_v0.h"
 
 #define V0_CODIGO_BLOCO_8X8 1U
+#define V1_VERSAO 4U
+#define V1_CODIGO_BLOCO_8X8 1U
 
 /* Envelope comum aos formatos. Os leitores A1 mantêm o conjunto
  * de versões que aceitavam antes do despacho V0. */
 A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
-                             bool aceitar_v0, CabecalhoA1 *cabecalho_saida);
+                             bool aceitar_v0, bool aceitar_v1,
+                             CabecalhoA1 *cabecalho_saida);
 A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho);
 A1Erro formato_decodificar_payload_a(LeitorBits *leitor, const CabecalhoA1 *cabecalho,
                                      struct pgm *imagem_saida);

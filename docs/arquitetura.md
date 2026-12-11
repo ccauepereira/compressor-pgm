@@ -2,7 +2,7 @@
 
 Este documento define a organização modular planejada para o compressor de imagens PGM baseado em **AMBTC (Absolute Moment Block Truncation Coding)** na branch `trabalho-final`.
 
-> **Estado atual:** os módulos **bitstream**, **PGM**, **AMBTC 4×4**, formatos A0/A1/V0, estratégias A2 e primeira seleção VOLENTE BTV estão compilados e testados em bancadas sintéticas. As rodadas A0, A1 e A2 nas 39 imagens oficiais estão preservadas em `experimentos/a0/`, `experimentos/a1/` e `experimentos/a2/`. A medição do V0/volante nas imagens oficiais, a regra de PSNR infinito na classificação e o tempo no laboratório seguem pendentes. O código da fase anterior está preservado no histórico Git.
+> **Estado atual:** os módulos **bitstream**, **PGM**, **AMBTC 4×4**, formatos A0/A1/V0/V1, estratégias A2, VOLENTE BTV e o mapa interpolado estão compilados e testados em bancadas sintéticas. As rodadas A0, A1 e A2 nas 39 imagens oficiais estão preservadas em `experimentos/a0/`, `experimentos/a1/` e `experimentos/a2/`. A medição comparativa do V1 nas imagens oficiais, a regra de PSNR infinito na classificação e o tempo no laboratório seguem pendentes. O código da fase anterior está preservado no histórico Git.
 
 ---
 
@@ -276,7 +276,7 @@ A A1 mantém o mesmo envelope compacto da A0 (`2` bytes quando `maxval == 255`; 
 | `1024×1024` | `AB 38` | `AB 58` | `AB 59 B4` |
 
 - **Assinatura:** `0xAB` (qualquer outro byte retorna `A1_ERR_ASSINATURA`).
-- **Versão (bits `7..5`):** validada antes de interpretar os demais campos do byte 1. Versão `1` despacha para leitura de blocos A0 (`a0_ler_bloco`); versão `2` despacha para blocos A1 (`a1_ler_bloco`); qualquer outra (`0`, `3..7`) retorna `A1_ERR_VERSAO`.
+- **Versão (bits `7..5`):** validada antes de interpretar os demais campos do byte 1. Versão `1` despacha para leitura de blocos A0 (`a0_ler_bloco`); versão `2` despacha para blocos A1 (`a1_ler_bloco`); versão `3` despacha para V0 e versão `4` para V1; as demais (`0`, `5..7`) retornam `A1_ERR_VERSAO`.
 - **Dimensões e bloco:** mesmos códigos da A0 (`00..11` = `128/256/512/1024`; apenas bloco `00` = `4×4` é aceito; `01`, `10` e `11` permanecem reservados).
 - **`maxval`:** `flag = 0` implica `255`; `flag = 1` lê byte 2 exigindo `1..254` (`0` e `255` explícito são rejeitados).
 
@@ -447,6 +447,14 @@ Os macroblocos 8×8 são percorridos por linhas da esquerda para a direita. Os b
 O fluxo é contínuo entre quadrantes e macroblocos. Só o último byte pode ter 0 a 7 bits de preenchimento, todos zero. O decoder rejeita assinatura, versão ou código de bloco inválidos, `maxval` explícito inválido, tom fora da faixa, sub-bloco A1 não canônico, truncamento de campos, padding não zero e byte extra. O formato não tem checksum. Uma alteração de bits também pode resultar em outro arquivo válido.
 
 `src/formato_v0.c` usa o mesmo leitor e escritor por `FILE *`, chama `a1_escrever_bloco` e `a1_ler_bloco` no modo detalhado e reconstrói cada quadrante com o núcleo AMBTC. A flag sinaliza a representação do macrobloco. Ela não codifica como os tons do modo detalhado foram escolhidos. A interface PGM de Daniel e o avaliador são os mesmos para todos os formatos. O despacho lê um cabeçalho e segue no mesmo fluxo. As funções de leitura dedicadas a A0/A1 retêm as restrições anteriores.
+
+#### Formato V1 com mapa interpolado
+
+O V1 (`versão 4`, `src/formato_v1.c`) preserva o V0 e adiciona candidatos para a mesma janela 8×8. O módulo `src/interpolacao_mapa.c` transforma uma grade binária 4×4 em um mapa 8×8 por interpolação bilinear inteira; valores interpolados maiores ou iguais a 0,5 viram 1. O decoder repete exatamente essa regra, sem precisar da imagem original.
+
+Cada macrobloco V1 usa um prefixo compatível com o custo do V0: `0` seguido de um tom diferente de `255` representa um tom (9 bits), e `1` representa quatro blocos AMBTC 4×4 (65 a 125 bits). O prefixo `0`, o byte `255` e dois bits de escape representam um tom 255 (11 bits), o mapa interpolado (43 bits) ou o mapa 8×8 completo (91 bits). Os tons dos modos de mapa são recalculados sobre a partição que será reconstruída, e o mapa é normalizado para que o bit 1 selecione o tom alto.
+
+O encoder analisa todos os candidatos, mede o SSE reconstruído e seleciona no máximo um modo por macrobloco sob o orçamento físico de 1 bpp. A seleção usa uma penalização ganho/custo e trocas locais; candidatos interpolados ou completos que sejam piores que o detalhamento AMBTC 4×4 do mesmo macrobloco não entram na seleção. Isso impede que a economia de mapa aumente o erro sem benefício mensurável. O V1 é experimental e deve ser comparado ao V0 no lote oficial antes de ser usado na entrega.
 
 A CLI `./encoder entrada.pgm saida.bin --formato v0` produz apenas modo 0. Seu tom é `(soma + 32) / 64` com divisão inteira e soma em `uint32_t` de no máximo 16.320. O empate em 0,5 sobe e a média permanece dentro de `maxval`. Com `--volente guloso`, o encoder cria um candidato detalhado por macrobloco com quatro AMBTC A2 4×4. O SSE é calculado sobre os pixels reconstruídos por esses mesmos candidatos; o custo detalhado usa `a1_converter_de_ambtc` para distinguir as representações de 16 e 31 bits já usadas pela serialização A1.
 
