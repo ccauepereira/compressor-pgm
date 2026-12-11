@@ -210,6 +210,8 @@ Na versão de apresentação, retire os comentários do corpo dos fontes exibido
 
 ## Declaração de uso de IA
 
+Na Sessão 01 da frente VOLANTE, o **ChatGPT (GPT-6.2)** auxiliou no planejamento das tarefas, na elaboração dos prompts, na fundamentação matemática, na orientação didática e na revisão técnica independente assistida por IA. O **Codex** inspecionou o repositório local, elaborou a documentação, conferiu as fórmulas e executou os testes focados em build isolado. A revisão técnica assistida conferiu as fórmulas, os contraexemplos e os contratos no código de `da4f813`. A revisão humana aguarda confirmação, e a validação nas 39 imagens oficiais continua pendente. O registro detalha os prompts, os arquivos afetados e as verificações executadas. [Registro da Sessão 01](experimentos/marcela_volante_b/README.md#declaração-de-uso-de-ia)
+
 Nesta etapa de organização inicial da branch `trabalho-final`, foi utilizado assistente de IA (Antigravity) para:
 
 1. Inspecionar o estado do repositório, branches e alvos existentes baseados em `fase-1.0-runtime-hardening`.

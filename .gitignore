@@ -60,3 +60,6 @@ Thumbs.db
 coverage/
 __pycache__/
 *.pyc
+
+# Materiais individuais de estudo da Marcela
+/estudos_marcela/
