@@ -1,0 +1,439 @@
+--- a/Makefile
++++ b/Makefile
+@@ -15,13 +15,14 @@
+ OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
+ 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_a0 $(BUILD_DIR)/test_a1 \
+ 	$(BUILD_DIR)/test_a2 $(BUILD_DIR)/test_v0 \
+-	$(BUILD_DIR)/test_v1 $(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
++	$(BUILD_DIR)/test_v1 $(BUILD_DIR)/test_v1_lambda \
++	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
+ OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
+ 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
+ 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
+ 
+ .PHONY: all check check-bitstream check-pgm check-ambtc check-a0 check-a1 \
+-	check-a2 check-v0 check-v1 check-volente check-metricas clean help
++	check-a2 check-v0 check-v1 check-v1-lambda check-volente check-metricas clean help
+ 
+ # Cria a pasta dos objetos quando necessário.
+ $(BUILD_DIR):
+@@ -42,7 +43,7 @@
+ $(BUILD_DIR)/formato_a1.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/formato_v0.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/volente_btv.o: include/volente_btv.h
+-$(BUILD_DIR)/formato_v1.o: src/formato_interno.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
++$(BUILD_DIR)/formato_v1.o: src/formato_interno.h src/formato_v1_lambda.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/interpolacao_mapa.o: include/interpolacao_mapa.h
+ $(BUILD_DIR)/metricas.o: include/metricas.h include/pgm.h
+ 
+@@ -63,6 +64,7 @@
+ $(BUILD_DIR)/test_a2.o: include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_v0.o: include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_v1.o: include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
++$(BUILD_DIR)/test_v1_lambda.o: src/formato_v1_lambda.h src/formato_interno.h include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_volente_btv.o: include/volente_btv.h include/formato_v0.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_metricas.o: include/metricas.h include/pgm.h
+ 
+@@ -101,6 +103,9 @@
+ $(BUILD_DIR)/test_v1: $(BUILD_DIR)/test_v1.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
++$(BUILD_DIR)/test_v1_lambda: $(BUILD_DIR)/test_v1_lambda.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++	$(CC) $(CFLAGS) $^ -o $@
++
+ $(BUILD_DIR)/test_volente_btv: $(BUILD_DIR)/test_volente_btv.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
+@@ -134,13 +139,16 @@
+ check-v1: encoder decoder $(BUILD_DIR)/test_v1
+ 	./$(BUILD_DIR)/test_v1
+ 
++check-v1-lambda: encoder decoder $(BUILD_DIR)/test_v1_lambda
++	./$(BUILD_DIR)/test_v1_lambda
++
+ check-volente: encoder decoder $(BUILD_DIR)/test_volente_btv
+ 	./$(BUILD_DIR)/test_volente_btv
+ 
+ check-metricas: encoder decoder avaliador $(BUILD_DIR)/test_metricas
+ 	./$(BUILD_DIR)/test_metricas
+ 
+-check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-v1 check-volente check-metricas
++check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-v1 check-v1-lambda check-volente check-metricas
+ 
+ help:
+ 	@echo "all             - compila encoder, decoder, avaliador e todas as suites"
+@@ -155,6 +163,7 @@
+ 	@echo "check-a2        - compila e executa os testes da estratégia A2"
+ 	@echo "check-v0        - compila e executa os testes do formato V0 e Base B"
+ 	@echo "check-v1        - compila e executa os testes do formato V1 interpolado"
++	@echo "check-v1-lambda - testa viabilidade e regressões da busca lambda V1"
+ 	@echo "check-volente   - compila e executa o seletor VOLENTE BTV"
+ 	@echo "check-metricas  - compila e executa os testes de métricas e CSV"
+ 	@echo "check           - executa todas as suítes C disponíveis"
+--- a/src/formato_v1.c
++++ b/src/formato_v1.c
+@@ -13,6 +13,7 @@
+ /*********************************************************/
+ 
+ #include "formato_v1.h"
++#include "formato_v1_lambda.h"
+ 
+ #include "formato_interno.h"
+ #include "interpolacao_mapa.h"
+@@ -610,6 +611,9 @@
+             if (!valido) {
+                 continue;
+             }
++            if (sse_por_modo(&opcoes[i], modo) >= opcoes[i].sse_uniforme) {
++                continue;
++            }
+             ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
+             custo = custo_por_modo(&opcoes[i], modo) - opcoes[i].custo_uniforme;
+             score = (double)ganho - lambda * (double)custo;
+@@ -626,6 +630,97 @@
+         }
+     }
+     return bits_usados;
++}
++
++A1Erro v1_selecionar_lambda_viavel(const V1OpcoesMacrobloco *opcoes,
++                                  size_t quantidade, uint64_t folga_bits,
++                                  V1Modo *modos, uint64_t *bits_saida,
++                                  double *lambda_saida) {
++    V1Modo *modos_viaveis;
++    double inferior = 0.0;
++    double superior = 0.0;
++    uint64_t bits_viaveis;
++
++    if (opcoes == NULL || modos == NULL || bits_saida == NULL ||
++        quantidade == 0U || quantidade > SIZE_MAX / sizeof(*modos_viaveis)) {
++        return A1_ERR_ARGUMENTO;
++    }
++    modos_viaveis = malloc(quantidade * sizeof(*modos_viaveis));
++    if (modos_viaveis == NULL) {
++        return A1_ERR_MEMORIA;
++    }
++
++    for (size_t i = 0U; i < quantidade; i++) {
++        for (V1Modo modo = V1_INTERPOLADO; modo <= V1_DETALHADO_4X4; modo++) {
++            bool valido = modo == V1_INTERPOLADO ? opcoes[i].interpolado_valido :
++                          modo == V1_COMPLETO ? opcoes[i].completo_valido :
++                          opcoes[i].detalhado_valido;
++            uint32_t custo_total;
++            uint32_t custo_adicional;
++            uint64_t ganho;
++            double razao;
++
++            if (!valido || sse_por_modo(&opcoes[i], modo) >= opcoes[i].sse_uniforme) {
++                continue;
++            }
++            custo_total = custo_por_modo(&opcoes[i], modo);
++            if (custo_total < opcoes[i].custo_uniforme) {
++                free(modos_viaveis);
++                return A1_ERR_INTERNO;
++            }
++            custo_adicional = custo_total - opcoes[i].custo_uniforme;
++            ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
++            if (custo_adicional == 0U) {
++                continue;
++            }
++            razao = (double)ganho / (double)custo_adicional;
++            if (razao > superior) {
++                superior = razao;
++            }
++        }
++    }
++
++    /* O ganho SSE de um macrobloco é limitado por 64*255^2. Somar 1.0 torna
++     * o limite estritamente maior que a maior razão sem arredondar ao empate. */
++    superior += 1.0;
++    bits_viaveis = selecionar_por_lambda(opcoes, quantidade, superior, modos);
++    for (unsigned int rodada = 0U; bits_viaveis > folga_bits && rodada < 64U; rodada++) {
++        superior = superior * 2.0 + 1.0;
++        bits_viaveis = selecionar_por_lambda(opcoes, quantidade, superior, modos);
++    }
++    if (bits_viaveis > folga_bits) {
++        free(modos_viaveis);
++        return A1_ERR_INTERNO;
++    }
++    memcpy(modos_viaveis, modos, quantidade * sizeof(*modos_viaveis));
++
++    for (unsigned int rodada = 0U; rodada < 64U; rodada++) {
++        double meio = inferior + (superior - inferior) / 2.0;
++        uint64_t usado;
++
++        if (meio <= inferior || meio >= superior) {
++            break;
++        }
++        usado = selecionar_por_lambda(opcoes, quantidade, meio, modos);
++        if (usado > folga_bits) {
++            inferior = meio;
++        } else {
++            superior = meio;
++            bits_viaveis = usado;
++            memcpy(modos_viaveis, modos, quantidade * sizeof(*modos_viaveis));
++        }
++    }
++
++    memcpy(modos, modos_viaveis, quantidade * sizeof(*modos));
++    free(modos_viaveis);
++    if (bits_viaveis > folga_bits) {
++        return A1_ERR_INTERNO;
++    }
++    *bits_saida = bits_viaveis;
++    if (lambda_saida != NULL) {
++        *lambda_saida = superior;
++    }
++    return A1_OK;
+ }
+ 
+ A1Erro v1_codificar_volente(const struct pgm *imagem, FILE *saida) {
+@@ -713,39 +808,13 @@
+         orcamento.bits_base += extras_uniformes;
+         orcamento.folga_bits -= extras_uniformes;
+     }
+-    /* A penalizacao lambda escolhe um unico modo por bloco e aproxima a
+-     * solucao de selecao global, evitando que muitos modos baratos expulsem
+-     * todos os modos detalhados. */
+-    {
+-        double inferior = 0.0;
+-        double superior = 1.0;
+-        for (size_t i = 0U; i < quantidade; i++) {
+-            for (V1Modo modo = V1_INTERPOLADO; modo <= V1_DETALHADO_4X4; modo++) {
+-                bool valido = modo == V1_INTERPOLADO ? opcoes[i].interpolado_valido :
+-                              modo == V1_COMPLETO ? opcoes[i].completo_valido :
+-                              opcoes[i].detalhado_valido;
+-                uint32_t custo;
+-                uint64_t ganho;
+-                if (!valido) {
+-                    continue;
+-                }
+-                custo = custo_por_modo(&opcoes[i], modo) - opcoes[i].custo_uniforme;
+-                ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
+-                if (custo != 0U && (double)ganho / (double)custo > superior) {
+-                    superior = (double)ganho / (double)custo;
+-                }
+-            }
+-        }
+-        for (unsigned int rodada = 0U; rodada < 64U; rodada++) {
+-            double meio = (inferior + superior) / 2.0;
+-            uint64_t usado = selecionar_por_lambda(opcoes, quantidade, meio, modos);
+-            if (usado > orcamento.folga_bits) {
+-                inferior = meio;
+-            } else {
+-                superior = meio;
+-            }
+-        }
+-        bits_usados = selecionar_por_lambda(opcoes, quantidade, superior, modos);
++    /* A busca começa e permanece com um limite superior cuja seleção cabe
++     * na folga, inclusive quando a penalização encontra razões empatadas. */
++    erro = v1_selecionar_lambda_viavel(opcoes, quantidade, orcamento.folga_bits,
++                                       modos, &bits_usados, NULL);
++    if (erro != A1_OK || bits_usados > orcamento.folga_bits) {
++        erro = A1_ERR_INTERNO;
++        goto liberar;
+     }
+ 
+     /* Preenche sobras com candidatos em ordem de ganho por bit. */
+--- /dev/null
++++ b/src/formato_v1_lambda.h
+@@ -0,0 +1,11 @@
++#ifndef FORMATO_V1_LAMBDA_INTERNO_H
++#define FORMATO_V1_LAMBDA_INTERNO_H
++
++#include "formato_v1.h"
++
++A1Erro v1_selecionar_lambda_viavel(const V1OpcoesMacrobloco *opcoes,
++                                  size_t quantidade, uint64_t folga_bits,
++                                  V1Modo *modos, uint64_t *bits_saida,
++                                  double *lambda_saida);
++
++#endif
+--- /dev/null
++++ b/tests/test_v1_lambda.c
+@@ -0,0 +1,185 @@
++#include "formato_v1.h"
++#include "../src/formato_interno.h"
++#include "../src/formato_v1_lambda.h"
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++static unsigned int verificacoes;
++
++static void conferir(int ok, const char *expressao, int linha) {
++    verificacoes++;
++    if (!ok) {
++        fprintf(stderr, "V1-LAMBDA: falha na linha %d: %s\n", linha, expressao);
++        exit(EXIT_FAILURE);
++    }
++}
++
++#define CONFERE(expr) conferir((expr), #expr, __LINE__)
++
++static V1OpcoesMacrobloco opcao_com_ganho(uint64_t ganho, uint32_t custo_adicional) {
++    V1OpcoesMacrobloco opcao = {0};
++    opcao.custo_uniforme = 9U;
++    opcao.sse_uniforme = 1000U;
++    opcao.custo_detalhado = opcao.custo_uniforme + custo_adicional;
++    opcao.sse_detalhado = opcao.sse_uniforme - ganho;
++    opcao.detalhado_valido = true;
++    return opcao;
++}
++
++static void testar_orcamento_zero(void) {
++    V1OpcoesMacrobloco opcao = opcao_com_ganho(100U, 56U);
++    V1Modo modo = V1_DETALHADO_4X4;
++    uint64_t bits = UINT64_MAX;
++    double lambda = -1.0;
++
++    CONFERE(v1_selecionar_lambda_viavel(&opcao, 1U, 0U, &modo, &bits, &lambda) == A1_OK);
++    CONFERE(bits == 0U);
++    CONFERE(modo == V1_UM_TOM);
++    CONFERE(lambda > 100.0 / 56.0);
++}
++
++static void testar_razoes_identicas(void) {
++    V1OpcoesMacrobloco opcoes[2] = {
++        opcao_com_ganho(100U, 56U), opcao_com_ganho(100U, 56U)
++    };
++    V1Modo modos[2] = {V1_DETALHADO_4X4, V1_DETALHADO_4X4};
++    uint64_t bits = UINT64_MAX;
++
++    /* As duas promoções empatam em 100/56, mas só uma caberia. */
++    CONFERE(v1_selecionar_lambda_viavel(opcoes, 2U, 56U, modos, &bits, NULL) == A1_OK);
++    CONFERE(bits <= 56U);
++    CONFERE(modos[0] == V1_UM_TOM && modos[1] == V1_UM_TOM);
++}
++
++static void testar_ganho_zero(void) {
++    V1OpcoesMacrobloco opcao = opcao_com_ganho(0U, 56U);
++    V1Modo modo = V1_DETALHADO_4X4;
++    uint64_t bits = UINT64_MAX;
++
++    CONFERE(v1_selecionar_lambda_viavel(&opcao, 1U, 100U, &modo, &bits, NULL) == A1_OK);
++    CONFERE(bits == 0U && modo == V1_UM_TOM);
++}
++
++static void preencher_quadrantes(uint8_t *raster, size_t lado, size_t indice,
++                                 unsigned int maxval) {
++    uint8_t tons[4] = {(uint8_t)(maxval / 5U), (uint8_t)(2U * maxval / 5U),
++                       (uint8_t)(3U * maxval / 5U), (uint8_t)maxval};
++    size_t bx = (indice % (lado / 8U)) * 8U;
++    size_t by = (indice / (lado / 8U)) * 8U;
++    for (size_t y = 0U; y < 8U; y++) {
++        for (size_t x = 0U; x < 8U; x++) {
++            size_t q = (y >= 4U ? 2U : 0U) + (x >= 4U ? 1U : 0U);
++            raster[(by + y) * lado + bx + x] = tons[q];
++        }
++    }
++}
++
++static FILE *codificar_padrao(const uint8_t *raster, int maxval) {
++    struct pgm imagem = {PGM_FORMATO_P5, 128, 128, maxval, (uint8_t *)raster};
++    FILE *arquivo = tmpfile();
++    CONFERE(arquivo != NULL);
++    CONFERE(v1_codificar_volente(&imagem, arquivo) == A1_OK);
++    CONFERE(fflush(arquivo) == 0);
++    return arquivo;
++}
++
++static void conferir_modos(FILE *arquivo, unsigned int maxval,
++                           size_t uniformes, size_t detalhados) {
++    LeitorBits leitor;
++    CabecalhoA1 cabecalho;
++    size_t contagem[4] = {0U, 0U, 0U, 0U};
++
++    rewind(arquivo);
++    CONFERE(iniciar_leitor(&leitor, arquivo) == BITSTREAM_OK);
++    CONFERE(formato_ler_cabecalho(&leitor, true, true, true, &cabecalho) == A1_OK);
++    CONFERE(cabecalho.versao == V1_VERSAO);
++    CONFERE(cabecalho.maxval == maxval);
++    CONFERE(cabecalho.maxval_explicito == (maxval != 255U));
++    for (size_t i = 0U; i < 256U; i++) {
++        MacroblocoV1 bloco;
++        CONFERE(v1_ler_macrobloco(&leitor, maxval, &bloco) == A1_OK);
++        contagem[bloco.modo]++;
++    }
++    CONFERE(finalizar_leitor(&leitor, true) == BITSTREAM_OK);
++    CONFERE(contagem[V1_UM_TOM] == uniformes);
++    CONFERE(contagem[V1_DETALHADO_4X4] == detalhados);
++}
++
++static void testar_quadrantes(unsigned int maxval, size_t esperado_bytes) {
++    const size_t lado = 128U;
++    uint8_t *raster = malloc(lado * lado);
++    struct pgm reconstruida = {0};
++    FILE *arquivo;
++    long bytes;
++    uint64_t sse = 0U;
++
++    CONFERE(raster != NULL);
++    memset(raster, 73, lado * lado);
++    for (size_t i = 0U; i < 256U; i++) {
++        preencher_quadrantes(raster, lado, i, maxval);
++    }
++    arquivo = codificar_padrao(raster, (int)maxval);
++    bytes = ftell(arquivo);
++    CONFERE(bytes == (long)esperado_bytes && (uint64_t)bytes <= lado * lado / 8U);
++    rewind(arquivo);
++    CONFERE(formato_decodificar_imagem(arquivo, &reconstruida) == A1_OK);
++    CONFERE(reconstruida.c == 128 && reconstruida.r == 128 && reconstruida.mv == (int)maxval);
++    for (size_t i = 0U; i < lado * lado; i++) {
++        int delta = (int)raster[i] - (int)reconstruida.pData[i];
++        sse += (uint64_t)(delta * delta);
++    }
++    CONFERE(sse == (maxval == 255U ? UINT64_C(1820720) : UINT64_C(907200)));
++    conferir_modos(arquivo, maxval, 5U, 251U);
++    pgm_liberar(&reconstruida);
++    fclose(arquivo);
++    free(raster);
++}
++
++static void testar_orcamento_exatamente_preenchido(void) {
++    const size_t lado = 128U;
++    uint8_t *raster = malloc(lado * lado);
++    FILE *arquivo;
++
++    CONFERE(raster != NULL);
++    memset(raster, 73, lado * lado);
++    for (size_t i = 0U; i < 251U; i++) {
++        preencher_quadrantes(raster, lado, i, 180U);
++    }
++    arquivo = codificar_padrao(raster, 180);
++    CONFERE(ftell(arquivo) == 2048L);
++    conferir_modos(arquivo, 180U, 5U, 251U);
++    fclose(arquivo);
++    free(raster);
++}
++
++static void testar_uniformes(void) {
++    uint8_t *raster = malloc(128U * 128U);
++    FILE *arquivo;
++
++    CONFERE(raster != NULL);
++    memset(raster, 73, 128U * 128U);
++    arquivo = codificar_padrao(raster, 255);
++    CONFERE(ftell(arquivo) == 290L);
++    conferir_modos(arquivo, 255U, 256U, 0U);
++    fclose(arquivo);
++    memset(raster, 255, 128U * 128U);
++    arquivo = codificar_padrao(raster, 255);
++    CONFERE(ftell(arquivo) == 354L); /* 16 bits + 256 * 11 bits */
++    conferir_modos(arquivo, 255U, 256U, 0U);
++    fclose(arquivo);
++    free(raster);
++}
++
++int main(void) {
++    testar_orcamento_zero();
++    testar_razoes_identicas();
++    testar_ganho_zero();
++    testar_quadrantes(255U, 2047U);
++    testar_quadrantes(180U, 2048U);
++    testar_orcamento_exatamente_preenchido();
++    testar_uniformes();
++    printf("V1-LAMBDA: %u verificacoes, 0 falhas\n", verificacoes);
++    return 0;
++}

@@ -63,3 +63,6 @@ __pycache__/
 
 # Materiais individuais de estudo da Marcela
 /estudos_marcela/
+
+# Patches experimentais auditáveis da frente VOLANTE são evidências versionáveis.
+!experimentos/marcela_volante_b/patches/*.patch
