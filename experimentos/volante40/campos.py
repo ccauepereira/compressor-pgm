@@ -100,8 +100,21 @@ class Campos(Bits):
         if modo == 3:
             return "misto4", self.quadrantes(pred, mapas)
         if modo == 7:
-            if not flags & 2:
-                raise ValueError("borda sem sinalização")
+            if not flags & (2 | 8):
+                raise ValueError("borda ou residual sem sinalização")
+            residual = self.campo("modos", 1) if flags & 2 and flags & 8 else bool(flags & 8)
+            if residual:
+                self.ton(pred)
+                self.campo("geometria", 3)
+                n = self.campo("geometria", 6)
+                for _ in range(n):
+                    if not self.campo("mapas", 1):
+                        continue
+                    ordem = 0
+                    while not self.campo("mapas", 1):
+                        ordem += 1
+                    self.campo("mapas", ordem + 1)
+                return "residual", []
             self.campo("geometria", 13)
         self.tons((1, 2, 2, 0, 3, 4, 4, 2)[modo], pred, modo not in (4, 7))
         if modo in (1, 2):

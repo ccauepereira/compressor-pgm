@@ -14,6 +14,7 @@
 
 #include "volante/misto.h"
 #include "volante/predicao.h"
+#include "volante/residual.h"
 #include "volante/volante.h"
 
 #include <stdlib.h>
@@ -54,6 +55,7 @@ typedef struct {
     uint8_t custos[4][QUAD_TOTAL];
     uint8_t plano[4];
     BordaVolante borda;
+    int16_t coeficientes[64];
     uint8_t ancora;
     uint8_t flags;
     bool versao6;
@@ -423,8 +425,20 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
         }
         if ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U) {
             bloco->borda = predicao_analisar_borda(pixels, passo);
-            registrar(grade, 16U + custo_tons_bloco(bloco, bloco->borda.tom, 2U, false),
+            unsigned int subtipo = (bloco->flags & VOLANTE_PRED_RESIDUAL) != 0U;
+            registrar(grade, 16U + subtipo + custo_tons_bloco(bloco, bloco->borda.tom, 2U, false),
                       bloco->borda.sse, MISTO_BORDA);
+        }
+        if ((bloco->flags & VOLANTE_PRED_RESIDUAL) != 0U) {
+            CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS];
+            unsigned int prefixo = custo_uniforme + ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U);
+            residual_analisar(pixels, passo, v4->uniforme.tom, maxval, bloco->coeficientes, opcoes);
+            for (size_t i = 0U; i < sizeof(opcoes) / sizeof(*opcoes); i++) {
+                CandidatoResidual r = opcoes[i];
+                if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
+                unsigned int codigo = ((64U * r.passo + r.ultimo) << 3U) | MISTO_BORDA;
+                registrar(grade, prefixo + r.bits, r.sse, codigo);
+            }
         }
         if (paletas) {
             for (unsigned int p = 0U; p < 2U; p++) {
@@ -663,7 +677,18 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
     if (modo == MISTO_PLANO) {
         return predicao_escrever_tons(e, bloco->plano, 3U, ancora, pred, false);
     }
-    if (modo == MISTO_BORDA) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
+    if (modo == MISTO_BORDA) {
+        unsigned int parametros = codigo >> 3U;
+        bool residual = parametros != 0U;
+        if (bloco->flags & VOLANTE_PRED_BORDAS && bloco->flags & VOLANTE_PRED_RESIDUAL) {
+            erro = escrever_bits(e, residual, 1U);
+            if (erro != BITSTREAM_OK) return erro;
+        }
+        if (!residual) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
+        erro = predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
+        if (erro != BITSTREAM_OK) return erro;
+        return residual_escrever(e, bloco->coeficientes, parametros / 64U, parametros % 64U);
+    }
     if (modo == MISTO_PALETA_16 || modo == MISTO_PALETA_64) {
         unsigned int p = modo - MISTO_PALETA_16;
         erro = predicao_escrever_tons(e, bloco->paleta_tons[p], 4U, ancora, pred, true);
@@ -886,8 +911,19 @@ VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned i
     uint8_t t[4];
     VolanteErro erro;
     if (modo == MISTO_BORDA) {
-        if ((flags & VOLANTE_PRED_BORDAS) == 0U) return VOLANTE_ERR_MAPA_NAO_CANONICO;
-        return predicao_ler_borda(l, maxval, ancora, pred, destino, passo);
+        uint32_t residual = (flags & VOLANTE_PRED_RESIDUAL) != 0U;
+        bool borda = (flags & VOLANTE_PRED_BORDAS) != 0U;
+        if (borda && residual != 0U) {
+            bs = ler_bits(l, 1U, &residual);
+            if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        }
+        if (residual == 0U) {
+            if (!borda) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+            return predicao_ler_borda(l, maxval, ancora, pred, destino, passo);
+        }
+        erro = predicao_ler_tons(l, t, 1U, ancora, pred, true, maxval, false);
+        if (erro != VOLANTE_OK) return erro;
+        return residual_ler(l, maxval, t[0], destino, passo);
     }
     if (modo == MISTO_QUADRANTES) {
         for (unsigned int q = 0U; q < 4U; q++) {

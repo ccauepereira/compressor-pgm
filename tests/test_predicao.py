@@ -74,7 +74,7 @@ class PredicaoTest(unittest.TestCase):
             for y in range(128) for x in range(128))
         self.decodificar(empacotar(cabecalho(2) + dados), esperado)
         self.decodificar(empacotar(cabecalho(0) + dados))
-        self.decodificar(empacotar(cabecalho(8) + dados))
+        self.decodificar(empacotar(cabecalho(16) + dados))
 
     def test_teto_exato_excedente_e_padding(self):
         paleta = "110" + campos(0, 0, 0, 0) + "00" * 64
@@ -94,13 +94,28 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(cabecalho(1, 100) + campos(101)))
         self.decodificar(empacotar(cabecalho(1, 100) + campos(*([0] * 16)) + "0000000"))
 
+    def test_residuo_frequencia_horizontal(self):
+        # Frequência (u=1,v=0), centro 50, q=0, coeficiente +64.
+        # Define a magnitude como 0000001000000, depois sinal 0.
+        transformado = "111" + campos(50) + "000" + "000001" + "1" + "0000001000000" + "0"
+        demais = ("000" + campos(0)) * 255
+        bits = cabecalho(8) + transformado + demais
+        linha = [61, 59, 56, 52, 48, 44, 41, 39]
+        esperado = b"P5\n128 128\n255\n" + bytes(
+            linha[x] if x < 8 and y < 8 else 0 for y in range(128) for x in range(128))
+        self.decodificar(empacotar(bits), esperado)
+        self.decodificar(empacotar(cabecalho(8) + "111" + campos(50) + "111" + "000001"))
+        self.decodificar(empacotar(cabecalho(8) + "111" + campos(50) + "000" + "000001" + "0"))
+        # Com ambos os recursos, 1 escolhe o resíduo.
+        self.decodificar(empacotar(cabecalho(10) + "1111" + transformado[3:] + demais), esperado)
+
     def test_encoder_varia_flags_e_reproduz(self):
         img = self.d / "teste.pgm"
         original = bytes((3*x + 9*y + 41 * (x % 17 == 3)) % 101
                          for y in range(128) for x in range(128))
         cab = b"P5\n128 128\n100\n"
         img.write_bytes(cab + original)
-        for flags in range(8):
+        for flags in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15):
             with self.subTest(flags=flags):
                 arquivos = [self.d / f"{flags}-{i}.bin" for i in range(2)]
                 for arq in arquivos:

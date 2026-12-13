@@ -23,7 +23,7 @@
 #include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..7 [--estatisticas]\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..15 [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {
@@ -60,10 +60,18 @@ int main(int argc, char **argv) {
             misto = true;
             usar_planos = strcmp(argv[i], "--misto-sem-planos") != 0;
             usar_paletas = strcmp(argv[i], "--misto") == 0;
-        } else if (!preditivo && strncmp(argv[i], "--preditivo=", 12U) == 0 &&
-                   argv[i][12] >= '0' && argv[i][12] <= '7' && argv[i][13] == '\0') {
+        } else if (!preditivo && strncmp(argv[i], "--preditivo=", 12U) == 0) {
+            const char *opcao = argv[i] + 12;
+            if (strlen(opcao) < 1U || strlen(opcao) > 2U || strspn(opcao, "0123456789") != strlen(opcao)) {
+                imprimir_uso(argv[0]);
+                return 1;
+            }
+            recursos = (unsigned int)strtoul(opcao, NULL, 10);
+            if (recursos > VOLANTE_PRED_TODOS) {
+                imprimir_uso(argv[0]);
+                return 1;
+            }
             preditivo = true;
-            recursos = (unsigned int)(argv[i][12] - '0');
         } else if (strcmp(argv[i], "--estatisticas") == 0 && !imprimir_estatisticas) {
             imprimir_estatisticas = true;
         } else {
