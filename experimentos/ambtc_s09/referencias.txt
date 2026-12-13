@@ -1,0 +1,5 @@
+Referencia de fonte: commit 64490d00168398871bd371f3706a8495e252c09d (origin/trabalho-final; checkout trabalho-final sincronizado).
+Base de compilacao, API, encoder, decoder, avaliador e suites de teste: exclusivamente o commit acima, extraido por git archive em /tmp.
+Entrada oficial usada no piloto: ~/Downloads/imagens_pgm.zip; SHA-256 do ZIP: 828767e2f021f5f3b71c500ad157169d215f89f67a1597e525cacec09755dcc4. Os 39 hashes de imagens foram conferidos por sha256sum -c contra experimentos/a0/entradas.sha256.
+Enunciado oficial identificado como ~/Downloads/trabalho_final.pdf; SHA-256: ed8efa585c2fb7946cf39e16f1620da304115ad9b81cdf1ed841d52ab4ae2eeb. A cópia trabalho_final (1).pdf tem o mesmo hash. docs/equipe/roteiro_trabalho_final.pdf é roteiro interno, distinto do enunciado.
+Todos os arquivos .bin, PGM reconstruídos e executáveis do piloto ficaram em diretórios temporários. Não foram adicionadas imagens oficiais ao Git.

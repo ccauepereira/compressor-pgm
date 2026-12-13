@@ -1,0 +1,64 @@
+{
+  "v6_95a": {
+    "imagens": 5,
+    "media": "inf",
+    "imagens_inf": [
+      "ruler.512.pgm"
+    ],
+    "n_finito_comum": 4,
+    "media_finita_comum": 30.05746287103341,
+    "limite_superior_comum": 30.057466051729854,
+    "sse": 64354077,
+    "bytes": 126705,
+    "bpp_max": 1.0,
+    "melhoras": null,
+    "empates": null,
+    "pioras": null,
+    "ganho_min": null,
+    "ganho_max": null,
+    "encoder_max_s": 3.7222177469993767,
+    "imagem_tempo_max": "house.pgm",
+    "memoria_encoder_max_kib": 7220,
+    "bits_por_campo": {
+      "bits_cabecalho": 120,
+      "bits_ancoras": 8704,
+      "bits_modos": 63454,
+      "bits_tons": 195008,
+      "bits_mapas": 101689,
+      "bits_residuos": 540118,
+      "bits_geometria": 104547,
+      "bits_padding": 0
+    }
+  },
+  "v6_127a": {
+    "imagens": 5,
+    "media": "inf",
+    "imagens_inf": [
+      "ruler.512.pgm"
+    ],
+    "n_finito_comum": 4,
+    "media_finita_comum": 29.989668351761388,
+    "limite_superior_comum": 29.989679071419967,
+    "sse": 65247199,
+    "bytes": 126705,
+    "bpp_max": 1.0,
+    "melhoras": null,
+    "empates": null,
+    "pioras": null,
+    "ganho_min": null,
+    "ganho_max": null,
+    "encoder_max_s": 7.723305112998787,
+    "imagem_tempo_max": "5.2.10.pgm",
+    "memoria_encoder_max_kib": 7288,
+    "bits_por_campo": {
+      "bits_cabecalho": 120,
+      "bits_ancoras": 8704,
+      "bits_modos": 71417,
+      "bits_tons": 198625,
+      "bits_mapas": 108104,
+      "bits_residuos": 523708,
+      "bits_geometria": 102962,
+      "bits_padding": 0
+    }
+  }
+}
