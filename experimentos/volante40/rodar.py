@@ -96,6 +96,10 @@ def main():
             build, flags = a.v4, ["--passarinho"]
         elif nome == "misto":
             build, flags = a.base, ["--misto"]
+        elif nome == "misto_corrigido":
+            build, flags = a.atual, ["--misto"]
+        elif nome == "v6_corrigido":
+            build, flags = a.atual, ["--preditivo=31"]
         else:
             build, flags = a.atual, ["--preditivo=" + nome.removeprefix("v6_")]
         for imagem in sorted(a.imagens or entradas):
