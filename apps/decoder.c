@@ -12,9 +12,8 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "formato_a0.h"
-#include "formato_v0.h"
-#include "pgm.h"
+#include "imagem/pgm.h"
+#include "volante/volante.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,8 +29,7 @@ int main(int argc, char **argv) {
     int formato_saida = PGM_FORMATO_P5;
     FILE *arquivo_entrada = NULL;
     struct pgm imagem = {0};
-    A0Erro erro_a0;
-    A1Erro erro_dec;
+    VolanteErro erro_dec;
     ErroPGM erro_pgm;
     char *caminho_temp = NULL;
     FILE *arquivo_temp = NULL;
@@ -60,36 +58,36 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Erro: caminhos de entrada e saida nao podem ser vazios.\n");
         return 1;
     }
-    if (a0_caminhos_textualmente_iguais(caminho_entrada, caminho_saida)) {
+    if (volante_caminhos_textualmente_iguais(caminho_entrada, caminho_saida)) {
         fprintf(stderr, "Erro: entrada e saida apontam para o mesmo caminho.\n");
         return 1;
     }
 
-    // Valida e decodifica o bitstream inteiro antes de tocar no destino PGM.
+    /* Valida e decodifica o bitstream inteiro antes de tocar no destino PGM. */
     arquivo_entrada = fopen(caminho_entrada, "rb");
     if (arquivo_entrada == NULL) {
         fprintf(stderr, "Erro ao abrir bitstream '%s' para leitura.\n", caminho_entrada);
         return 1;
     }
 
-    // O cabecalho identifica A0, A1/A2 ou V0.
-    erro_dec = formato_decodificar_imagem(arquivo_entrada, &imagem);
-    if (fclose(arquivo_entrada) != 0 && erro_dec == A1_OK) {
-        erro_dec = A1_ERR_IO;
+    erro_dec = volante_decodificar_imagem(arquivo_entrada, &imagem);
+    if (fclose(arquivo_entrada) != 0 && erro_dec == VOLANTE_OK) {
+        erro_dec = VOLANTE_ERR_IO;
     }
-    if (erro_dec != A1_OK) {
+    if (erro_dec != VOLANTE_OK) {
         pgm_liberar(&imagem);
         fprintf(stderr, "Erro ao decodificar '%s': %s.\n",
-                caminho_entrada, a1_mensagem_erro(erro_dec));
+                caminho_entrada, volante_mensagem_erro(erro_dec));
         return 1;
     }
 
-    // Grava o PGM em temporario proprio para preservar eventual destino preexistente.
-    erro_a0 = a0_abrir_temporario(caminho_saida, "a0_dec_tmp", &caminho_temp, &arquivo_temp);
-    if (erro_a0 != A0_OK) {
+    /* Grava o PGM em temporario proprio para preservar eventual destino preexistente. */
+    erro_dec = volante_abrir_temporario(caminho_saida, "volante_dec_tmp",
+                                        &caminho_temp, &arquivo_temp);
+    if (erro_dec != VOLANTE_OK) {
         pgm_liberar(&imagem);
         fprintf(stderr, "Erro ao preparar saida temporaria para '%s': %s.\n",
-                caminho_saida, a0_mensagem_erro(erro_a0));
+                caminho_saida, volante_mensagem_erro(erro_dec));
         return 1;
     }
 
@@ -106,11 +104,11 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    erro_a0 = a0_publicar_temporario(caminho_temp, caminho_saida);
+    erro_dec = volante_publicar_temporario(caminho_temp, caminho_saida);
     free(caminho_temp);
-    if (erro_a0 != A0_OK) {
+    if (erro_dec != VOLANTE_OK) {
         fprintf(stderr, "Erro ao publicar PGM (o destino deve ser novo) '%s': %s.\n",
-                caminho_saida, a0_mensagem_erro(erro_a0));
+                caminho_saida, volante_mensagem_erro(erro_dec));
         return 1;
     }
 

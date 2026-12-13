@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "metricas.h"
+#include "avaliacao/metricas.h"
 
 #include <inttypes.h>
 #include <math.h>

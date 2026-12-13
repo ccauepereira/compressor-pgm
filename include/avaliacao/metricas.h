@@ -15,7 +15,7 @@
 #ifndef METRICAS_H
 #define METRICAS_H
 
-#include "pgm.h"
+#include "imagem/pgm.h"
 
 #include <stdbool.h>
 #include <stddef.h>

@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bitstream.h"
+#include "formato/bitstream.h"
 
 typedef struct {
     unsigned long verificacoes;

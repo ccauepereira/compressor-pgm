@@ -12,9 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "formato_v1.h"
-#include "../src/formato_interno.h"
-#include "../src/formato_v1_lambda.h"
+#include "volante/volante.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,15 +23,15 @@ static unsigned int verificacoes;
 static void conferir(int ok, const char *expressao, int linha) {
     verificacoes++;
     if (!ok) {
-        fprintf(stderr, "V1-LAMBDA: falha na linha %d: %s\n", linha, expressao);
+        fprintf(stderr, "VOLANTE-LAMBDA: falha na linha %d: %s\n", linha, expressao);
         exit(EXIT_FAILURE);
     }
 }
 
 #define CONFERE(expr) conferir((expr), #expr, __LINE__)
 
-static V1OpcoesMacrobloco opcao_com_ganho(uint64_t ganho, uint32_t custo_adicional) {
-    V1OpcoesMacrobloco opcao = {0};
+static VolanteOpcoesMacrobloco opcao_com_ganho(uint64_t ganho, uint32_t custo_adicional) {
+    VolanteOpcoesMacrobloco opcao = {0};
     opcao.custo_uniforme = 9U;
     opcao.sse_uniforme = 1000U;
     opcao.custo_detalhado = opcao.custo_uniforme + custo_adicional;
@@ -43,37 +41,37 @@ static V1OpcoesMacrobloco opcao_com_ganho(uint64_t ganho, uint32_t custo_adicion
 }
 
 static void testar_orcamento_zero(void) {
-    V1OpcoesMacrobloco opcao = opcao_com_ganho(100U, 56U);
-    V1Modo modo = V1_DETALHADO_4X4;
+    VolanteOpcoesMacrobloco opcao = opcao_com_ganho(100U, 56U);
+    VolanteModo modo = VOLANTE_DETALHADO_4X4;
     uint64_t bits = UINT64_MAX;
     double lambda = -1.0;
 
-    CONFERE(v1_selecionar_lambda_viavel(&opcao, 1U, 0U, &modo, &bits, &lambda) == A1_OK);
+    CONFERE(volante_selecionar_lambda_viavel(&opcao, 1U, 0U, &modo, &bits, &lambda) == VOLANTE_OK);
     CONFERE(bits == 0U);
-    CONFERE(modo == V1_UM_TOM);
+    CONFERE(modo == VOLANTE_UM_TOM);
     CONFERE(lambda > 100.0 / 56.0);
 }
 
 static void testar_razoes_identicas(void) {
-    V1OpcoesMacrobloco opcoes[2] = {
+    VolanteOpcoesMacrobloco opcoes[2] = {
         opcao_com_ganho(100U, 56U), opcao_com_ganho(100U, 56U)
     };
-    V1Modo modos[2] = {V1_DETALHADO_4X4, V1_DETALHADO_4X4};
+    VolanteModo modos[2] = {VOLANTE_DETALHADO_4X4, VOLANTE_DETALHADO_4X4};
     uint64_t bits = UINT64_MAX;
 
-    /* As duas promoções empatam em 100/56, mas só uma caberia. */
-    CONFERE(v1_selecionar_lambda_viavel(opcoes, 2U, 56U, modos, &bits, NULL) == A1_OK);
+    /* As duas promocoes empatam em 100/56, mas so uma caberia. */
+    CONFERE(volante_selecionar_lambda_viavel(opcoes, 2U, 56U, modos, &bits, NULL) == VOLANTE_OK);
     CONFERE(bits <= 56U);
-    CONFERE(modos[0] == V1_UM_TOM && modos[1] == V1_UM_TOM);
+    CONFERE(modos[0] == VOLANTE_UM_TOM && modos[1] == VOLANTE_UM_TOM);
 }
 
 static void testar_ganho_zero(void) {
-    V1OpcoesMacrobloco opcao = opcao_com_ganho(0U, 56U);
-    V1Modo modo = V1_DETALHADO_4X4;
+    VolanteOpcoesMacrobloco opcao = opcao_com_ganho(0U, 56U);
+    VolanteModo modo = VOLANTE_DETALHADO_4X4;
     uint64_t bits = UINT64_MAX;
 
-    CONFERE(v1_selecionar_lambda_viavel(&opcao, 1U, 100U, &modo, &bits, NULL) == A1_OK);
-    CONFERE(bits == 0U && modo == V1_UM_TOM);
+    CONFERE(volante_selecionar_lambda_viavel(&opcao, 1U, 100U, &modo, &bits, NULL) == VOLANTE_OK);
+    CONFERE(bits == 0U && modo == VOLANTE_UM_TOM);
 }
 
 static void preencher_quadrantes(uint8_t *raster, size_t lado, size_t indice,
@@ -94,7 +92,7 @@ static FILE *codificar_padrao(const uint8_t *raster, int maxval) {
     struct pgm imagem = {PGM_FORMATO_P5, 128, 128, maxval, (uint8_t *)raster};
     FILE *arquivo = tmpfile();
     CONFERE(arquivo != NULL);
-    CONFERE(v1_codificar_volente(&imagem, arquivo) == A1_OK);
+    CONFERE(volante_codificar_imagem(&imagem, arquivo) == VOLANTE_OK);
     CONFERE(fflush(arquivo) == 0);
     return arquivo;
 }
@@ -102,23 +100,23 @@ static FILE *codificar_padrao(const uint8_t *raster, int maxval) {
 static void conferir_modos(FILE *arquivo, unsigned int maxval,
                            size_t uniformes, size_t detalhados) {
     LeitorBits leitor;
-    CabecalhoA1 cabecalho;
+    CabecalhoVolante cabecalho;
     size_t contagem[4] = {0U, 0U, 0U, 0U};
 
     rewind(arquivo);
     CONFERE(iniciar_leitor(&leitor, arquivo) == BITSTREAM_OK);
-    CONFERE(formato_ler_cabecalho(&leitor, true, true, true, &cabecalho) == A1_OK);
-    CONFERE(cabecalho.versao == V1_VERSAO);
+    CONFERE(volante_ler_cabecalho(&leitor, &cabecalho) == VOLANTE_OK);
+    CONFERE(cabecalho.versao == VOLANTE_VERSAO);
     CONFERE(cabecalho.maxval == maxval);
     CONFERE(cabecalho.maxval_explicito == (maxval != 255U));
     for (size_t i = 0U; i < 256U; i++) {
-        MacroblocoV1 bloco;
-        CONFERE(v1_ler_macrobloco(&leitor, maxval, &bloco) == A1_OK);
+        MacroblocoVolante bloco;
+        CONFERE(volante_ler_macrobloco(&leitor, maxval, &bloco) == VOLANTE_OK);
         contagem[bloco.modo]++;
     }
     CONFERE(finalizar_leitor(&leitor, true) == BITSTREAM_OK);
-    CONFERE(contagem[V1_UM_TOM] == uniformes);
-    CONFERE(contagem[V1_DETALHADO_4X4] == detalhados);
+    CONFERE(contagem[VOLANTE_UM_TOM] == uniformes);
+    CONFERE(contagem[VOLANTE_DETALHADO_4X4] == detalhados);
 }
 
 static void testar_quadrantes(unsigned int maxval, size_t esperado_bytes) {
@@ -138,7 +136,7 @@ static void testar_quadrantes(unsigned int maxval, size_t esperado_bytes) {
     bytes = ftell(arquivo);
     CONFERE(bytes == (long)esperado_bytes && (uint64_t)bytes <= lado * lado / 8U);
     rewind(arquivo);
-    CONFERE(formato_decodificar_imagem(arquivo, &reconstruida) == A1_OK);
+    CONFERE(volante_decodificar_imagem(arquivo, &reconstruida) == VOLANTE_OK);
     CONFERE(reconstruida.c == 128 && reconstruida.r == 128 && reconstruida.mv == (int)maxval);
     for (size_t i = 0U; i < lado * lado; i++) {
         int delta = (int)raster[i] - (int)reconstruida.pData[i];
@@ -194,6 +192,6 @@ int main(void) {
     testar_quadrantes(180U, 2048U);
     testar_orcamento_exatamente_preenchido();
     testar_uniformes();
-    printf("V1-LAMBDA: %u verificacoes, 0 falhas\n", verificacoes);
+    printf("TESTE;MODULO=VOLANTE_LAMBDA;VERIFICACOES=%u;FALHAS=0\n", verificacoes);
     return 0;
 }
