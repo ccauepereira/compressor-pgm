@@ -1,0 +1,32 @@
+Base V5: ce5ec0c. Base V6: 95ceb89. Correções: a29953d. Codec final: d757a3a.
+Flags dos lotes: -Wall -Wextra -Werror -pedantic -O2 -std=c11. Avaliador com -lm.
+Sanitizers: -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie.
+Linux 7.0.0-44-generic x86_64
+Model name:                              Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Python 3.12.3
+
+v5
+f4516c0e89ec96354aa20e2423343aae575dbc3201ac8cf9ea83ab96efbb192e  encoder
+73940cc652ca5197a849bade04a4de0ba7a74361767f121264a32f694579339d  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+v6
+337a3ff82da678e2f5e0c6278eafb7ebff2b98853f8884c5b8f594cf4cb54371  encoder
+08faa40312e408f7de93cfb3064dfb0c54739eb4b63349d8b35edcf151e45b97  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+corrigido
+7e7b3bfe22547d66310562661c5ab3e26c10463ec0ab2ca44807d3c7fd38271f  encoder
+284ab95282301cee6c0450d67a9a72e0e6d83797bf352bdbdaebc12f3f571c70  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+novo
+0887c970541cbd782256196e45d50ea01dca78db7d899f96e7875195bb857c00  encoder
+87ba4281eeac34f41d99122faf12c60c04acfc5f427ab20e0a13f9e575c041c3  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+ajustado
+f7c6c13eba5e77e708fa481a9995af2673d411bbefadbb4e02636655191c8e2b  encoder
+11dd70ea3f6f7cb96153d3ac4f29d3de8d1a063d1cb7b1e7890ae094bb117460  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador

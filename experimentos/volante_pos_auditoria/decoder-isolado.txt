@@ -1,0 +1,6 @@
+openat(AT_FDCWD, "gray21.512.bin", O_RDONLY) = 3
+openat(AT_FDCWD, "gray21.512.pgm.volante_dec_tmp_0", O_WRONLY|O_CREAT|O_EXCL|O_TRUNC, 0666) = 3
+openat(AT_FDCWD, "gray21.512.pgm", O_WRONLY|O_CREAT|O_EXCL|O_TRUNC, 0666) = 3
+openat(AT_FDCWD, "ruler.512.bin", O_RDONLY) = 3
+openat(AT_FDCWD, "ruler.512.pgm.volante_dec_tmp_0", O_WRONLY|O_CREAT|O_EXCL|O_TRUNC, 0666) = 3
+openat(AT_FDCWD, "ruler.512.pgm", O_WRONLY|O_CREAT|O_EXCL|O_TRUNC, 0666) = 3

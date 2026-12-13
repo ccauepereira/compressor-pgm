@@ -1,0 +1,13 @@
+DIV002_V6_DIAMOND: interp_valid=0 sse_interp=1568 custo_v6_interp=37 best_v6_sse_at_le_custo=321552 sse_det=1468 -> STILL_EXISTS_IN_V6
+  (c_comp=79, comp_valid=0, sse_comp=1568)
+LER_PREDITIVO_MV0: ret=0
+LER_PREDITIVO_MV256: ret=0
+LER_PREDITIVO_PASSO4: ret=0
+RESIDUAL_LER_MV0: ret=0
+RESIDUAL_LER_MV256: ret=0
+RESIDUAL_LER_SALTO4: ret=0
+PREDICAO_LER_BORDA_MV0: ret=0
+PREDICAO_LER_BORDA_PASSO4: ret=0
+LER_MISTO_PLANO_MV0: ret=0
+V4_OVER_1BPP_IN_V6_DECODER: bytes=4002 ret=0
+UNINIT_BLOCOMISTO_CHECK: gerar_bloco does not zero bloco->quantidade nor tres->mapa/quatro->mapa (confirmed by source inspection)

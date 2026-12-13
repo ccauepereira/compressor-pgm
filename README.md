@@ -157,6 +157,16 @@ foram reconstruídas exatamente no V6. Todos os 39 arquivos
 permaneceram em até 1 bpp. O [relatório da pesquisa](experimentos/volante40/README.md)
 reúne o lote, as limitações e as dúvidas de conformidade.
 
+### Revisão da V6 e quantização por custo
+
+`--preditivo=95 --residuo-ajustado` ativa dois passos de quantização
+adicionais e considera o custo dos símbolos na geração do resíduo.
+Na lista comum de 37 imagens, a média passou de 36,258681 dB na V6
+original para **36,566664 dB**. As 39 saídas cumpriram 1 bpp físico.
+O [relatório após a auditoria](experimentos/volante_pos_auditoria/README.md)
+separa o efeito da correção DIV-002 das novas opções e preserva os
+resultados negativos da rodada.
+
 ### Como fornecer as 39 imagens oficiais localmente
 
 O diretório `dados/` não é versionado na entrega. Para reproduzir o benchmark oficial localmente:
