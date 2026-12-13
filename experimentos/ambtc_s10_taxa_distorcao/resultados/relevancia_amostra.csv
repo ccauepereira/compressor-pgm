@@ -1,0 +1,20 @@
+metrica,valor,denominador,definicao
+quadrantes_na_amostra,1194,1194,mapa A2 com dois grupos
+primeiro_delta_na_classe_4_bits,131,1194,low menos ancora em [-4,3]
+primeiro_delta_na_classe_7_bits,240,1194,low menos ancora em [-16,15] excluindo [-4,3]
+primeiro_delta_na_classe_10_bits,823,1194,fora de [-16,15]
+distancia_abs_low_ancora_media,64.8501,1194,abs(low-ancora)
+distancia_abs_low_ancora_mediana,33.5,1194,abs(low-ancora)
+distancia_abs_low_ancora_p90,224,1194,abs(low-ancora)
+distancia_abs_low_ancora_max,242,1194,abs(low-ancora)
+delta_alto_baixo_ate_15,277,1194,high-low em [0,15]
+delta_alto_baixo_16_ou_mais,917,1194,high-low >=16
+primeiro_delta_a_ate_1_degrau,171,1194,delta low-anchor a distancia <=1 de -17,-16,-5,-4,3,4,15,16
+primeiro_delta_exatamente_degrau,90,1194,delta low-anchor em -17,-16,-5,-4,3,4,15,16
+segundo_delta_a_ate_1_degrau,77,1194,high-low a distancia <=1 de 15 ou 16
+segundo_delta_exatamente_15_ou_16,41,1194,high-low igual a 15 ou 16
+quadrantes_com_alternativa_mais_barata,1125,1194,fronteira não dominada com custo menor que A2 e SSE >= A2
+quadrantes_com_economia_maxima_de_4_bits,1028,1194,alguma alternativa mais barata com salvamento >=4 bits sem restrição de erro
+salvamento_maximo_medio_bits,7.8107,1194,média do max_economia_bits por quadrante
+salvamento_maximo_mediano_bits,10,1194,mediana do max_economia_bits por quadrante
+quadrantes_com_economia_ge4_e_delta_sse_le16,26,1194,alguma opção com salvamento >=4 e delta SSE <=16

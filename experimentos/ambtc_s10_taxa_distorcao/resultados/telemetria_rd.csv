@@ -1,0 +1,6 @@
+imagem,quadrantes_avaliados,alternativas_classe_geradas,macroblocos_com_rd_na_fronteira,combinacoes_macrobloco_com_rd,selecionados_ambtc_total,selecionados_rd,penalidade_sse_local,salvamento_bits_local,tempo_geracao_cpu_s,bytes_bloco
+4.2.03,16384,98304,730,3277,21,11,1168,33,0.101352,1272
+5.1.10,4096,24576,68,220,1,1,4,3,0.030722,1272
+5.2.10,16384,97980,664,3136,62,21,3355,67,0.117568,1272
+house,16384,98274,1160,4461,23,2,104,7,0.134000,1272
+ruler.512,11128,39588,3,3,0,0,0,0,0.054354,1272

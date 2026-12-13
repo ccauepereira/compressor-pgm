@@ -1,0 +1,286 @@
+--- a/src/volante/misto.c
++++ b/src/volante/misto.c
+@@ -19,17 +19,26 @@
+ 
+ #include <stdlib.h>
+ #include <string.h>
++#include <time.h>
++
++static clock_t s10_tons_clock;
++static uint64_t s10_final_lambda;
++static uint64_t s10_quadrantes_avaliados;
++static uint64_t s10_alternativas_geradas;
+ 
+ enum {
+     QUAD_UNIFORME, QUAD_AMBTC, QUAD_HIBRIDO, QUAD_QUATRO, QUAD_PLANO, QUAD_TRES,
++    QUAD_AMBTC_RD0, QUAD_AMBTC_RD1, QUAD_AMBTC_RD2,
++    QUAD_AMBTC_RD3, QUAD_AMBTC_RD4, QUAD_AMBTC_RD5,
+     QUAD_TOTAL
+ };
++#define QUAD_TIPOS_SERIALIZADOS 6U
+ 
+ /* Os códigos 0, 10, 110, 1110, 11110 e 11111 formam uma árvore completa. */
+-static const unsigned int tamanho_prefixo[] = {1U, 2U, 3U, 4U, 5U, 5U};
+-static const unsigned int codigo_prefixo[] = {0U, 2U, 6U, 14U, 30U, 31U};
+-static const unsigned int bits_mapa[] = {0U, 16U, 8U, 32U, 0U, 26U};
+-static const unsigned int numero_tons[] = {1U, 2U, 2U, 4U, 3U, 3U};
++static const unsigned int tamanho_prefixo[] = {1U, 2U, 3U, 4U, 5U, 5U, 2U, 2U, 2U, 2U, 2U, 2U};
++static const unsigned int codigo_prefixo[] = {0U, 2U, 6U, 14U, 30U, 31U, 2U, 2U, 2U, 2U, 2U, 2U};
++static const unsigned int bits_mapa[] = {0U, 16U, 8U, 32U, 0U, 26U, 16U, 16U, 16U, 16U, 16U, 16U};
++static const unsigned int numero_tons[] = {1U, 2U, 2U, 4U, 3U, 3U, 2U, 2U, 2U, 2U, 2U, 2U};
+ 
+ typedef struct {
+     uint8_t tons[4];
+@@ -43,7 +52,7 @@
+ typedef struct {
+     uint32_t sse;
+     uint16_t bits;
+-    uint16_t codigo;
++    uint32_t codigo;
+ } Alternativa;
+ 
+ #define CUSTO_MAXIMO (3U + 4U * (4U + 4U * 10U + 33U))
+@@ -161,6 +170,8 @@
+                 pixels[i] = q->tons[0];
+                 break;
+             case QUAD_AMBTC:
++            case QUAD_AMBTC_RD0: case QUAD_AMBTC_RD1: case QUAD_AMBTC_RD2:
++            case QUAD_AMBTC_RD3: case QUAD_AMBTC_RD4: case QUAD_AMBTC_RD5:
+                 pixels[i] = q->tons[(q->mapa >> (15U - i)) & 1U];
+                 break;
+             case QUAD_HIBRIDO: {
+@@ -340,8 +351,48 @@
+                            tons_preditivos(bloco), tipo != QUAD_PLANO);
+ }
+ 
++static unsigned int classe_custo_primeiro_tom(unsigned int tom, unsigned int ancora) {
++    int delta = (int)tom - (int)ancora;
++    return delta >= -4 && delta <= 3 ? 0U : delta >= -16 && delta <= 15 ? 1U : 2U;
++}
++
++static void gerar_alternativas_ambtc_taxa(const uint8_t pixels[16], const BlocoAMBTC4x4 *ambtc,
++                                           Quadrante opcoes[QUAD_TOTAL], int maxval,
++                                           unsigned int ancora) {
++    s10_quadrantes_avaliados++;
++    uint64_t n[2] = {0U, 0U}, soma[2] = {0U, 0U}, quadrados[2] = {0U, 0U};
++    for (unsigned int i=0U;i<16U;i++) {
++        unsigned int g=(ambtc->mapa >> (15U-i)) & 1U, p=pixels[i];
++        n[g]++; soma[g]+=p; quadrados[g]+=(uint64_t)p*p;
++    }
++    if(n[0]==0U || n[1]==0U) return;
++    unsigned int media_alta=(unsigned int)((soma[1]+n[1]/2U)/n[1]);
++    for(unsigned int classe=0U;classe<3U;classe++) for(unsigned int delta=0U;delta<2U;delta++) {
++        uint64_t melhor=UINT64_MAX; unsigned int melhor_baixo=0U,melhor_alto=0U;
++        for(unsigned int baixo=0U;baixo<=(unsigned int)maxval;baixo++) {
++            if(classe_custo_primeiro_tom(baixo,ancora)!=classe) continue;
++            unsigned int min_alto=baixo+(delta?16U:0U);
++            unsigned int max_alto=delta?(unsigned int)maxval:
++                (baixo+15U<(unsigned int)maxval?baixo+15U:(unsigned int)maxval);
++            if(min_alto>(unsigned int)maxval || min_alto>max_alto) continue;
++            unsigned int alto=media_alta<min_alto?min_alto:media_alta>max_alto?max_alto:media_alta;
++            uint64_t sse=quadrados[0]+n[0]*baixo*baixo-2U*baixo*soma[0]+
++                         quadrados[1]+n[1]*alto*alto-2U*alto*soma[1];
++            if(sse<melhor) { melhor=sse;melhor_baixo=baixo;melhor_alto=alto; }
++        }
++        if(melhor==UINT64_MAX) continue;
++        unsigned int tipo=QUAD_AMBTC_RD0+2U*classe+delta;
++        opcoes[tipo].tons[0]=(uint8_t)melhor_baixo;
++        opcoes[tipo].tons[1]=(uint8_t)melhor_alto;
++        opcoes[tipo].mapa=ambtc->mapa;
++        medir_quadrante(pixels,&opcoes[tipo],tipo,maxval);
++        s10_alternativas_geradas++;
++    }
++}
++
+ static void gerar_quadrante(const uint8_t pixels[16], const BlocoAMBTC4x4 *ambtc,
+-                             Quadrante opcoes[QUAD_TOTAL], int maxval, bool usar_planos) {
++                             Quadrante opcoes[QUAD_TOTAL], int maxval, bool usar_planos,
++                             bool otimizar_taxa, unsigned int ancora) {
+     unsigned int soma = 0U;
+     for (unsigned int i = 0U; i < 16U; i++) soma += pixels[i];
+     opcoes[QUAD_UNIFORME].tons[0] = (uint8_t)((soma + 8U) / 16U);
+@@ -350,6 +401,11 @@
+     opcoes[QUAD_AMBTC].tons[1] = ambtc->tom_alto;
+     opcoes[QUAD_AMBTC].mapa = ambtc->mapa;
+     medir_quadrante(pixels, &opcoes[QUAD_AMBTC], QUAD_AMBTC, maxval);
++    if(otimizar_taxa) {
++        clock_t inicio=clock();
++        gerar_alternativas_ambtc_taxa(pixels,ambtc,opcoes,maxval,ancora);
++        if(inicio!=(clock_t)-1) s10_tons_clock+=clock()-inicio;
++    }
+     if (opcoes[QUAD_UNIFORME].sse == 0U) return;
+     gerar_hibrido(pixels, &opcoes[QUAD_AMBTC], &opcoes[QUAD_HIBRIDO], maxval);
+     if (usar_planos) opcoes[QUAD_PLANO].sse = ajustar_plano(pixels, 4U, 4, maxval,
+@@ -359,7 +415,7 @@
+ 
+ static void registrar(Alternativa grade[CUSTO_MAXIMO + 1U], unsigned int bits,
+                        uint32_t sse, unsigned int codigo) {
+-    if (sse < grade[bits].sse) grade[bits] = (Alternativa){sse, (uint16_t)bits, (uint16_t)codigo};
++    if (sse < grade[bits].sse) grade[bits] = (Alternativa){sse, (uint16_t)bits, (uint32_t)codigo};
+ }
+ 
+ static bool dominado(const BlocoMisto *bloco, unsigned int q, unsigned int tipo,
+@@ -383,7 +439,7 @@
+         if (opcoes[tipo].sse == UINT32_MAX) continue;
+         unsigned int custo = bloco->custos[q][tipo];
+         if (dominado(bloco, q, tipo, custo)) continue;
+-        combinar_quadrantes(bloco, q + 1U, codigo | (tipo << (3U * (q + 1U))),
++        combinar_quadrantes(bloco, q + 1U, codigo | (tipo << (3U + 4U * q)),
+                              bits + custo, sse + opcoes[tipo].sse, grade);
+     }
+ }
+@@ -488,7 +544,9 @@
+                         4U * (q % 2U), 4U);
+             }
+             for (unsigned int t = 0U; t < QUAD_TOTAL; t++) bloco->quadrantes[q][t].sse = UINT32_MAX;
+-            gerar_quadrante(quad, &v4->detalhado.quadrantes[q], bloco->quadrantes[q], (int)maxval, planos);
++            gerar_quadrante(quad, &v4->detalhado.quadrantes[q], bloco->quadrantes[q],
++                            (int)maxval, planos, bloco->versao6 && tons_preditivos(bloco),
++                            bloco->ancora);
+             for (unsigned int t = 0U; t < QUAD_TOTAL; t++) {
+                 if (bloco->quadrantes[q][t].sse != UINT32_MAX)
+                     bloco->custos[q][t] = (uint8_t)custo_quadrante(bloco, q, t);
+@@ -616,6 +674,7 @@
+ 
+ static VolanteErro selecionar(BlocoMisto *blocos, size_t n, uint64_t teto, VolanteMedidaMista *medida) {
+     uint64_t sse;
++    s10_final_lambda=0U;
+     uint64_t bits = escolher_lambda(blocos, n, 0U, &sse);
+     uint64_t limite = sse;
+     if (bits > teto) {
+@@ -630,6 +689,7 @@
+             else alto = meio;
+         }
+         bits = escolher_lambda(blocos, n, alto, &sse);
++        s10_final_lambda=alto;
+         uint64_t dual = limite_dual(sse, bits, teto, alto);
+         if (dual > limite) limite = dual;
+     }
+@@ -674,7 +734,7 @@
+     if (erro != BITSTREAM_OK) return volante_erro_escrita_bits(erro);
+     if (modo == MISTO_PLANO) return volante_erro_escrita_bits(escrever_tons(escritor, bloco->plano, 3U));
+     for (unsigned int q = 0U; q < 4U; q++) {
+-        unsigned int tipo = (codigo >> (3U * (q + 1U))) & 7U;
++        unsigned int tipo = (codigo >> (3U + 4U * q)) & 15U;
+         const Quadrante *quad = &bloco->quadrantes[q][tipo];
+         erro = escrever_bits(escritor, codigo_prefixo[tipo], tamanho_prefixo[tipo]);
+         if (erro == BITSTREAM_OK) erro = escrever_tons(escritor, quad->tons, numero_tons[tipo]);
+@@ -740,7 +800,7 @@
+         return predicao_escrever_indices(e, bloco->paleta_indices[p], p == 0U ? 16U : 64U, mapas);
+     }
+     for (unsigned int q = 0U; q < 4U; q++) {
+-        unsigned int tipo = (codigo >> (3U * (q + 1U))) & 7U;
++        unsigned int tipo = (codigo >> (3U + 4U * q)) & 15U;
+         const Quadrante *quad = &bloco->quadrantes[q][tipo];
+         erro = escrever_bits(e, codigo_prefixo[tipo], tamanho_prefixo[tipo]);
+         if (erro == BITSTREAM_OK) {
+@@ -784,6 +844,10 @@
+     uint8_t ancoras[VOLANTE_PRED_MAX_ANCORAS] = {0};
+     uint64_t bits_fixos;
+ 
++    s10_tons_clock=0;
++    s10_quadrantes_avaliados=0;
++    s10_alternativas_geradas=0;
++
+     if (imagem == NULL || imagem->pData == NULL || saida == NULL ||
+         !pgm_dimensoes_trabalho(imagem)) return VOLANTE_ERR_ARGUMENTO;
+     if (imagem->mv < 1 || imagem->mv > 255) return VOLANTE_ERR_MAXVAL;
+@@ -813,8 +877,31 @@
+                            usar_planos, usar_paletas, &blocos[i]);
+         if (erro != VOLANTE_OK) goto liberar;
+     }
++    if(getenv("VOLANTE_S10_FRONTIER")!=NULL) {
++        FILE *f=fopen(getenv("VOLANTE_S10_FRONTIER"),"w");
++        if(f==NULL) { erro=VOLANTE_ERR_IO;goto liberar; }
++        for(size_t i=0U;i<n;i++) for(unsigned int j=0U;j<blocos[i].quantidade;j++)
++            fprintf(f,"%zu,%u,%u,%u,%u\n",i,j,blocos[i].opcoes[j].bits,
++                    blocos[i].opcoes[j].sse,blocos[i].opcoes[j].codigo);
++        if(fclose(f)!=0) { erro=VOLANTE_ERR_IO;goto liberar; }
++    }
+     erro = selecionar(blocos, n, orcamento.limite_bits - bits_fixos, &resultado);
+     if (erro != VOLANTE_OK) goto liberar;
++    if(getenv("VOLANTE_S10_DEBUG")!=NULL && versao6 && flags==95U) {
++        unsigned int rd=0U,ambtc=0U;
++        for(size_t i=0;i<n;i++) {
++            unsigned int code=blocos[i].opcoes[blocos[i].escolhida].codigo;
++            if((code&7U)!=MISTO_QUADRANTES) continue;
++            for(unsigned int q=0;q<4U;q++) {
++                unsigned int t=(code>>(3U+4U*q))&15U;
++                if(t==QUAD_AMBTC || t>=QUAD_AMBTC_RD0) ambtc++;
++                if(t>=QUAD_AMBTC_RD0 && t<=QUAD_AMBTC_RD5) rd++;
++            }
++        }
++        fprintf(stderr,"VOLANTE_S10;ambtc_quadrantes=%u;rd_tons=%u;quadros_avaliados=%llu;alternativas_geradas=%llu;geracao_rd_cpu_s=%.9f\n",
++          ambtc,rd,(unsigned long long)s10_quadrantes_avaliados,
++          (unsigned long long)s10_alternativas_geradas,(double)s10_tons_clock/(double)CLOCKS_PER_SEC);
++    }
+     resultado.bits += bits_fixos;
+     erro = volante_erro_escrita_bits(iniciar_escritor(&escritor, saida));
+     if (erro == VOLANTE_OK) erro = volante_escrever_cabecalho(&escritor, &cabecalho);
+@@ -835,6 +922,57 @@
+          escritor.bytes_escritos > orcamento.limite_bytes)) erro = VOLANTE_ERR_INTERNO;
+     if (erro == VOLANTE_OK && fflush(saida) != 0) erro = VOLANTE_ERR_IO;
+     if (erro == VOLANTE_OK && medida != NULL) *medida = resultado;
++    if(getenv("VOLANTE_S10_DEBUG")!=NULL && versao6 && flags==95U && erro==VOLANTE_OK) {
++        uint64_t rd_sse_penalty=0U; int64_t rd_bits_delta=0; unsigned int rd=0U,ambtc=0U;
++        uint64_t frontier_rd=0U; unsigned int blocks_frontier=0U;
++        for(size_t i=0U;i<n;i++) {
++            BlocoMisto *bl=&blocos[i]; int has_frontier_rd=0;
++            for(unsigned int j=0U;j<bl->quantidade;j++) {
++                unsigned int code=bl->opcoes[j].codigo;
++                if((code&7U)!=MISTO_QUADRANTES) continue;
++                int has=0;
++                for(unsigned int q=0U;q<4U;q++) {
++                    unsigned int t=(code>>(3U+4U*q))&15U;
++                    if(t==QUAD_AMBTC || (t>=QUAD_AMBTC_RD0 && t<=QUAD_AMBTC_RD5)) has++;
++                    if(t>=QUAD_AMBTC_RD0 && t<=QUAD_AMBTC_RD5) has=2;
++                }
++                if(has==2) { frontier_rd++;has_frontier_rd=1; }
++            }
++            blocks_frontier+=(unsigned int)has_frontier_rd;
++            unsigned int code=bl->opcoes[bl->escolhida].codigo;
++            if((code&7U)!=MISTO_QUADRANTES) continue;
++            for(unsigned int q=0U;q<4U;q++) {
++                unsigned int t=(code>>(3U+4U*q))&15U;
++                if(t==QUAD_AMBTC || (t>=QUAD_AMBTC_RD0 && t<=QUAD_AMBTC_RD5)) ambtc++;
++                if(t>=QUAD_AMBTC_RD0 && t<=QUAD_AMBTC_RD5) {
++                    rd++;
++                    rd_sse_penalty+=bl->quadrantes[q][t].sse-bl->quadrantes[q][QUAD_AMBTC].sse;
++                    rd_bits_delta+=(int)bl->custos[q][QUAD_AMBTC]-(int)bl->custos[q][t];
++                }
++            }
++        }
++        const char *probe=getenv("VOLANTE_S10_LAMBDA_PROBE");
++        if(probe!=NULL) {
++            uint64_t lambda=(uint64_t)strtoull(probe,NULL,10),sum_j=0U;
++            for(size_t i=0U;i<n;i++) {
++                uint64_t best=UINT64_MAX;
++                for(unsigned int j=0U;j<blocos[i].quantidade;j++) {
++                    Alternativa a=blocos[i].opcoes[j];
++                    uint64_t v=ESCALA_LAMBDA*a.sse+lambda*a.bits;
++                    if(v<best) best=v;
++                }
++                sum_j+=best;
++            }
++            uint64_t cost=lambda*(orcamento.limite_bits-bits_fixos);
++            uint64_t probe_lb=sum_j>cost?(sum_j-cost+ESCALA_LAMBDA-1U)/ESCALA_LAMBDA:0U;
++            fprintf(stderr,"VOLANTE_S10_PROBE;lambda=%llu;sum_min_J=%llu;lower_bound=%llu\n",
++              (unsigned long long)lambda,(unsigned long long)sum_j,(unsigned long long)probe_lb);
++        }
++        fprintf(stderr,"VOLANTE_S10_SUM;lambda=%llu;dual_lb=%llu;selected_ambtc=%u;selected_rd=%u;rd_sse_penalty=%llu;rd_bits_saved=%lld;frontier_macroblocks=%u;frontier_combinations_with_rd=%llu;block_bytes=%zu\n",
++          (unsigned long long)s10_final_lambda,(unsigned long long)resultado.limite_inferior_sse,
++          ambtc,rd,(unsigned long long)rd_sse_penalty,(long long)rd_bits_delta,
++          blocks_frontier,(unsigned long long)frontier_rd,sizeof(BlocoMisto));
++    }
+ 
+ liberar:
+     for (size_t i = 0U; i < n; i++) free(blocos[i].opcoes);
+@@ -877,7 +1015,7 @@
+     Quadrante q = {0};
+     unsigned int tipo = 0U;
+     uint32_t bit;
+-    for (; tipo < QUAD_TOTAL - 1U; tipo++) {
++    for (; tipo < QUAD_TIPOS_SERIALIZADOS - 1U; tipo++) {
+         BitstreamErro erro = ler_bits(leitor, 1U, &bit);
+         if (erro != BITSTREAM_OK) return volante_erro_leitura_bits(erro, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+         if (bit == 0U) break;
