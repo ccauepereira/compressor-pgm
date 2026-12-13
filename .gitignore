@@ -10,6 +10,9 @@ build/
 /encoder
 /decoder
 /avaliador
+/encoder.exe
+/decoder.exe
+/avaliador.exe
 
 # Binários legados (simulador, benchmarks e runtime 1.0)
 /simulador
