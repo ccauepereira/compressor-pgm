@@ -279,6 +279,7 @@ static void gerar_quantizados(const uint8_t pixels[16], Quadrante opcoes[QUAD_TO
     uint8_t grupos3[16], grupos4[16];
     Quadrante *tres = &opcoes[QUAD_TRES], *quatro = &opcoes[QUAD_QUATRO];
     quantizar(pixels, 16U, tres->tons, grupos3, quatro->tons, grupos4);
+    tres->mapa = quatro->mapa = 0U;
     for (unsigned int i = 0U; i < 16U; i++) {
         tres->mapa = tres->mapa * 3U + grupos3[i];
         quatro->mapa = quatro->mapa * 4U + grupos4[i];
@@ -874,8 +875,16 @@ static VolanteErro ler_paleta(LeitorBits *leitor, unsigned int maxval,
     return VOLANTE_OK;
 }
 
+static bool argumentos_leitura_validos(const LeitorBits *leitor, unsigned int maxval,
+                                      const uint8_t *destino, size_t passo) {
+    return leitor != NULL && destino != NULL && maxval >= 1U && maxval <= 255U &&
+           passo >= 8U && passo <= (SIZE_MAX - 7U) / 7U;
+}
+
 VolanteErro volante_ler_misto(LeitorBits *leitor, unsigned int maxval,
                              uint8_t *destino, size_t passo_linha) {
+    if (!argumentos_leitura_validos(leitor, maxval, destino, passo_linha))
+        return VOLANTE_ERR_ARGUMENTO;
     uint32_t prefixo;
     BitstreamErro bs = ler_bits(leitor, 2U, &prefixo);
     if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
@@ -910,6 +919,10 @@ VolanteErro volante_ler_misto(LeitorBits *leitor, unsigned int maxval,
 
 VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned int flags,
                                   uint8_t ancora, uint8_t *destino, size_t passo) {
+    if (!argumentos_leitura_validos(l, maxval, destino, passo) ||
+        flags > VOLANTE_PRED_TODOS || (flags & VOLANTE_PRED_TONS && ancora > maxval) ||
+        (flags & VOLANTE_PRED_ESPARSO && !(flags & VOLANTE_PRED_RESIDUAL)))
+        return VOLANTE_ERR_ARGUMENTO;
     uint32_t modo;
     BitstreamErro bs = ler_bits(l, 3U, &modo);
     if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);

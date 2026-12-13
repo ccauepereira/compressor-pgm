@@ -781,10 +781,9 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
         cabecalho->lado_bloco != VOLANTE_LADO_BLOCO) {
         return VOLANTE_ERR_ARGUMENTO;
     }
+    erro = validar_cabecalho_escrita(cabecalho, NULL);
+    if (erro != VOLANTE_OK) return erro;
     lado = cabecalho->lado_imagem;
-    if (lado == 0U || lado > SIZE_MAX / lado) {
-        return VOLANTE_ERR_DIMENSOES;
-    }
     grade = lado / VOLANTE_PRED_LADO;
     if (cabecalho->versao == VOLANTE_VERSAO_PREDITIVA) {
         if (grade == 0U || grade > VOLANTE_PRED_MAX_ANCORAS / grade) return VOLANTE_ERR_DIMENSOES;
