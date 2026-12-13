@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "ambtc.h"
+#include "ambtc/ambtc.h"
 
 /* Soma maxima de 16 pixels de 8 bits: 16 * 255 = 4080 (cabe em uint32_t). */
 static uint32_t somar_pixels_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4]) {

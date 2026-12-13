@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "interpolacao_mapa.h"
+#include "volante/interpolacao_mapa.h"
 
 void mapa_interpolar_4x4_para_8x8(const uint8_t reduzido[MAPA_REDUZIDO_BITS],
                                   uint8_t completo[MAPA_COMPLETO_BITS]) {

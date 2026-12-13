@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "pgm.h"
+#include "imagem/pgm.h"
 
 #include <stdbool.h>
 #include <stdint.h>

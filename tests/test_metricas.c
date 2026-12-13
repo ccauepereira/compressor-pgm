@@ -12,8 +12,8 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "metricas.h"
-#include "pgm.h"
+#include "avaliacao/metricas.h"
+#include "imagem/pgm.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -645,27 +645,32 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
         verificar(resultado, pgm_escrever(orig, &img, PGM_FORMATO_P5) == PGM_OK, "E2E: gravar PGM 128x128");
         verificar(resultado,
                   system("./encoder build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128.bin") == 0,
-                  "E2E: encoder A0");
+                  "E2E: encoder VOLANTE");
         verificar(resultado,
                   system("./decoder build/met_test_e2e/sintetica_128.bin build/met_test_e2e/sintetica_128_rec.pgm") == 0,
-                  "E2E: decoder A0 (P5)");
+                  "E2E: decoder VOLANTE (P5)");
         verificar(resultado,
                   system("./decoder build/met_test_e2e/sintetica_128.bin build/met_test_e2e/sintetica_128_rec_p2.pgm --p2") == 0,
-                  "E2E: decoder A0 (P2)");
+                  "E2E: decoder VOLANTE (P2)");
         verificar(resultado,
                   system("./avaliador build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128_rec.pgm "
-                         "build/met_test_e2e/sintetica_128.bin --parametros 'versao=A0;bloco=4;saida=P5' "
+                         "build/met_test_e2e/sintetica_128.bin --parametros 'modo=volante;saida=P5' "
                          "--csv build/met_test_e2e/e2e.csv >/dev/null") == 0,
                   "E2E: avaliador sobre reconstrucao P5");
         verificar(resultado,
                   system("./avaliador build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128_rec_p2.pgm "
-                         "build/met_test_e2e/sintetica_128.bin --parametros 'versao=A0;bloco=4;saida=P2' "
+                         "build/met_test_e2e/sintetica_128.bin --parametros 'modo=volante;saida=P2' "
                          "--csv build/met_test_e2e/e2e.csv >/dev/null") == 0,
                   "E2E: avaliador sobre reconstrucao P2");
 
         {
             struct pgm p2 = {0};
             struct pgm p5 = {0};
+            uint64_t bytes_e2e = 0U;
+            ResultadoMetricas met_e2e = {0};
+            char linha_p5[256];
+            char linha_p2[256];
+            char esperado[640];
             verificar(resultado,
                       pgm_ler(rec_p2, &p2) == PGM_OK && pgm_ler(rec_p5, &p5) == PGM_OK &&
                       p2.c == 128U && p2.r == 128U &&
@@ -673,19 +678,27 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
                       p2.mv == p5.mv &&
                       memcmp(p2.pData, p5.pData, 128U * 128U) == 0,
                       "E2E: reconstrucoes P2 e P5 equivalem pixel a pixel");
+            verificar(resultado,
+                      metricas_medir_tamanho_arquivo(bin, &bytes_e2e) == METRICAS_OK &&
+                      metricas_respeita_categoria_b(128U, 128U, bytes_e2e) &&
+                      metricas_calcular(&img, &p5, bytes_e2e, &met_e2e) == METRICAS_OK &&
+                      metricas_formatar_linha_csv("sintetica_128.pgm", &met_e2e,
+                                                  "modo=volante;saida=P5",
+                                                  linha_p5, sizeof linha_p5) == METRICAS_OK &&
+                      metricas_formatar_linha_csv("sintetica_128.pgm", &met_e2e,
+                                                  "modo=volante;saida=P2",
+                                                  linha_p2, sizeof linha_p2) == METRICAS_OK,
+                      "E2E: metricas VOLANTE respeitam Categoria B");
+            snprintf(esperado, sizeof esperado, "%s\n%s\n%s\n",
+                     METRICAS_CSV_CABECALHO, linha_p5, linha_p2);
+            conteudo = ler_texto_completo(csv, &tam);
+            verificar(resultado,
+                      conteudo != NULL && strcmp(conteudo, esperado) == 0,
+                      "E2E: CSV confere exatamente com metricas VOLANTE (P5==P2, <= 1 bpp)");
+            free(conteudo);
             pgm_liberar(&p2);
             pgm_liberar(&p5);
         }
-
-        conteudo = ler_texto_completo(csv, &tam);
-        verificar(resultado,
-                  conteudo != NULL &&
-                  strcmp(conteudo,
-                         "imagem,largura,altura,bytes,bpp,mse,psnr,parametros\n"
-                         "sintetica_128.pgm,128,128,4098,2.000977,1.5674,46.178884,versao=A0;bloco=4;saida=P5\n"
-                         "sintetica_128.pgm,128,128,4098,2.000977,1.5674,46.178884,versao=A0;bloco=4;saida=P2\n") == 0,
-                  "E2E: CSV confere exatamente (bytes=4098, bpp=2.000977, MSE=1.5674, PSNR=46.178884, P5==P2)");
-        free(conteudo);
     }
 
     pgm_liberar(&img);

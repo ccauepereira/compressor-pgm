@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "bitstream.h"
+#include "formato/bitstream.h"
 
 static bool valor_cabe_nos_bits(uint32_t valor, unsigned int quantidade_bits) {
     if (quantidade_bits == 0U) {

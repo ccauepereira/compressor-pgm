@@ -12,7 +12,7 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "ambtc.h"
+#include "ambtc/ambtc.h"
 
 #include <stdbool.h>
 #include <stdint.h>

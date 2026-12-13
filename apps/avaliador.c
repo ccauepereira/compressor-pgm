@@ -12,8 +12,8 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "metricas.h"
-#include "pgm.h"
+#include "avaliacao/metricas.h"
+#include "imagem/pgm.h"
 
 #include <inttypes.h>
 #include <stdbool.h>

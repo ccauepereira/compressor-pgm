@@ -12,9 +12,8 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "formato_v1.h"
-#include "formato_v0.h"
-#include "interpolacao_mapa.h"
+#include "volante/interpolacao_mapa.h"
+#include "volante/volante.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,7 +24,7 @@ static unsigned int verificacoes;
 static void conferir(int condicao, const char *expressao, int linha) {
     verificacoes++;
     if (!condicao) {
-        fprintf(stderr, "V1: falha na linha %d: %s\n", linha, expressao);
+        fprintf(stderr, "VOLANTE: falha na linha %d: %s\n", linha, expressao);
         exit(EXIT_FAILURE);
     }
 }
@@ -58,22 +57,22 @@ static void testar_interpolacao(void) {
     }
 }
 
-static MacroblocoV1 bloco_interpolado(void) {
-    MacroblocoV1 bloco = {.modo = V1_INTERPOLADO,
-                          .tom_baixo = 20U, .tom_alto = 200U,
-                          .mapa_reduzido = 0x3333U};
+static MacroblocoVolante bloco_interpolado(void) {
+    MacroblocoVolante bloco = {.modo = VOLANTE_INTERPOLADO,
+                               .tom_baixo = 20U, .tom_alto = 200U,
+                               .mapa_reduzido = 0x3333U};
     return bloco;
 }
 
-static MacroblocoV1 bloco_completo(void) {
-    MacroblocoV1 bloco = {.modo = V1_COMPLETO,
-                          .tom_baixo = 20U, .tom_alto = 200U,
-                          .mapa_completo = UINT64_C(0xAAAAAAAAAAAAAAAA)};
+static MacroblocoVolante bloco_completo(void) {
+    MacroblocoVolante bloco = {.modo = VOLANTE_COMPLETO,
+                               .tom_baixo = 20U, .tom_alto = 200U,
+                               .mapa_completo = UINT64_C(0xAAAAAAAAAAAAAAAA)};
     return bloco;
 }
 
-static MacroblocoV1 bloco_detalhado(void) {
-    MacroblocoV1 bloco = {.modo = V1_DETALHADO_4X4};
+static MacroblocoVolante bloco_detalhado(void) {
+    MacroblocoVolante bloco = {.modo = VOLANTE_DETALHADO_4X4};
     for (size_t q = 0U; q < 4U; q++) {
         uint8_t pixels[16];
         for (size_t i = 0U; i < 16U; i++) {
@@ -85,7 +84,7 @@ static MacroblocoV1 bloco_detalhado(void) {
 }
 
 static void testar_blocos(void) {
-    MacroblocoV1 blocos[4] = {{.modo = V1_UM_TOM, .tom = 77U}};
+    MacroblocoVolante blocos[4] = {{.modo = VOLANTE_UM_TOM, .tom = 77U}};
     FILE *arquivo = tmpfile();
 
     blocos[1] = bloco_interpolado();
@@ -96,19 +95,19 @@ static void testar_blocos(void) {
     for (size_t i = 0U; i < 4U; i++) {
         EscritorBits escritor;
         LeitorBits leitor;
-        MacroblocoV1 lido;
+        MacroblocoVolante lido;
         CONFERE(iniciar_escritor(&escritor, arquivo) == BITSTREAM_OK);
-        CONFERE(v1_escrever_macrobloco(&escritor, &blocos[i], 255U) == A1_OK);
+        CONFERE(volante_escrever_macrobloco(&escritor, &blocos[i], 255U) == VOLANTE_OK);
         CONFERE(finalizar_escritor(&escritor) == BITSTREAM_OK);
         rewind(arquivo);
         CONFERE(iniciar_leitor(&leitor, arquivo) == BITSTREAM_OK);
-        CONFERE(v1_ler_macrobloco(&leitor, 255U, &lido) == A1_OK);
+        CONFERE(volante_ler_macrobloco(&leitor, 255U, &lido) == VOLANTE_OK);
         CONFERE(lido.modo == blocos[i].modo);
-        if (lido.modo == V1_UM_TOM) {
+        if (lido.modo == VOLANTE_UM_TOM) {
             CONFERE(lido.tom == 77U);
-        } else if (lido.modo == V1_INTERPOLADO) {
+        } else if (lido.modo == VOLANTE_INTERPOLADO) {
             CONFERE(lido.mapa_reduzido == 0x3333U && lido.tom_alto == 200U);
-        } else if (lido.modo == V1_COMPLETO) {
+        } else if (lido.modo == VOLANTE_COMPLETO) {
             CONFERE(lido.mapa_completo == UINT64_C(0xAAAAAAAAAAAAAAAA));
         }
         CONFERE(finalizar_leitor(&leitor, true) == BITSTREAM_OK);
@@ -122,6 +121,7 @@ static void testar_fluxo_imagem(void) {
     struct pgm original = {PGM_FORMATO_P5, 128, 128, 255, raster};
     struct pgm reconstruida = {0};
     FILE *arquivo = tmpfile();
+    long bytes;
 
     CONFERE(raster != NULL && arquivo != NULL);
     for (size_t y = 0U; y < 128U; y++) {
@@ -129,12 +129,40 @@ static void testar_fluxo_imagem(void) {
             raster[y * 128U + x] = (uint8_t)((x * 2U + y) & 255U);
         }
     }
-    CONFERE(v1_codificar_volente(&original, arquivo) == A1_OK);
+    CONFERE(volante_codificar_imagem(&original, arquivo) == VOLANTE_OK);
+    bytes = ftell(arquivo);
+    CONFERE(bytes > 0L && (uint64_t)bytes <= 128U * 128U / 8U);
     rewind(arquivo);
-    CONFERE(formato_decodificar_imagem(arquivo, &reconstruida) == A1_OK);
+    CONFERE(volante_decodificar_imagem(arquivo, &reconstruida) == VOLANTE_OK);
     CONFERE(reconstruida.c == 128 && reconstruida.r == 128 && reconstruida.pData != NULL);
     pgm_liberar(&reconstruida);
     fclose(arquivo);
+    free(raster);
+}
+
+static void testar_cli(void) {
+    uint8_t *raster = malloc(128U * 128U);
+    struct pgm original = {PGM_FORMATO_P5, 128, 128, 255, raster};
+    struct pgm reconstruida = {0};
+
+    CONFERE(raster != NULL);
+    for (size_t i = 0U; i < 128U * 128U; i++) {
+        raster[i] = (uint8_t)((i * 13U) & 255U);
+    }
+    remove("build/volante_test_orig.pgm");
+    remove("build/volante_test_out.bin");
+    remove("build/volante_test_rec.pgm");
+    CONFERE(pgm_escrever("build/volante_test_orig.pgm", &original, PGM_FORMATO_P5) == PGM_OK);
+    CONFERE(system("./encoder build/volante_test_orig.pgm build/volante_test_out.bin") == 0);
+    CONFERE(system("./encoder build/volante_test_orig.pgm build/volante_test_out.bin 2>/dev/null") != 0);
+    CONFERE(system("./encoder build/volante_test_orig.pgm build/volante_test_out2.bin --formato v0 2>/dev/null") != 0);
+    CONFERE(system("./decoder build/volante_test_out.bin build/volante_test_rec.pgm") == 0);
+    CONFERE(pgm_ler("build/volante_test_rec.pgm", &reconstruida) == PGM_OK);
+    CONFERE(reconstruida.c == 128 && reconstruida.r == 128 && reconstruida.mv == 255);
+    pgm_liberar(&reconstruida);
+    remove("build/volante_test_orig.pgm");
+    remove("build/volante_test_out.bin");
+    remove("build/volante_test_rec.pgm");
     free(raster);
 }
 
@@ -142,6 +170,7 @@ int main(void) {
     testar_interpolacao();
     testar_blocos();
     testar_fluxo_imagem();
-    printf("V1: %u verificacoes, 0 falhas\n", verificacoes);
+    testar_cli();
+    printf("TESTE;MODULO=VOLANTE;VERIFICACOES=%u;FALHAS=0\n", verificacoes);
     return 0;
 }

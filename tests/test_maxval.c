@@ -12,9 +12,9 @@
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
 /*********************************************************/
 
-#include "formato_v0.h"
-#include "metricas.h"
-#include "pgm.h"
+#include "avaliacao/metricas.h"
+#include "imagem/pgm.h"
+#include "volante/volante.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -43,17 +43,17 @@ static bool mesma_imagem(const struct pgm *a, const struct pgm *b) {
            b->pData != NULL && memcmp(a->pData, b->pData, (size_t)a->c * (size_t)a->r) == 0;
 }
 
-static uint8_t *codificar(const struct pgm *imagem, size_t *tamanho, A1Erro *erro) {
+static uint8_t *codificar(const struct pgm *imagem, size_t *tamanho, VolanteErro *erro) {
     FILE *arquivo = tmpfile();
     uint8_t *dados = NULL;
     long fim;
     *tamanho = 0U;
     if (arquivo == NULL) {
-        *erro = A1_ERR_IO;
+        *erro = VOLANTE_ERR_IO;
         return NULL;
     }
-    *erro = v0_codificar_volente(imagem, arquivo);
-    if (*erro == A1_OK && fseek(arquivo, 0L, SEEK_END) == 0 && (fim = ftell(arquivo)) > 0 &&
+    *erro = volante_codificar_imagem(imagem, arquivo);
+    if (*erro == VOLANTE_OK && fseek(arquivo, 0L, SEEK_END) == 0 && (fim = ftell(arquivo)) > 0 &&
         fseek(arquivo, 0L, SEEK_SET) == 0) {
         dados = malloc((size_t)fim);
         if (dados != NULL && fread(dados, 1U, (size_t)fim, arquivo) == (size_t)fim) {
@@ -67,14 +67,14 @@ static uint8_t *codificar(const struct pgm *imagem, size_t *tamanho, A1Erro *err
     return dados;
 }
 
-static A1Erro decodificar(const uint8_t *dados, size_t tamanho, struct pgm *saida) {
+static VolanteErro decodificar(const uint8_t *dados, size_t tamanho, struct pgm *saida) {
     FILE *arquivo = tmpfile();
-    A1Erro erro = A1_ERR_IO;
+    VolanteErro erro = VOLANTE_ERR_IO;
     if (arquivo == NULL) {
         return erro;
     }
     if (fwrite(dados, 1U, tamanho, arquivo) == tamanho && fseek(arquivo, 0L, SEEK_SET) == 0) {
-        erro = formato_decodificar_imagem(arquivo, saida);
+        erro = volante_decodificar_imagem(arquivo, saida);
     }
     fclose(arquivo);
     return erro;
@@ -86,7 +86,7 @@ static void examinar(const char *nome, const struct pgm *original) {
     struct pgm p2 = {0}, p5 = {0}, reconstruida = {0};
     struct pgm copia = *original;
     size_t tamanho = 0U;
-    A1Erro erro_v0;
+    VolanteErro erro_volante;
     uint8_t *dados;
     ResultadoMetricas metricas = {0};
     double psnr_maxval = 0.0;
@@ -112,15 +112,15 @@ static void examinar(const char *nome, const struct pgm *original) {
     remove(CAMINHO_P2);
     remove(CAMINHO_P5);
 
-    dados = codificar(original, &tamanho, &erro_v0);
-    conferir(erro_v0 == A1_OK && dados != NULL, nome, "V0 codificou");
+    dados = codificar(original, &tamanho, &erro_volante);
+    conferir(erro_volante == VOLANTE_OK && dados != NULL, nome, "VOLANTE codificou");
     if (dados != NULL) {
         bool explicito = (dados[1] & 1U) != 0U;
         conferir(dados[0] == 0xABU, nome, "assinatura do bitstream");
         conferir(explicito == (original->mv != 255), nome, "flag de maxval explicito no cabecalho");
         conferir(!explicito || dados[2] == (uint8_t)original->mv, nome,
                  "byte de maxval no cabecalho igual ao da imagem");
-        conferir(decodificar(dados, tamanho, &reconstruida) == A1_OK, nome, "V0 decodificou");
+        conferir(decodificar(dados, tamanho, &reconstruida) == VOLANTE_OK, nome, "VOLANTE decodificou");
     }
     if (reconstruida.pData != NULL) {
         bool dentro = true;
@@ -176,7 +176,7 @@ static void testar_rejeicoes(void) {
     struct pgm outra = {PGM_FORMATO_P5, 128, 128, 101, pixels};
     ResultadoMetricas metricas;
     size_t tamanho;
-    A1Erro erro;
+    VolanteErro erro;
     uint8_t *dados;
 
     for (size_t i = 0U; i < sizeof casos / sizeof casos[0]; i++) {
@@ -190,17 +190,17 @@ static void testar_rejeicoes(void) {
     memset(pixels, 50, sizeof pixels);
     pixels[777] = 101U;
     dados = codificar(&imagem, &tamanho, &erro);
-    conferir(dados == NULL && erro == A1_ERR_TOM_FORA_FAIXA, "rejeicoes",
-             "encoder V0 recusa pixel acima do maxval");
+    conferir(dados == NULL && erro == VOLANTE_ERR_TOM_FORA_FAIXA, "rejeicoes",
+             "encoder VOLANTE recusa pixel acima do maxval");
     free(dados);
     pixels[777] = 50U;
     imagem.mv = 0;
     dados = codificar(&imagem, &tamanho, &erro);
-    conferir(dados == NULL && erro == A1_ERR_MAXVAL, "rejeicoes", "encoder V0 recusa maxval 0");
+    conferir(dados == NULL && erro == VOLANTE_ERR_MAXVAL, "rejeicoes", "encoder VOLANTE recusa maxval 0");
     free(dados);
     imagem.mv = 256;
     dados = codificar(&imagem, &tamanho, &erro);
-    conferir(dados == NULL && erro == A1_ERR_MAXVAL, "rejeicoes", "encoder V0 recusa maxval 256");
+    conferir(dados == NULL && erro == VOLANTE_ERR_MAXVAL, "rejeicoes", "encoder VOLANTE recusa maxval 256");
     free(dados);
     imagem.mv = 100;
     conferir(metricas_calcular(&imagem, &outra, 100U, &metricas) == METRICAS_ERR_MAXVAL, "rejeicoes",
