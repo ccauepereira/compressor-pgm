@@ -20,11 +20,11 @@
 #include <time.h>
 
 typedef struct {
-    size_t indice;
+    size_t bloco;
     VolanteModo modo;
-    int64_t ganho_sse;
-    uint32_t bits_adicionais;
-} CandidatoVolante;
+    uint64_t ganho;
+    uint32_t bits;
+} Promocao;
 
 static uint64_t erro_quadratico(uint8_t origem, uint8_t reconstruido) {
     int32_t diferenca = (int32_t)origem - (int32_t)reconstruido;
@@ -301,22 +301,6 @@ VolanteErro volante_calcular_orcamento(size_t lado, bool maxval_explicito,
     return VOLANTE_OK;
 }
 
-static int comparar_candidatos(const void *a, const void *b) {
-    const CandidatoVolante *ca = (const CandidatoVolante *)a;
-    const CandidatoVolante *cb = (const CandidatoVolante *)b;
-    uint64_t esquerda = (uint64_t)ca->ganho_sse * cb->bits_adicionais;
-    uint64_t direita = (uint64_t)cb->ganho_sse * ca->bits_adicionais;
-
-    if (esquerda != direita) {
-        return esquerda < direita ? 1 : -1;
-    }
-    if (ca->ganho_sse != cb->ganho_sse) {
-        return ca->ganho_sse < cb->ganho_sse ? 1 : -1;
-    }
-    return ca->bits_adicionais > cb->bits_adicionais ? 1 :
-           (ca->bits_adicionais < cb->bits_adicionais ? -1 : 0);
-}
-
 static const MacroblocoVolante *opcao_por_modo(const VolanteOpcoesMacrobloco *opcoes,
                                                VolanteModo modo) {
     switch (modo) {
@@ -358,6 +342,155 @@ static uint32_t custo_por_modo(const VolanteOpcoesMacrobloco *opcoes, VolanteMod
         default:
             return opcoes->custo_uniforme;
     }
+}
+
+static bool modo_disponivel(const VolanteOpcoesMacrobloco *op, VolanteModo modo) {
+    switch (modo) {
+        case VOLANTE_UM_TOM: return true;
+        case VOLANTE_INTERPOLADO: return op->interpolado_valido;
+        case VOLANTE_COMPLETO: return op->completo_valido;
+        case VOLANTE_DETALHADO_4X4: return op->detalhado_valido;
+        default: return false;
+    }
+}
+
+static bool promocao_precede(Promocao a, Promocao b) {
+    /* O ganho é limitado pelo SSE de 64 pixels de 8 bits e o custo
+     * adicional pelo maior modo (125 bits). Os produtos cabem em uint64_t. */
+    uint64_t esquerda = a.ganho * b.bits;
+    uint64_t direita = b.ganho * a.bits;
+    if (esquerda != direita) return esquerda > direita;
+    if (a.ganho != b.ganho) return a.ganho > b.ganho;
+    if (a.bits != b.bits) return a.bits < b.bits;
+    if (a.bloco != b.bloco) return a.bloco < b.bloco;
+    return a.modo < b.modo;
+}
+
+static void inserir_promocao(Promocao *fila, size_t *tam, Promocao valor) {
+    size_t i = (*tam)++;
+    while (i != 0U) {
+        size_t pai = (i - 1U) / 2U;
+        if (!promocao_precede(valor, fila[pai])) break;
+        fila[i] = fila[pai];
+        i = pai;
+    }
+    fila[i] = valor;
+}
+
+static Promocao retirar_promocao(Promocao *fila, size_t *tam) {
+    Promocao topo = fila[0];
+    Promocao ultimo = fila[--(*tam)];
+    size_t i = 0U;
+
+    while (i < *tam / 2U) {
+        size_t filho = 2U * i + 1U;
+        if (filho + 1U < *tam && promocao_precede(fila[filho + 1U], fila[filho])) filho++;
+        if (!promocao_precede(fila[filho], ultimo)) break;
+        fila[i] = fila[filho];
+        i = filho;
+    }
+    if (*tam != 0U) fila[i] = ultimo;
+    return topo;
+}
+
+static VolanteModo melhor_sem_gastar(const VolanteOpcoesMacrobloco *op, VolanteModo atual) {
+    const uint32_t teto = custo_por_modo(op, atual);
+    VolanteModo melhor = atual;
+    for (VolanteModo m = VOLANTE_UM_TOM; m <= VOLANTE_DETALHADO_4X4; m++) {
+        if (!modo_disponivel(op, m) || custo_por_modo(op, m) > teto) continue;
+        if (sse_por_modo(op, m) < sse_por_modo(op, melhor) ||
+            (sse_por_modo(op, m) == sse_por_modo(op, melhor) &&
+             custo_por_modo(op, m) < custo_por_modo(op, melhor))) {
+            melhor = m;
+        }
+    }
+    return melhor;
+}
+
+static bool melhor_promocao(const VolanteOpcoesMacrobloco *op, size_t bloco, VolanteModo atual,
+                            uint64_t folga, Promocao *melhor) {
+    uint32_t custo = custo_por_modo(op, atual);
+    uint64_t sse = sse_por_modo(op, atual);
+    bool achou = false;
+    for (VolanteModo m = VOLANTE_UM_TOM; m <= VOLANTE_DETALHADO_4X4; m++) {
+        uint32_t novo_custo = custo_por_modo(op, m);
+        uint64_t novo_sse = sse_por_modo(op, m);
+        if (!modo_disponivel(op, m) || novo_custo <= custo || novo_sse >= sse ||
+            novo_custo - custo > folga) continue;
+        Promocao p = {bloco, m, sse - novo_sse, novo_custo - custo};
+        if (!achou || promocao_precede(p, *melhor)) {
+            *melhor = p;
+            achou = true;
+        }
+    }
+    return achou;
+}
+
+VolanteErro volante_preencher_folga(const VolanteOpcoesMacrobloco *opcoes, size_t quantidade,
+                                    uint64_t bits_fixos, uint64_t limite_bits, VolanteModo *modos,
+                                    uint64_t *bits_saida, size_t *trocas_saida) {
+    Promocao *fila;
+    size_t tam = 0U;
+    size_t trocas = 0U;
+    uint64_t usados = bits_fixos;
+
+    if (opcoes == NULL || modos == NULL || bits_saida == NULL || trocas_saida == NULL ||
+        quantidade == 0U || quantidade > SIZE_MAX / sizeof(*fila) ||
+        quantidade > SIZE_MAX / sizeof(*opcoes) || quantidade > SIZE_MAX / 4U ||
+        bits_fixos > limite_bits) return VOLANTE_ERR_ARGUMENTO;
+
+    for (size_t i = 0U; i < quantidade; i++) {
+        if (!modo_disponivel(&opcoes[i], modos[i])) return VOLANTE_ERR_ARGUMENTO;
+        for (VolanteModo m = VOLANTE_UM_TOM; m <= VOLANTE_DETALHADO_4X4; m++) {
+            if (!modo_disponivel(&opcoes[i], m)) continue;
+            uint32_t custo = custo_por_modo(&opcoes[i], m);
+            if (custo == 0U || custo > 1U + 4U * VOLANTE_BITS_QUADRANTE_DOIS_TONS ||
+                sse_por_modo(&opcoes[i], m) > UINT64_C(64) * UINT8_MAX * UINT8_MAX) {
+                return VOLANTE_ERR_ARGUMENTO;
+            }
+        }
+        uint32_t custo = custo_por_modo(&opcoes[i], modos[i]);
+        if (custo > limite_bits - usados) return VOLANTE_ERR_ARGUMENTO;
+        usados += custo;
+    }
+
+    fila = malloc(quantidade * sizeof(*fila));
+    if (fila == NULL) return VOLANTE_ERR_MEMORIA;
+
+    /* Nivela todas as economias primeiro, antes de montar a fila.
+     * Depois, apenas gastos positivos entram nela e a folga só diminui. */
+    for (size_t i = 0U; i < quantidade; i++) {
+        VolanteModo melhor = melhor_sem_gastar(&opcoes[i], modos[i]);
+        if (melhor != modos[i]) {
+            usados -= custo_por_modo(&opcoes[i], modos[i]) - custo_por_modo(&opcoes[i], melhor);
+            modos[i] = melhor;
+            trocas++;
+        }
+    }
+    for (size_t i = 0U; i < quantidade; i++) {
+        Promocao p;
+        if (melhor_promocao(&opcoes[i], i, modos[i], limite_bits - usados, &p)) {
+            inserir_promocao(fila, &tam, p);
+        }
+    }
+    while (tam != 0U) {
+        Promocao p = retirar_promocao(fila, &tam);
+        size_t i = p.bloco;
+        if (p.bits <= limite_bits - usados) {
+            modos[i] = p.modo;
+            usados += p.bits;
+            trocas++;
+        }
+        /* Se o topo ficou caro para a folga atual, a próxima opção
+         * viável do bloco volta à fila com sua própria prioridade. */
+        if (melhor_promocao(&opcoes[i], i, modos[i], limite_bits - usados, &p)) {
+            inserir_promocao(fila, &tam, p);
+        }
+    }
+    free(fila);
+    *bits_saida = usados;
+    *trocas_saida = trocas;
+    return VOLANTE_OK;
 }
 
 static uint64_t selecionar_por_lambda(const VolanteOpcoesMacrobloco *opcoes,
@@ -558,10 +691,10 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
                                                   VolanteEstatisticas *estatisticas) {
     OrcamentoVolante orcamento;
     VolanteOpcoesMacrobloco *opcoes = NULL;
-    CandidatoVolante *candidatos = NULL;
     VolanteModo *modos = NULL;
     size_t quantidade;
-    size_t quantidade_candidatos = 0U;
+    size_t trocas_preenchimento = 0U;
+    uint64_t bits_pos_preenchimento;
     uint64_t bits_usados = 0U;
     EscritorBits escritor;
     CabecalhoVolante cabecalho;
@@ -581,16 +714,14 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
         return erro;
     }
     quantidade = (size_t)orcamento.quantidade_macroblocos;
-    if (quantidade == 0U || quantidade > SIZE_MAX / 3U ||
+    if (quantidade == 0U ||
         quantidade > SIZE_MAX / sizeof(*opcoes) ||
-        quantidade * 3U > SIZE_MAX / sizeof(*candidatos) ||
         quantidade > SIZE_MAX / sizeof(*modos)) {
         return VOLANTE_ERR_MEMORIA;
     }
     opcoes = calloc(quantidade, sizeof(*opcoes));
-    candidatos = calloc(quantidade * 3U, sizeof(*candidatos));
     modos = calloc(quantidade, sizeof(*modos));
-    if (opcoes == NULL || candidatos == NULL || modos == NULL) {
+    if (opcoes == NULL || modos == NULL) {
         erro = VOLANTE_ERR_MEMORIA;
         goto liberar;
     }
@@ -606,29 +737,7 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
                 goto liberar;
             }
             modos[indice] = VOLANTE_UM_TOM;
-            if (opcoes[indice].interpolado_valido &&
-                opcoes[indice].sse_interpolado < opcoes[indice].sse_uniforme &&
-                opcoes[indice].sse_interpolado <= opcoes[indice].sse_detalhado) {
-                candidatos[quantidade_candidatos++] = (CandidatoVolante){
-                    indice, VOLANTE_INTERPOLADO,
-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_interpolado),
-                    opcoes[indice].custo_interpolado - opcoes[indice].custo_uniforme};
-            }
-            if (opcoes[indice].completo_valido &&
-                opcoes[indice].sse_completo < opcoes[indice].sse_uniforme &&
-                opcoes[indice].sse_completo <= opcoes[indice].sse_detalhado) {
-                candidatos[quantidade_candidatos++] = (CandidatoVolante){
-                    indice, VOLANTE_COMPLETO,
-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_completo),
-                    opcoes[indice].custo_completo - opcoes[indice].custo_uniforme};
-            }
-            if (opcoes[indice].detalhado_valido &&
-                opcoes[indice].sse_detalhado < opcoes[indice].sse_uniforme) {
-                candidatos[quantidade_candidatos++] = (CandidatoVolante){
-                    indice, VOLANTE_DETALHADO_4X4,
-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_detalhado),
-                    opcoes[indice].custo_detalhado - opcoes[indice].custo_uniforme};
-            }
+
         }
     }
 
@@ -654,22 +763,15 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
         goto liberar;
     }
 
-    /* Preenche sobras com candidatos em ordem de ganho por bit. */
-    qsort(candidatos, quantidade_candidatos, sizeof(*candidatos), comparar_candidatos);
-    for (size_t i = 0U; i < quantidade_candidatos; i++) {
-        const CandidatoVolante *candidato = &candidatos[i];
-        uint32_t custo_atual = custo_por_modo(&opcoes[candidato->indice],
-                                              modos[candidato->indice]) -
-                               opcoes[candidato->indice].custo_uniforme;
-        uint32_t novo_custo = candidato->bits_adicionais;
-        if (candidato->modo == modos[candidato->indice] ||
-            novo_custo >= custo_atual ||
-            bits_usados - custo_atual + novo_custo > orcamento.folga_bits) {
-            continue;
-        }
-        modos[candidato->indice] = candidato->modo;
-        bits_usados = bits_usados - custo_atual + novo_custo;
+    erro = volante_preencher_folga(opcoes, quantidade, orcamento.bits_cabecalho,
+                                   orcamento.limite_bits, modos, &bits_pos_preenchimento,
+                                   &trocas_preenchimento);
+    if (erro != VOLANTE_OK) goto liberar;
+    if (bits_pos_preenchimento < orcamento.bits_base) {
+        erro = VOLANTE_ERR_INTERNO;
+        goto liberar;
     }
+    bits_usados = bits_pos_preenchimento - orcamento.bits_base;
 
     /* Completa a busca com trocas locais de maior ganho absoluto. */
     for (unsigned int rodada = 0U; rodada < 3U; rodada++) {
@@ -723,6 +825,10 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
         }
     }
 
+    if (estatisticas != NULL) {
+        estatisticas->trocas_preenchimento = trocas_preenchimento;
+    }
+
     cabecalho = (CabecalhoVolante){VOLANTE_VERSAO, (size_t)imagem->c, VOLANTE_LADO_BLOCO,
                                    (unsigned int)imagem->mv,
                                    imagem->mv != (int)VOLANTE_MAXVAL_PADRAO};
@@ -757,7 +863,6 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
 
 liberar:
     free(modos);
-    free(candidatos);
     free(opcoes);
     return erro;
 }
