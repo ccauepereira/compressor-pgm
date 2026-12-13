@@ -13,6 +13,7 @@
 /*********************************************************/
 
 #include "volante/misto.h"
+#include "volante/predicao.h"
 #include "volante/volante.h"
 
 #include <stdlib.h>
@@ -36,7 +37,7 @@ typedef struct {
 } Quadrante;
 
 typedef enum { MISTO_UNIFORME, MISTO_INTERPOLADO, MISTO_COMPLETO,
-               MISTO_QUADRANTES, MISTO_PLANO, MISTO_PALETA_16, MISTO_PALETA_64 } ModoMisto;
+               MISTO_QUADRANTES, MISTO_PLANO, MISTO_PALETA_16, MISTO_PALETA_64, MISTO_BORDA } ModoMisto;
 
 typedef struct {
     uint32_t sse;
@@ -44,13 +45,18 @@ typedef struct {
     uint16_t codigo;
 } Alternativa;
 
-#define CUSTO_MAXIMO (2U + 4U * 68U)
+#define CUSTO_MAXIMO (3U + 4U * (4U + 4U * 10U + 33U))
 #define ESCALA_LAMBDA UINT64_C(4096)
 
 typedef struct {
     VolanteOpcoesMacrobloco v4;
     Quadrante quadrantes[4][QUAD_TOTAL];
+    uint8_t custos[4][QUAD_TOTAL];
     uint8_t plano[4];
+    BordaVolante borda;
+    uint8_t ancora;
+    uint8_t flags;
+    bool versao6;
     uint8_t paleta_tons[2][4];
     uint8_t paleta_indices[2][64];
     Alternativa *opcoes;
@@ -311,8 +317,23 @@ static uint32_t gerar_paleta(const uint8_t *pixels, size_t passo, bool reduzida,
     return erro;
 }
 
-static unsigned int custo_quadrante(unsigned int tipo) {
-    return tamanho_prefixo[tipo] + 8U * numero_tons[tipo] + bits_mapa[tipo];
+static bool tons_preditivos(const BlocoMisto *bloco) {
+    return (bloco->flags & VOLANTE_PRED_TONS) != 0U;
+}
+
+static bool mapas_compactos(const BlocoMisto *bloco) {
+    return (bloco->flags & VOLANTE_PRED_MAPAS) != 0U;
+}
+
+static unsigned int custo_quadrante(const BlocoMisto *bloco, unsigned int q, unsigned int tipo) {
+    const Quadrante *quad = &bloco->quadrantes[q][tipo];
+    unsigned int mapa = bits_mapa[tipo];
+    if (mapa != 0U && tipo != QUAD_TRES) {
+        mapa = predicao_custo_mapa(quad->mapa, mapa, mapas_compactos(bloco));
+    }
+    return tamanho_prefixo[tipo] + mapa +
+        predicao_custo_tons(quad->tons, numero_tons[tipo], bloco->ancora,
+                           tons_preditivos(bloco), tipo != QUAD_PLANO);
 }
 
 static void gerar_quadrante(const uint8_t pixels[16], const BlocoAMBTC4x4 *ambtc,
@@ -337,10 +358,11 @@ static void registrar(Alternativa grade[CUSTO_MAXIMO + 1U], unsigned int bits,
     if (sse < grade[bits].sse) grade[bits] = (Alternativa){sse, (uint16_t)bits, (uint16_t)codigo};
 }
 
-static bool dominado(const Quadrante opcoes[QUAD_TOTAL], unsigned int tipo) {
-    unsigned int custo = custo_quadrante(tipo);
+static bool dominado(const BlocoMisto *bloco, unsigned int q, unsigned int tipo,
+                      unsigned int custo) {
+    const Quadrante *opcoes = bloco->quadrantes[q];
     for (unsigned int i = 0U; i < QUAD_TOTAL; i++) {
-        if (custo_quadrante(i) < custo && opcoes[i].sse <= opcoes[tipo].sse) return true;
+        if (opcoes[i].sse <= opcoes[tipo].sse && bloco->custos[q][i] < custo) return true;
     }
     return false;
 }
@@ -354,10 +376,25 @@ static void combinar_quadrantes(const BlocoMisto *bloco, unsigned int q, unsigne
     }
     const Quadrante *opcoes = bloco->quadrantes[q];
     for (unsigned int tipo = 0U; tipo < QUAD_TOTAL; tipo++) {
-        if (opcoes[tipo].sse == UINT32_MAX || dominado(opcoes, tipo)) continue;
+        if (opcoes[tipo].sse == UINT32_MAX) continue;
+        unsigned int custo = bloco->custos[q][tipo];
+        if (dominado(bloco, q, tipo, custo)) continue;
         combinar_quadrantes(bloco, q + 1U, codigo | (tipo << (3U * (q + 1U))),
-                             bits + custo_quadrante(tipo), sse + opcoes[tipo].sse, grade);
+                             bits + custo, sse + opcoes[tipo].sse, grade);
     }
+}
+
+static unsigned int custo_tons_bloco(const BlocoMisto *bloco, const uint8_t *t,
+                                      unsigned int n, bool ordenados) {
+    return predicao_custo_tons(t, n, bloco->ancora, tons_preditivos(bloco), ordenados);
+}
+
+static unsigned int custo_binario(const BlocoMisto *bloco, const MacroblocoVolante *mb,
+                                  bool reduzido) {
+    uint8_t tons[2] = {mb->tom_baixo, mb->tom_alto};
+    return 3U + custo_tons_bloco(bloco, tons, 2U, true) +
+        predicao_custo_mapa(reduzido ? mb->mapa_reduzido : mb->mapa_completo,
+                            reduzido ? 16U : 64U, mapas_compactos(bloco));
 }
 
 static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int maxval,
@@ -369,19 +406,34 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
     if (erro != VOLANTE_OK) return erro;
     for (unsigned int i = 0U; i <= CUSTO_MAXIMO; i++) grade[i].sse = UINT32_MAX;
     const VolanteOpcoesMacrobloco *v4 = &bloco->v4;
-    registrar(grade, 1U + v4->custo_uniforme, (uint32_t)v4->sse_uniforme, MISTO_UNIFORME);
+    unsigned int custo_uniforme = bloco->versao6 ? 3U + custo_tons_bloco(bloco, &v4->uniforme.tom, 1U, true) :
+                                                    1U + v4->custo_uniforme;
+    registrar(grade, custo_uniforme, (uint32_t)v4->sse_uniforme, MISTO_UNIFORME);
     if (v4->sse_uniforme != 0U) {
-        if (v4->interpolado_valido) registrar(grade, 1U + v4->custo_interpolado,
+        if (v4->interpolado_valido) registrar(grade, bloco->versao6 ? custo_binario(bloco, &v4->interpolado, true) :
+                                                                           1U + v4->custo_interpolado,
                                                (uint32_t)v4->sse_interpolado, MISTO_INTERPOLADO);
-        if (v4->completo_valido) registrar(grade, 1U + v4->custo_completo,
+        if (v4->completo_valido) registrar(grade, bloco->versao6 ? custo_binario(bloco, &v4->completo, false) :
+                                                                        1U + v4->custo_completo,
                                             (uint32_t)v4->sse_completo, MISTO_COMPLETO);
-        if (planos) registrar(grade, 26U, ajustar_plano(pixels, passo, 8, (int)maxval, bloco->plano),
-                               MISTO_PLANO);
+        if (planos) {
+            uint32_t sse = ajustar_plano(pixels, passo, 8, (int)maxval, bloco->plano);
+            unsigned int custo = bloco->versao6 ? 3U + custo_tons_bloco(bloco, bloco->plano, 3U, false) : 26U;
+            registrar(grade, custo, sse, MISTO_PLANO);
+        }
+        if ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U) {
+            bloco->borda = predicao_analisar_borda(pixels, passo);
+            registrar(grade, 16U + custo_tons_bloco(bloco, bloco->borda.tom, 2U, false),
+                      bloco->borda.sse, MISTO_BORDA);
+        }
         if (paletas) {
             for (unsigned int p = 0U; p < 2U; p++) {
                 uint32_t sse = gerar_paleta(pixels, passo, p == 0U,
                                             bloco->paleta_tons[p], bloco->paleta_indices[p]);
-                registrar(grade, 3U + 32U + (p == 0U ? 32U : 128U), sse, MISTO_PALETA_16 + p);
+                unsigned int n = p == 0U ? 16U : 64U;
+                unsigned int custo = 3U + custo_tons_bloco(bloco, bloco->paleta_tons[p], 4U, true) +
+                    predicao_custo_indices(bloco->paleta_indices[p], n, mapas_compactos(bloco));
+                registrar(grade, custo, sse, MISTO_PALETA_16 + p);
             }
         }
         for (unsigned int q = 0U; q < 4U; q++) {
@@ -392,8 +444,12 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
             }
             for (unsigned int t = 0U; t < QUAD_TOTAL; t++) bloco->quadrantes[q][t].sse = UINT32_MAX;
             gerar_quadrante(quad, &v4->detalhado.quadrantes[q], bloco->quadrantes[q], (int)maxval, planos);
+            for (unsigned int t = 0U; t < QUAD_TOTAL; t++) {
+                if (bloco->quadrantes[q][t].sse != UINT32_MAX)
+                    bloco->custos[q][t] = (uint8_t)custo_quadrante(bloco, q, t);
+            }
         }
-        combinar_quadrantes(bloco, 0U, MISTO_QUADRANTES, 2U, 0U, grade);
+        combinar_quadrantes(bloco, 0U, MISTO_QUADRANTES, bloco->versao6 ? 3U : 2U, 0U, grade);
     }
     /* A fronteira conserva só o menor SSE de cada custo e retira dominados. */
     for (unsigned int i = 0U; i <= CUSTO_MAXIMO; i++) {
@@ -585,15 +641,79 @@ static VolanteErro escrever_misto(EscritorBits *escritor, const BlocoMisto *bloc
     return VOLANTE_OK;
 }
 
-VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
-                                    bool usar_planos, bool usar_paletas, VolanteMedidaMista *medida) {
+static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco) {
+    unsigned int codigo = bloco->opcoes[bloco->escolhida].codigo;
+    unsigned int modo = codigo & 7U;
+    bool pred = tons_preditivos(bloco), mapas = mapas_compactos(bloco);
+    uint8_t ancora = bloco->ancora;
+    BitstreamErro erro = escrever_bits(e, modo, 3U);
+    if (erro != BITSTREAM_OK) return erro;
+    if (modo == MISTO_UNIFORME) {
+        return predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
+    }
+    if (modo == MISTO_INTERPOLADO || modo == MISTO_COMPLETO) {
+        bool reduzido = modo == MISTO_INTERPOLADO;
+        const MacroblocoVolante *mb = reduzido ? &bloco->v4.interpolado : &bloco->v4.completo;
+        uint8_t tons[2] = {mb->tom_baixo, mb->tom_alto};
+        erro = predicao_escrever_tons(e, tons, 2U, ancora, pred, true);
+        if (erro != BITSTREAM_OK) return erro;
+        return predicao_escrever_mapa(e, reduzido ? mb->mapa_reduzido : mb->mapa_completo,
+                                     reduzido ? 16U : 64U, mapas);
+    }
+    if (modo == MISTO_PLANO) {
+        return predicao_escrever_tons(e, bloco->plano, 3U, ancora, pred, false);
+    }
+    if (modo == MISTO_BORDA) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
+    if (modo == MISTO_PALETA_16 || modo == MISTO_PALETA_64) {
+        unsigned int p = modo - MISTO_PALETA_16;
+        erro = predicao_escrever_tons(e, bloco->paleta_tons[p], 4U, ancora, pred, true);
+        if (erro != BITSTREAM_OK) return erro;
+        return predicao_escrever_indices(e, bloco->paleta_indices[p], p == 0U ? 16U : 64U, mapas);
+    }
+    for (unsigned int q = 0U; q < 4U; q++) {
+        unsigned int tipo = (codigo >> (3U * (q + 1U))) & 7U;
+        const Quadrante *quad = &bloco->quadrantes[q][tipo];
+        erro = escrever_bits(e, codigo_prefixo[tipo], tamanho_prefixo[tipo]);
+        if (erro == BITSTREAM_OK) {
+            erro = predicao_escrever_tons(e, quad->tons, numero_tons[tipo], ancora, pred,
+                                          tipo != QUAD_PLANO);
+        }
+        if (erro == BITSTREAM_OK && bits_mapa[tipo] != 0U) {
+            erro = predicao_escrever_mapa(e, quad->mapa, bits_mapa[tipo], mapas && tipo != QUAD_TRES);
+        }
+        if (erro != BITSTREAM_OK) return erro;
+    }
+    return BITSTREAM_OK;
+}
+
+static void calcular_ancoras(const struct pgm *imagem, uint8_t ancoras[VOLANTE_PRED_MAX_ANCORAS]) {
+    size_t lado = (size_t)imagem->c, grade = lado / VOLANTE_PRED_LADO;
+    for (size_t y = 0U; y < grade; y++) {
+        for (size_t x = 0U; x < grade; x++) {
+            unsigned int soma = 0U;
+            for (size_t dy = 0U; dy < VOLANTE_PRED_LADO; dy++) {
+                for (size_t dx = 0U; dx < VOLANTE_PRED_LADO; dx++) {
+                    soma += imagem->pData[(y * VOLANTE_PRED_LADO + dy) * lado +
+                                           x * VOLANTE_PRED_LADO + dx];
+                }
+            }
+            ancoras[y * grade + x] = (uint8_t)((soma + 512U) / 1024U);
+        }
+    }
+}
+
+static VolanteErro codificar(const struct pgm *imagem, FILE *saida, bool usar_planos,
+                              bool usar_paletas, bool versao6, unsigned int flags,
+                              VolanteMedidaMista *medida) {
     VolanteMedidaMista resultado;
     OrcamentoVolante orcamento;
     EscritorBits escritor;
     CabecalhoVolante cabecalho;
     VolanteErro erro;
     BlocoMisto *blocos;
-    size_t lado, n;
+    size_t lado, n, grade;
+    uint8_t ancoras[VOLANTE_PRED_MAX_ANCORAS] = {0};
+    uint64_t bits_fixos;
 
     if (imagem == NULL || imagem->pData == NULL || saida == NULL ||
         !pgm_dimensoes_trabalho(imagem)) return VOLANTE_ERR_ARGUMENTO;
@@ -601,7 +721,14 @@ VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
     lado = (size_t)imagem->c;
     erro = volante_calcular_orcamento(lado, imagem->mv != 255, &orcamento);
     if (erro != VOLANTE_OK) return erro;
-    cabecalho = (CabecalhoVolante){VOLANTE_VERSAO_MISTA, lado, 8U, (unsigned int)imagem->mv,
+    grade = lado / VOLANTE_PRED_LADO;
+    bits_fixos = orcamento.bits_cabecalho + (versao6 ? 8U : 0U);
+    if ((flags & VOLANTE_PRED_TONS) != 0U) {
+        calcular_ancoras(imagem, ancoras);
+        bits_fixos += 8U * grade * grade;
+    }
+    cabecalho = (CabecalhoVolante){versao6 ? VOLANTE_VERSAO_PREDITIVA : VOLANTE_VERSAO_MISTA,
+                                   lado, 8U, (unsigned int)imagem->mv,
                                    imagem->mv != 255};
     n = (size_t)orcamento.quantidade_macroblocos;
     blocos = calloc(n, sizeof(*blocos));
@@ -609,17 +736,27 @@ VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
 
     for (size_t i = 0U; i < n; i++) {
         size_t y = (i / (lado / 8U)) * 8U, x = (i % (lado / 8U)) * 8U;
+        blocos[i].versao6 = versao6;
+        blocos[i].flags = (uint8_t)flags;
+        blocos[i].ancora = ancoras[(y / VOLANTE_PRED_LADO) * grade + x / VOLANTE_PRED_LADO];
         erro = gerar_bloco(imagem->pData + y * lado + x, lado, cabecalho.maxval,
                            usar_planos, usar_paletas, &blocos[i]);
         if (erro != VOLANTE_OK) goto liberar;
     }
-    erro = selecionar(blocos, n, orcamento.limite_bits - orcamento.bits_cabecalho, &resultado);
+    erro = selecionar(blocos, n, orcamento.limite_bits - bits_fixos, &resultado);
     if (erro != VOLANTE_OK) goto liberar;
-    resultado.bits += orcamento.bits_cabecalho;
+    resultado.bits += bits_fixos;
     erro = volante_erro_escrita_bits(iniciar_escritor(&escritor, saida));
     if (erro == VOLANTE_OK) erro = volante_escrever_cabecalho(&escritor, &cabecalho);
+    if (erro == VOLANTE_OK && versao6) {
+        erro = volante_erro_escrita_bits(escrever_byte(&escritor, (uint8_t)flags));
+        if (erro == VOLANTE_OK && (flags & VOLANTE_PRED_TONS) != 0U) {
+            erro = volante_erro_escrita_bits(escrever_tons(&escritor, ancoras, (unsigned int)(grade * grade)));
+        }
+    }
     for (size_t i = 0U; erro == VOLANTE_OK && i < n; i++) {
-        erro = escrever_misto(&escritor, &blocos[i], cabecalho.maxval);
+        erro = versao6 ? volante_erro_escrita_bits(escrever_predicao(&escritor, &blocos[i])) :
+                         escrever_misto(&escritor, &blocos[i], cabecalho.maxval);
     }
     if (erro == VOLANTE_OK) erro = volante_erro_escrita_bits(finalizar_escritor(&escritor));
     if (erro == VOLANTE_OK &&
@@ -635,6 +772,17 @@ liberar:
     return erro;
 }
 
+VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
+                                    bool usar_planos, bool usar_paletas, VolanteMedidaMista *medida) {
+    return codificar(imagem, saida, usar_planos, usar_paletas, false, 0U, medida);
+}
+
+VolanteErro volante_codificar_preditivo(const struct pgm *imagem, FILE *saida,
+                                        unsigned int flags, VolanteMedidaMista *medida) {
+    if (flags > VOLANTE_PRED_TODOS) return VOLANTE_ERR_ARGUMENTO;
+    return codificar(imagem, saida, true, true, true, flags, medida);
+}
+
 static VolanteErro ler_tons(LeitorBits *leitor, uint8_t *tons, unsigned int n,
                              unsigned int maxval, bool plano) {
     for (unsigned int i = 0U; i < n; i++) {
@@ -646,7 +794,8 @@ static VolanteErro ler_tons(LeitorBits *leitor, uint8_t *tons, unsigned int n,
     return VOLANTE_OK;
 }
 
-static VolanteErro ler_quadrante(LeitorBits *leitor, unsigned int maxval, uint8_t pixels[16]) {
+static VolanteErro ler_quadrante(LeitorBits *leitor, unsigned int maxval, uint8_t pixels[16],
+                                  unsigned int flags, uint8_t ancora) {
     Quadrante q = {0};
     unsigned int tipo = 0U;
     uint32_t bit;
@@ -655,10 +804,15 @@ static VolanteErro ler_quadrante(LeitorBits *leitor, unsigned int maxval, uint8_
         if (erro != BITSTREAM_OK) return volante_erro_leitura_bits(erro, VOLANTE_ERR_PAYLOAD_TRUNCADO);
         if (bit == 0U) break;
     }
-    VolanteErro erro = ler_tons(leitor, q.tons, numero_tons[tipo], maxval, tipo == QUAD_PLANO);
+    VolanteErro erro = predicao_ler_tons(leitor, q.tons, numero_tons[tipo], ancora,
+                                         (flags & VOLANTE_PRED_TONS) != 0U, tipo != QUAD_PLANO,
+                                         maxval, tipo == QUAD_PLANO);
     if (erro != VOLANTE_OK) return erro;
     if (bits_mapa[tipo] != 0U) {
-        BitstreamErro bs = ler_bits(leitor, bits_mapa[tipo], &q.mapa);
+        uint64_t mapa;
+        BitstreamErro bs = predicao_ler_mapa(leitor, &mapa, bits_mapa[tipo],
+                                             (flags & VOLANTE_PRED_MAPAS) != 0U && tipo != QUAD_TRES);
+        q.mapa = (uint32_t)mapa;
         if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
         if (tipo == QUAD_TRES && q.mapa >= UINT32_C(43046721)) return VOLANTE_ERR_MAPA_NAO_CANONICO;
     }
@@ -714,11 +868,77 @@ VolanteErro volante_ler_misto(LeitorBits *leitor, unsigned int maxval,
     }
     for (unsigned int q = 0U; q < 4U; q++) {
         uint8_t pixels[16];
-        VolanteErro erro = ler_quadrante(leitor, maxval, pixels);
+        VolanteErro erro = ler_quadrante(leitor, maxval, pixels, 0U, 0U);
         if (erro != VOLANTE_OK) return erro;
         for (unsigned int y = 0U; y < 4U; y++) {
             memcpy(destino + (4U * (q / 2U) + y) * passo_linha + 4U * (q % 2U), pixels + 4U * y, 4U);
         }
     }
     return VOLANTE_OK;
+}
+
+VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned int flags,
+                                  uint8_t ancora, uint8_t *destino, size_t passo) {
+    uint32_t modo;
+    BitstreamErro bs = ler_bits(l, 3U, &modo);
+    if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+    bool pred = (flags & VOLANTE_PRED_TONS) != 0U, mapas = (flags & VOLANTE_PRED_MAPAS) != 0U;
+    uint8_t t[4];
+    VolanteErro erro;
+    if (modo == MISTO_BORDA) {
+        if ((flags & VOLANTE_PRED_BORDAS) == 0U) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+        return predicao_ler_borda(l, maxval, ancora, pred, destino, passo);
+    }
+    if (modo == MISTO_QUADRANTES) {
+        for (unsigned int q = 0U; q < 4U; q++) {
+            uint8_t pixels[16];
+            erro = ler_quadrante(l, maxval, pixels, flags, ancora);
+            if (erro != VOLANTE_OK) return erro;
+            for (unsigned int y = 0U; y < 4U; y++) {
+                memcpy(destino + (4U * (q / 2U) + y) * passo + 4U * (q % 2U), pixels + 4U * y, 4U);
+            }
+        }
+        return VOLANTE_OK;
+    }
+    if (modo == MISTO_PLANO) {
+        erro = predicao_ler_tons(l, t, 3U, ancora, pred, false, maxval, true);
+        if (erro != VOLANTE_OK) return erro;
+        for (unsigned int y = 0U; y < 8U; y++)
+            for (unsigned int x = 0U; x < 8U; x++)
+                destino[y * passo + x] = pixel_plano(t, 8, (int)x, (int)y, (int)maxval);
+        return VOLANTE_OK;
+    }
+    if (modo >= MISTO_PALETA_16) {
+        bool reduzida = modo == MISTO_PALETA_16;
+        uint8_t indices[64];
+        erro = predicao_ler_tons(l, t, 4U, ancora, pred, true, maxval, false);
+        if (erro != VOLANTE_OK) return erro;
+        bs = predicao_ler_indices(l, indices, reduzida ? 16U : 64U, mapas);
+        if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        for (unsigned int y = 0U; y < 8U; y++)
+            for (unsigned int x = 0U; x < 8U; x++)
+                destino[y * passo + x] = pixel_paleta(t, indices, reduzida, x, y);
+        return VOLANTE_OK;
+    }
+    MacroblocoVolante bloco = {0};
+    erro = predicao_ler_tons(l, t, modo == MISTO_UNIFORME ? 1U : 2U, ancora, pred, true, maxval, false);
+    if (erro != VOLANTE_OK) return erro;
+    if (modo == MISTO_UNIFORME) {
+        bloco.tom = t[0];
+        bloco.modo = VOLANTE_UM_TOM;
+    } else {
+        uint64_t mapa;
+        bool reduzido = modo == MISTO_INTERPOLADO;
+        bs = predicao_ler_mapa(l, &mapa, reduzido ? 16U : 64U, mapas);
+        if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        if (t[0] == t[1] || mapa == 0U || mapa == (reduzido ? UINT16_MAX : UINT64_MAX)) {
+            return VOLANTE_ERR_MAPA_NAO_CANONICO;
+        }
+        bloco.modo = reduzido ? VOLANTE_INTERPOLADO : VOLANTE_COMPLETO;
+        bloco.tom_baixo = t[0];
+        bloco.tom_alto = t[1];
+        bloco.mapa_reduzido = (uint16_t)mapa;
+        bloco.mapa_completo = mapa;
+    }
+    return volante_reconstruir_macrobloco(&bloco, destino, passo);
 }

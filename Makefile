@@ -13,7 +13,7 @@ PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
 # Objetos compartilhados pelo encoder, decoder e pelas suites de teste.
 OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
 OBJETOS_VOLANTE = $(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/formato_volante.o \
-	$(BUILD_DIR)/volante.o $(BUILD_DIR)/passarinho.o $(BUILD_DIR)/misto.o
+	$(BUILD_DIR)/volante.o $(BUILD_DIR)/passarinho.o $(BUILD_DIR)/misto.o $(BUILD_DIR)/predicao.o
 OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_volante \
 	$(BUILD_DIR)/test_volante_lambda $(BUILD_DIR)/test_metricas \
@@ -69,7 +69,7 @@ $(BUILD_DIR)/bitstream.o: src/formato/bitstream.c include/formato/bitstream.h | 
 $(BUILD_DIR)/interpolacao_mapa.o: src/volante/interpolacao_mapa.c include/volante/interpolacao_mapa.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/formato_volante.o: src/volante/formato_volante.c include/volante/formato_volante.h include/volante/misto.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/formato_volante.o: src/volante/formato_volante.c include/volante/predicao.h include/volante/formato_volante.h include/volante/misto.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/volante.o: src/volante/volante.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
@@ -78,13 +78,16 @@ $(BUILD_DIR)/volante.o: src/volante/volante.c include/volante/volante.h include/
 $(BUILD_DIR)/passarinho.o: src/volante/passarinho.c include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/misto.o: src/volante/misto.c include/volante/misto.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/misto.o: src/volante/misto.c include/volante/predicao.h include/volante/misto.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(BUILD_DIR)/predicao.o: src/volante/predicao.c include/volante/predicao.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/metricas.o: src/avaliacao/metricas.c include/avaliacao/metricas.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/encoder.o: apps/encoder.c include/volante/volante.h include/volante/misto.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/encoder.o: apps/encoder.c include/volante/predicao.h include/volante/volante.h include/volante/misto.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/decoder.o: apps/decoder.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)

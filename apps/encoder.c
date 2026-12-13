@@ -15,6 +15,7 @@
 #include "imagem/pgm.h"
 #include "volante/volante.h"
 #include "volante/misto.h"
+#include "volante/predicao.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,7 +23,7 @@
 #include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas]\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..7 [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {
@@ -35,6 +36,8 @@ int main(int argc, char **argv) {
     bool usar_passarinho = false;
     bool otimizar_mapas = false;
     bool misto = false;
+    bool preditivo = false;
+    unsigned int recursos = 0U;
     bool usar_planos = false;
     bool usar_paletas = false;
     VolanteMedidaMista medida;
@@ -57,6 +60,10 @@ int main(int argc, char **argv) {
             misto = true;
             usar_planos = strcmp(argv[i], "--misto-sem-planos") != 0;
             usar_paletas = strcmp(argv[i], "--misto") == 0;
+        } else if (!preditivo && strncmp(argv[i], "--preditivo=", 12U) == 0 &&
+                   argv[i][12] >= '0' && argv[i][12] <= '7' && argv[i][13] == '\0') {
+            preditivo = true;
+            recursos = (unsigned int)(argv[i][12] - '0');
         } else if (strcmp(argv[i], "--estatisticas") == 0 && !imprimir_estatisticas) {
             imprimir_estatisticas = true;
         } else {
@@ -64,7 +71,7 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    if (misto && (usar_passarinho || otimizar_mapas)) {
+    if (((misto || preditivo) && (usar_passarinho || otimizar_mapas)) || (misto && preditivo)) {
         imprimir_uso(argv[0]);
         return 1;
     }
@@ -107,7 +114,9 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    if (misto) {
+    if (preditivo) {
+        erro = volante_codificar_preditivo(&imagem, arquivo_temp, recursos, &medida);
+    } else if (misto) {
         erro = volante_codificar_misto(&imagem, arquivo_temp, usar_planos, usar_paletas, &medida);
     } else {
         erro = volante_codificar_com_mapas(&imagem, arquivo_temp, usar_passarinho, otimizar_mapas,
@@ -134,7 +143,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    if (imprimir_estatisticas && misto) {
+    if (imprimir_estatisticas && (misto || preditivo)) {
         printf("sse_depois=%" PRIu64 " bits_depois=%" PRIu64 " limite_inferior_sse=%" PRIu64 "\n",
                medida.sse, medida.bits, medida.limite_inferior_sse);
     } else if (imprimir_estatisticas) {

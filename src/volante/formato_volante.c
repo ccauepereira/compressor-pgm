@@ -15,6 +15,7 @@
 #include "volante/formato_volante.h"
 #include "volante/interpolacao_mapa.h"
 #include "volante/misto.h"
+#include "volante/predicao.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -337,7 +338,8 @@ static VolanteErro validar_cabecalho_escrita(const CabecalhoVolante *cabecalho,
     if (cabecalho == NULL) {
         return VOLANTE_ERR_ARGUMENTO;
     }
-    if (cabecalho->versao != VOLANTE_VERSAO && cabecalho->versao != VOLANTE_VERSAO_MISTA) {
+    if (cabecalho->versao != VOLANTE_VERSAO && cabecalho->versao != VOLANTE_VERSAO_MISTA &&
+        cabecalho->versao != VOLANTE_VERSAO_PREDITIVA) {
         return VOLANTE_ERR_VERSAO;
     }
     if (!lado_para_codigo(cabecalho->lado_imagem, &codigo_lado)) {
@@ -447,7 +449,7 @@ VolanteErro volante_ler_cabecalho(LeitorBits *leitor,
     if (erro_bs != BITSTREAM_OK) {
         return volante_erro_leitura_bits(erro_bs, VOLANTE_ERR_CABECALHO_TRUNCADO);
     }
-    if (versao != VOLANTE_VERSAO && versao != VOLANTE_VERSAO_MISTA) {
+    if (versao != VOLANTE_VERSAO && versao != VOLANTE_VERSAO_MISTA && versao != VOLANTE_VERSAO_PREDITIVA) {
         return VOLANTE_ERR_VERSAO;
     }
 
@@ -771,7 +773,8 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
                                         const CabecalhoVolante *cabecalho,
                                         struct pgm *imagem_saida) {
     struct pgm nova = {0};
-    size_t lado;
+    size_t lado, grade;
+    uint8_t flags = 0U, ancoras[VOLANTE_PRED_MAX_ANCORAS] = {0};
     VolanteErro erro;
 
     if (leitor == NULL || cabecalho == NULL || imagem_saida == NULL ||
@@ -781,6 +784,20 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
     lado = cabecalho->lado_imagem;
     if (lado == 0U || lado > SIZE_MAX / lado) {
         return VOLANTE_ERR_DIMENSOES;
+    }
+    grade = lado / VOLANTE_PRED_LADO;
+    if (cabecalho->versao == VOLANTE_VERSAO_PREDITIVA) {
+        if (grade == 0U || grade > VOLANTE_PRED_MAX_ANCORAS / grade) return VOLANTE_ERR_DIMENSOES;
+        BitstreamErro bs = ler_byte(leitor, &flags);
+        if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        if (flags > VOLANTE_PRED_TODOS) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+        if ((flags & VOLANTE_PRED_TONS) != 0U) {
+            for (size_t i = 0U; i < grade * grade; i++) {
+                bs = ler_byte(leitor, &ancoras[i]);
+                if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+                if (ancoras[i] > cabecalho->maxval) return VOLANTE_ERR_TOM_FORA_FAIXA;
+            }
+        }
     }
     nova.pData = malloc(lado * lado);
     if (nova.pData == NULL) {
@@ -794,7 +811,10 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
         for (size_t x = 0U; x < lado; x += 8U) {
             MacroblocoVolante bloco;
             uint8_t *destino = nova.pData + y * lado + x;
-            if (cabecalho->versao == VOLANTE_VERSAO_MISTA) {
+            if (cabecalho->versao == VOLANTE_VERSAO_PREDITIVA) {
+                uint8_t ancora = ancoras[(y / VOLANTE_PRED_LADO) * grade + x / VOLANTE_PRED_LADO];
+                erro = volante_ler_preditivo(leitor, cabecalho->maxval, flags, ancora, destino, lado);
+            } else if (cabecalho->versao == VOLANTE_VERSAO_MISTA) {
                 erro = volante_ler_misto(leitor, cabecalho->maxval, destino, lado);
             } else {
                 erro = volante_ler_macrobloco(leitor, cabecalho->maxval, &bloco);
@@ -806,7 +826,7 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
             }
         }
     }
-    if (cabecalho->versao == VOLANTE_VERSAO_MISTA && leitor->bits_lidos > (uint64_t)lado * lado) {
+    if (cabecalho->versao >= VOLANTE_VERSAO_MISTA && leitor->bits_lidos > (uint64_t)lado * lado) {
         pgm_liberar(&nova);
         return VOLANTE_ERR_ORCAMENTO;
     }
