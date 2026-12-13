@@ -17,3 +17,17 @@ Se o modo é habilitado por flag, todo prefixo adicional é cobrado,
 inclusive no ramo que conserva a sintaxe antiga. Nenhuma opção usa
 dados consultados por nome de imagem. As combinações serão examinadas
 depois das variantes isoladas.
+
+## D · Escolha de amplitude considerando o custo
+
+Registrada após o piloto A/Q/C e antes de testar D. A quantização
+nearest de cada coeficiente pode cair logo acima de um degrau de
+custo do código. Um valor um pouco menor pode ocupar menos bits
+com pequeno aumento no erro. Acrescentar opções quantizadas segundo
+`erro_quadrático + λ_local × tamanho_do_símbolo`, com vários λ
+escalados pelo passo do bloco. O erro no domínio do coeficiente
+só gera alternativas. A reconstrução pixel a pixel decide o SSE
+usado pelo VOLANTE. Os símbolos são os mesmos e nenhum indicador
+adicional é necessário no bitstream. Comparar com e sem D sob
+as mesmas flags, incluindo a divisão de tempo e a possibilidade
+de resultados piores pela aproximação escalar.
