@@ -26,11 +26,11 @@ OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
 
-# Padrões de demonstração e avaliação em lote (usando o modo estável <= 1 bpp).
+# Padrões de demonstração e avaliação em lote (modo oficial v1.0 da Categoria B: VOLANTE V1 + M01).
 DEMO_IMG ?= $(if $(wildcard dados/oficiais/house.pgm),dados/oficiais/house.pgm,$(firstword $(wildcard dados/oficiais/*.pgm dados/exemplos/*.pgm)))
 BENCH_DIR ?= dados/oficiais
-BENCH_FLAGS ?= --formato v0 --volente guloso
-BENCH_PARAM ?= volante_categoria_b
+BENCH_FLAGS ?= --formato v1
+BENCH_PARAM ?= volante_v1_m01
 IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
 
 .PHONY: all check demo benchmark clean help \
@@ -49,8 +49,8 @@ all: $(PROGRAMAS)
 help:
 	@echo "Comandos principais:"
 	@echo "  make              - compila encoder, decoder e avaliador"
-	@echo "  make check        - compila e executa todas as suites de teste em C"
-	@echo "  make demo         - demonstra compressao, decodificacao e avaliacao em 1 imagem"
+	@echo "  make check        - compila e executa todas as 13 suites de teste em C"
+	@echo "  make demo         - demonstra o VOLANTE oficial (<= 1 bpp) em 1 imagem"
 	@echo "  make benchmark    - avalia o conjunto oficial (dados/oficiais/*.pgm) em build/benchmark/"
 	@echo "  make clean        - remove executaveis, objetos e arquivos temporarios de build/"
 	@echo "  make help         - exibe esta ajuda"

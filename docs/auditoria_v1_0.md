@@ -6,9 +6,17 @@
 
 ---
 
-## 1. Recomendação para a versão 1.0: **NO-GO**
+## 1. Recomendação para a versão 1.0: **GO (após correção M01)**
 
-Apesar de o núcleo do compressor (leitura/escrita PGM, bitstream, AMBTC 4×4 e VOLANTE 8×8 estável) funcionar de ponta a ponta e cumprir 1,0 bpp nas 39 imagens oficiais, **a branch `trabalho-final` ainda não está pronta para virar versão 1.0 nem ser integrada à `main`**.
+> **Atualização (13/12/2026 — Liberação v1.0):** os bloqueadores técnicos identificados na auditoria inicial foram resolvidos:
+> 1. **Escolha oficial definida:** a equipe escolheu o **VOLANTE V1** (`--formato v1`) como algoritmo oficial da Categoria B na versão 1.0 (deixando a investigação do preenchimento guloso e o seletor `S1` para etapa posterior).
+> 2. **Defeito `DIV-001` corrigido (`M01`):** aplicada `v1_selecionar_lambda_viavel` em `src/formato_v1.c` / `src/formato_v1_lambda.h` com regressão `tests/test_v1_lambda.c` (1.359 verificações, 0 falhas). Os dois casos sintéticos de quadrantes que falhavam passaram a gerar arquivos físicos válidos dentro de 1,0 bpp (`2.047 B` / `maxval=255` e `2.048 B` / `maxval=180`), decodificados sem erro.
+> 3. **Benchmark oficial nas 39 imagens confirmado:** **39/39 ≤ 1,0 bpp** (total `1.202.812 B`, bpp máximo `1,000000`), **39/39 bitstreams SHA-256 idênticos** ao E1 da Marcela (`PSNR médio exato = 31,896791506 dB` → `31,896792 dB`; média a partir das 6 casas decimais do CSV: `31,896791436 dB` → `31,896791 dB`). CSV oficial atualizado em `resultados/categoria_b/resultados.csv` com manifesto `resultados/categoria_b/artefatos_v1_m01.sha256`.
+> 4. **Cabeçalhos (§6) completos:** todas as matrículas foram preenchidas nos arquivos `formato_v1.*`, `interpolacao_mapa.*`, `test_v1.c`, `test_v1_lambda.c`, `test_reconstrucao_v0.c` e `test_maxval.c`.
+>
+> **Pendências externas mantidas para registro:** medição de tempo no computador do laboratório (limite de 60 s/imagem), teste nativo em Windows, confirmações de regra com o professor (`PSNR = inf`, pico 255 para `maxval < 255`, `LF` final em `P5` e interface `pgm.c`) e retirada de comentários do corpo dos fontes na apresentação (§6).
+
+### Auditoria inicial (histórico antes da correção M01)
 
 ### Critérios avaliados e evidências
 
