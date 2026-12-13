@@ -127,6 +127,23 @@ no teto de 32 rodadas sem uma rodada estável. Consulte a
 [comparação das correções](experimentos/correcoes_volante/README.md) e o
 [experimento anterior](experimentos/passarinho/README.md).
 
+### VOLANTE misto (experimental)
+
+```sh
+./encoder entrada.pgm saida-nova.bin --misto --estatisticas
+./decoder saida-nova.bin reconstruida-nova.pgm
+```
+
+O formato V5 oferece mais representações ao VOLANTE, incluindo quadrantes
+AMBTC, planos e paletas. O decoder atual lê V4 e V5 a partir do cabeçalho.
+`--estatisticas` mostra o SSE previsto, os bits antes do padding e um
+limite inferior de SSE para os candidatos gerados. Nas 39 oficiais,
+todos os arquivos ficaram em até **1,000000 bpp**. A média das 38
+imagens com PSNR finito foi **34,243172 dB**. A imagem
+`gray21.512.pgm` foi reconstruída exatamente e tem PSNR `inf`.
+A comparação e os
+comandos de reprodução estão no [experimento de Categoria B](experimentos/pesquisa_b/README.md).
+
 ### Como fornecer as 39 imagens oficiais localmente
 
 O diretório `dados/` não é versionado na entrega. Para reproduzir o benchmark oficial localmente:
@@ -203,9 +220,15 @@ adaptou a fila do patch e os testes sintéticos, recompilou as três versões e
 conferiu o lote e os bitstreams contra a auditoria. O conjunto revisado está
 disponível para a próxima auditoria do Agy.
 
+No VOLANTE misto, a Codex pesquisou a literatura, adaptou as bancadas da
+equipe, implementou a escrita e leitura V5 e conferiu os 39 arquivos
+decodificados. O pedido foi pesquisar candidatos para aumentar o PSNR
+até 1 bpp e comparar a seleção com um oráculo. O relatório registra a
+reprodução e os pontos para revisão pelo Agy e pela equipe.
+
 ## Pendências externas (laboratório e professor)
 
-- Confirmar o tempo de execução no computador do laboratório (limite de 60 s por imagem; medições locais ficaram bem abaixo de 1 s por imagem).
+- Confirmar o tempo de execução no computador do laboratório (limite de 60 s por imagem, com medições locais separadas por configuração).
 - Confirmar validação nativa em Windows (além do suporte a `.exe` no `Makefile`).
 - Confirmar com o professor a política para `PSNR = inf`, pico 255 quando `maxval < 255`, `LF` final em `P5` e uso da interface adaptada de `pgm.c`.
 - Retirar comentários do corpo dos fontes na apresentação conforme a §6, preservando o cabeçalho de identificação.

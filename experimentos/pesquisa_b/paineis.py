@@ -5,7 +5,7 @@ import csv
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from modos import ler_modos
 from rodar import ler_pgm_pixels
@@ -73,16 +73,20 @@ def main():
             dados.append((rec, erro, sse_blocos(erro, lado), modos))
         max_erro = max(max(r[1]) for r in dados)
         max_sse = max(max(r[2]) for r in dados)
-        lado_painel, margem, linha, col = 250, 24, 300, 264
-        painel = Image.new("RGB", (5 * col + margem, 2 * linha + 120), "#111925")
+        margem, linha, col = 24, lado + 62, lado + 16
+        painel = Image.new("RGB", (5 * col + margem, 2 * linha + 123), "#111925")
         d = ImageDraw.Draw(painel)
-        d.text((margem, 13), f"{nome}  |  VOLANTE de referência e VOLANTE experimental", fill="white")
+        texto = ImageFont.load_default(size=16)
+        titulo_painel = ImageFont.load_default(size=20)
+        d.text((margem, 13), f"{nome}  |  VOLANTE de referência e VOLANTE experimental",
+               fill="white", font=titulo_painel)
         for i, ((rec, erro, sse, modos), var) in enumerate(zip(dados, ("referencia", a.variante))):
-            y = 43 + i * linha
+            y = 48 + i * linha
             r = linhas[var, nome]
             psnr = float(r["psnr"])
             psnr_texto = f"{psnr:.3f} dB" if math.isfinite(psnr) else "inf (SSE = 0)"
-            d.text((margem, y), f"{var}  |  {psnr_texto}  |  {float(r['bpp']):.6f} bpp", fill="white")
+            d.text((margem, y), f"{var}  |  {psnr_texto}  |  {float(r['bpp']):.6f} bpp",
+                   fill="white", font=texto)
             titulos = ("Original", "Reconstrução", f"Erro absoluto [0, {max_erro}]",
                        f"SSE 8x8 [0, {max_sse}]", "Modos do bitstream")
             mapas = (pgm, Image.frombytes("L", (lado, lado), rec),
@@ -90,13 +94,13 @@ def main():
                      mapa_modos(lado, modos))
             for j, (titulo, mapa) in enumerate(zip(titulos, mapas)):
                 x = margem + j * col
-                d.text((x, y + 18), titulo, fill="#c2d1e6")
-                painel.paste(mapa.resize((lado_painel, lado_painel), Image.Resampling.NEAREST), (x, y + 35))
+                d.text((x, y + 21), titulo, fill="#c2d1e6", font=texto)
+                painel.paste(mapa.resize((lado, lado), Image.Resampling.NEAREST), (x, y + 41))
         for i, (modo, cor) in enumerate(CORES.items()):
             x = margem + (i % 5) * col
-            y = 640 + (i // 5) * 22
+            y = 40 + 2 * linha + (i // 5) * 23
             d.rectangle((x, y, x + 12, y + 12), fill=cor)
-            d.text((x + 19, y), NOMES[modo], fill="white")
+            d.text((x + 19, y - 2), NOMES[modo], fill="white", font=texto)
         painel.save(a.saida / Path(nome).with_suffix(".png").name, optimize=True)
 
 

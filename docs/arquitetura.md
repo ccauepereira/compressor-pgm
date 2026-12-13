@@ -541,6 +541,19 @@ Os resultados desta seção cobrem duas sintéticas e uma imagem oficial isolada
 
 ---
 
+### 3.8 VOLANTE misto experimental (versão 5)
+
+O decoder atual despacha versões 4 e 5 conforme o cabeçalho. A opção
+`--misto` do encoder usa V5 e acrescenta planos, paletas e combinações de
+quadrantes 4×4 ao VOLANTE baseado em AMBTC. Cada candidato tem custo
+inteiro e SSE sobre sua reconstrução. A seleção por λ e o preenchimento
+marginal respeitam o teto do arquivo físico. O decoder obtém todos os
+parâmetros do próprio fluxo.
+
+A [especificação experimental](../experimentos/pesquisa_b/README.md)
+descreve os prefixos, os custos, o limite dual e os resultados medidos
+frente ao V4 com PASSARINHO.
+
 ## 4. Experimento posterior: filtro aprendido
 
 Fica registrado como **experimento posterior** (fora do escopo mínimo obrigatório da entrega base) o estudo de um **filtro aprendido de pós-processamento** aplicado às imagens reconstruídas pelo `decoder`:

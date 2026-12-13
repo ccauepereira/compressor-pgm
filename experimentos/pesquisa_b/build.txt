@@ -1,0 +1,60 @@
+Fontes do codec: 0b885cfd0458fea4f621d4349f7bc58d5bac08a6
+Rotina do lote: 3d1046cc62fd7e4735df04541e26cddf97f765a0
+Referência: 08602f2cdcc7bdc3c33e842d4783726160aa1781
+Originais: 212a19b4fa5217257eb840e091f89f88024caf40 e ../a0/entradas.sha256
+Linux 7.0.0-44-generic x86_64
+Model name:                              Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Python 3.12.3
+Relógio de parede: Python time.perf_counter().
+
+Build e testes do codec atual (caminho de trabalho omitido)
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c apps/encoder.c -o build/encoder.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/volante/interpolacao_mapa.c -o build/interpolacao_mapa.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/volante/formato_volante.c -o build/formato_volante.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/volante/volante.c -o build/volante.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/volante/passarinho.c -o build/passarinho.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/volante/misto.c -o build/misto.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/formato/bitstream.c -o build/bitstream.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/imagem/pgm.c -o build/pgm.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/ambtc/ambtc.c -o build/ambtc.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c apps/decoder.c -o build/decoder.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c apps/avaliador.c -o build/avaliador.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c src/avaliacao/metricas.c -o build/metricas.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_bitstream.c -o build/test_bitstream.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_pgm.c -o build/test_pgm.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_ambtc.c -o build/test_ambtc.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_volante.c -o build/test_volante.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_volante_lambda.c -o build/test_volante_lambda.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_metricas.c -o build/test_metricas.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_maxval.c -o build/test_maxval.o
+gcc -Wall -Wextra -pedantic -std=c11 -Iinclude -c tests/test_passarinho.c -o build/test_passarinho.o
+gcc -Wall -Wextra -pedantic -std=c11 build/encoder.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o encoder
+gcc -Wall -Wextra -pedantic -std=c11 build/decoder.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o decoder
+gcc -Wall -Wextra -pedantic -std=c11 build/avaliador.o build/metricas.o build/pgm.o -o avaliador -lm
+gcc -Wall -Wextra -pedantic -std=c11 build/test_bitstream.o build/bitstream.o -o build/test_bitstream
+gcc -Wall -Wextra -pedantic -std=c11 build/test_pgm.o build/pgm.o -o build/test_pgm
+gcc -Wall -Wextra -pedantic -std=c11 build/test_ambtc.o build/ambtc.o -o build/test_ambtc
+gcc -Wall -Wextra -pedantic -std=c11 build/test_volante.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_volante
+gcc -Wall -Wextra -pedantic -std=c11 build/test_volante_lambda.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_volante_lambda
+gcc -Wall -Wextra -pedantic -std=c11 build/test_metricas.o build/metricas.o build/pgm.o -o build/test_metricas -lm
+gcc -Wall -Wextra -pedantic -std=c11 build/test_maxval.o build/metricas.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_maxval -lm
+gcc -Wall -Wextra -pedantic -std=c11 build/test_passarinho.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_passarinho
+TESTE;MODULO=BITSTREAM;VERIFICACOES=202;FALHAS=0
+TESTE;MODULO=PGM;VERIFICACOES=109;FALHAS=0;ARQUIVOS=0
+TESTE;MODULO=AMBTC;VERIFICACOES=119;FALHAS=0
+TESTE;MODULO=VOLANTE_LAMBDA;VERIFICACOES=1369;FALHAS=0
+TESTE;MODULO=VOLANTE;VERIFICACOES=193;FALHAS=0
+TESTE;MODULO=PASSARINHO;VERIFICACOES=50749;FALHAS=0
+TESTE;MODULO=METRICAS;VERIFICACOES=135;FALHAS=0
+TESTE;MODULO=MAXVAL;VERIFICACOES=434;FALHAS=0;ARQUIVOS=0
+
+Hashes dos executáveis atuais
+1dd0e63731f49bb0db001f2423b724692837267fc2fefe12ce91b9c1c6a7b3b6  encoder
+8884ae5badd75563055c74f4aed3c52c15cfa98547ff238254f19b40c97c9a83  decoder
+232826dfe87560337189c3ca93b57c0ee6058b8d88e4f74ae2188edd579dadf6  avaliador
+
+Hashes dos executáveis de referência
+271cb002456d32d481c5201de127d53d56b9254899931152ea38c8860fe67276  encoder
+f83814ca5768ae8962b6f09a62664c1ad5de145036d7a97e70321d645d27cebb  decoder
+232826dfe87560337189c3ca93b57c0ee6058b8d88e4f74ae2188edd579dadf6  avaliador
