@@ -52,6 +52,7 @@ flowchart LR
 ├── src/                        # Implementação correspondente aos módulos de include/
 ├── tests/                      # Suítes automatizadas de teste em C
 ├── scripts/                    # Script auxiliar de avaliação em lote e geração de CSV
+├── dados/oficiais/             # 39 imagens PGM oficiais do conjunto de avaliação
 ├── resultados/                 # Resultados oficiais validados da Categoria B
 ├── saidas/                     # Pastas preparadas para bitstreams e reconstruções geradas
 ├── docs/
@@ -102,32 +103,39 @@ Os programas **não sobrescrevem** arquivos de destino já existentes.
   --parametros volante --csv build/resultados.csv
 ```
 
-### Como fornecer as 39 imagens oficiais localmente
+### Reprodução rápida após clonar o repositório
 
-O diretório `dados/` não é versionado na entrega. Para reproduzir o benchmark oficial localmente:
-
-1. Crie a pasta e extraia as 39 imagens PGM oficiais dentro dela:
-   ```sh
-   mkdir -p dados/oficiais
-   # extraia os 39 arquivos .pgm oficiais em dados/oficiais/
-   ```
-2. Execute `make benchmark` (ou indique outro diretório com `make benchmark BENCH_DIR=/caminho/das/imagens`).
-3. Alternativamente, use o script auxiliar em Python para avaliar, gerar o CSV e conferir todos os hashes SHA-256 contra o manifesto oficial:
-   ```sh
-   python3 scripts/avaliar_volante.py \
-     --dados dados/oficiais \
-     --saida build/benchmark \
-     --parametros volante \
-     --manifesto-bitstreams resultados/categoria_b/artefatos_v1_m01.sha256
-   ```
-
-Para demonstrar em uma única imagem fora de `dados/oficiais/`:
+As **39 imagens PGM oficiais** já estão versionadas em `dados/oficiais/`. Após clonar o repositório, basta executar:
 
 ```sh
-make demo DEMO_IMG=/caminho/para/imagem.pgm
+git clone https://github.com/ccauepereira/sensor-data.git
+cd sensor-data
+make check      # compila e executa todas as 7 suítes de teste em C
+make demo       # executa o fluxo completo em dados/oficiais/house.pgm (saída em build/demo/)
+make benchmark  # avalia todas as 39 imagens de dados/oficiais/ (saída em build/benchmark/)
 ```
 
-Quando as imagens não estiverem presentes no diretório esperado, `make demo` e `make benchmark` interrompem com aviso claro indicando onde colocá-las ou qual variável informar.
+Para demonstrar em outra imagem específica ou avaliar outro diretório:
+
+```sh
+make demo DEMO_IMG=dados/oficiais/ruler.512.pgm
+make benchmark BENCH_DIR=/caminho/das/imagens
+```
+
+Para conferir também todos os hashes SHA-256 dos 39 bitstreams e 39 reconstruções contra o manifesto oficial:
+
+```sh
+python3 scripts/avaliar_volante.py \
+  --dados dados/oficiais \
+  --saida build/benchmark \
+  --parametros volante \
+  --manifesto-bitstreams resultados/categoria_b/artefatos_v1_m01.sha256
+```
+
+### Fonte e condições do conjunto oficial (`dados/oficiais/`)
+
+- **Origem:** volume *Miscellaneous* do [USC-SIPI Image Database](https://sipi.usc.edu/database/database.php?volume=misc), convertido para PGM e distribuído em `imagens_pgm.zip` pelo prof. Daniel Ferreira na disciplina Laboratório de Programação (`04.505.23`, IFCE Maracanaú).
+- **Condições de uso:** a USC-SIPI disponibiliza essas imagens para uso acadêmico e de pesquisa não comercial e informa que não detém os direitos autorais da maior parte do volume *Miscellaneous* (com parte das imagens de origem/copyright desconhecidos ou de terceiros). As imagens são mantidas neste repositório exclusivamente para reprodutibilidade acadêmica do trabalho da disciplina.
 
 ---
 

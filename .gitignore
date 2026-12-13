@@ -19,8 +19,17 @@ build/
 *.tmp
 *.log
 
-# Datasets fornecidos localmente (nao versionados na entrega)
-/dados/
+# Saidas geradas (bitstreams e imagens reconstruidas permanecem fora do Git)
+/saidas/bitstreams/*
+!/saidas/bitstreams/.gitkeep
+/saidas/reconstruidas/*
+!/saidas/reconstruidas/.gitkeep
+
+# Datasets locais: versionar apenas os 39 PGMs oficiais em dados/oficiais/
+/dados/*
+!/dados/oficiais/
+/dados/oficiais/*
+!/dados/oficiais/*.pgm
 
 # Backups, patches e editor/sistema
 *.patch
