@@ -1,11 +1,13 @@
-data=2026-12-10T18:55:07+00:00
+data=2026-12-13T01:25:00-03:00
 branch=trabalho-final
-commit=d214822750a9f5a08ee66d8a545f7069ec06984a
-compilador=gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+commit_codigo=3d69279
+compilador=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 flags=-Wall -Wextra -pedantic -std=c11 (0 avisos)
-build=make -f bruno/Makefile.bruno all
+build=make
 imagens=39 (dados/oficiais), SHA-256 39/39 iguais a experimentos/a0/entradas.sha256
-categoria_b=./encoder IMG BIN --formato v0 --volente guloso
-categoria_a=./encoder IMG BIN --formato a1 --corte otimo
-depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros P --csv resultados.csv
-validar_imagens=PGM 148/0, RECONSTRUCAO_V0 1248/0, MAXVAL 624/0 (verificacoes/falhas)
+categoria_b=./encoder IMG BIN --formato v1 (VOLANTE V1 com correcao M01 de viabilidade lambda)
+categoria_b_resumo=39/39 <= 1.0 bpp | bytes_totais=1202812 | bpp_max=1.000000 | psnr_medio_exato=31.896791506 dB (31.896792 dB) | psnr_medio_csv_6casas=31.896791436 dB (31.896791 dB) | 39/39 bitstreams SHA-256 identicos a E1 da Marcela
+categoria_b_referencia_anterior=experimentos/b2_maratona/oficiais-resultados-volente.csv (--formato v0 --volente guloso, 31.722597 dB)
+categoria_a=./encoder IMG BIN --formato a1 --corte otimo (resultados/categoria_a/resultados.csv preservado)
+depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros volante_v1_m01 --csv resultados.csv
+manifesto_v1_m01=resultados/categoria_b/artefatos_v1_m01.sha256 (39 .bin + 39 .pgm)
