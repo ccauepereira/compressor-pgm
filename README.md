@@ -1,8 +1,6 @@
-# Compressão de imagens em tons de cinza
+# Compressor de Imagens em Tons de Cinza — AMBTC e VOLANTE
 
-Projeto acadêmico em C11 que comprime imagens PGM usando **AMBTC** e uma estratégia própria, chamada **VOLANTE**, para escolher onde gastar os bits.
-
-Este README explica o projeto pelo que cada parte faz. Os nomes internos curtos do código não são usados como nomes das ideias.
+Projeto em C11 para o Trabalho Final de Laboratório de Programação (IFCE Maracanaú, prof. Daniel Ferreira). O compressor reduz o tamanho de imagens em tons de cinza no formato **PGM** usando **AMBTC** e a estratégia **VOLANTE** de alocação de bits.
 
 ## Equipe
 
@@ -13,190 +11,198 @@ Este README explica o projeto pelo que cada parte faz. Os nomes internos curtos 
 | Ruan Fernandes Azevedo | 20261045050353 |
 | Cauê Cavalcante Pereira | 20261045050612 |
 
-## O projeto em um minuto
+---
 
-A imagem original passa pelo codificador, que representa regiões usando poucos valores e mapas de bits. O arquivo comprimido guarda o que o decodificador precisa para reconstruir a imagem. O avaliador compara a reconstrução com a original.
+## Objetivo e regra da Categoria B
 
-```mermaid
-flowchart LR
-    PGM["Imagem original PGM"] --> ENC["Codificador"]
-    ENC --> BIN["Arquivo comprimido"]
-    BIN --> DEC["Decodificador"]
-    DEC --> REC["Imagem reconstruída"]
-    PGM --> MET["Avaliador"]
-    REC --> MET
-    BIN --> MET
-    MET --> CSV["Métricas e CSV"]
-```
+O foco principal do projeto é a **Categoria B**:
 
-O decodificador recebe somente o arquivo comprimido. Ele não precisa da imagem original para reconstruir os pixels.
+- **Limite rígido de taxa:** cada imagem oficial comprimida deve ocupar **no máximo 1,0 bit por pixel (bpp)** considerando o arquivo físico completo em disco (cabeçalho, sinalização, dados dos blocos e preenchimento final do último byte).
+- **Critério de qualidade:** entre as soluções que cumprem o teto de 1,0 bpp em todas as 39 imagens oficiais, vence a que atingir o **maior PSNR médio aritmético**.
 
-## O que é AMBTC
+Para uma imagem quadrada de lado $W$, o limite físico em bytes é exatamente $\lfloor W^2 / 8 \rfloor$ (por exemplo, 32.768 bytes para uma imagem 512×512).
 
-Uma imagem em tons de cinza é uma matriz de intensidades. O AMBTC divide a matriz em blocos e representa os pixels de cada bloco com dois tons e um mapa binário.
+---
 
-Neste projeto, o bloco de referência tem **4×4 pixels**:
+## Conceitos principais
 
-1. O codificador separa os pixels em dois grupos de intensidade.
-2. Calcula um tom representativo para cada grupo.
-3. Grava os dois tons e um mapa com um bit para cada posição.
-4. Na reconstrução, cada bit indica qual dos dois tons ocupará aquela posição.
+- **PGM (Portable GrayMap):** formato de imagem em tons de cinza com cabeçalho de largura, altura e intensidade máxima (`maxval` entre 1 e 255), seguido pelos pixels em texto (`P2`) ou binário (`P5`). O compressor aceita imagens quadradas de lado 128, 256, 512 ou 1024.
+- **AMBTC (Absolute Moment Block Truncation Coding):** divide a imagem em blocos de 4×4 pixels e representa cada bloco por dois tons representativos e um mapa binário de 16 bits indicando qual tom ocupa cada pixel. Além da divisão clássica pela média, o codificador também implementa uma busca do corte de menor erro quadrático dentro de cada bloco.
+- **Encoder (`./encoder`):** lê a imagem PGM original, escolhe a representação dos blocos e grava o arquivo comprimido.
+- **Bitstream:** fluxo contínuo de bits gravado no arquivo comprimido (`.bin`). Contém o cabeçalho autossuficiente (assinatura, versão, dimensões, intensidade máxima) e os blocos codificados, permitindo a reconstrução sem acesso à imagem original.
+- **Decoder (`./decoder`):** lê apenas o arquivo `.bin`, identifica automaticamente o formato pelo cabeçalho e gera a imagem PGM reconstruída.
+- **Avaliador (`./avaliador`):** compara a imagem original, a imagem reconstruída e o tamanho físico do `.bin`, imprimindo as métricas no terminal e registrando uma linha em CSV.
 
-Um bit do mapa não guarda o valor original do pixel; ele escolhe entre os dois tons transmitidos.
+### Fluxo de execução
 
 ```mermaid
 flowchart LR
-    B["Bloco original 4×4"] --> C["Separar em dois grupos"]
-    C --> T["Calcular dois tons"]
-    C --> M["Montar mapa de 16 bits"]
-    T --> R["Tons + mapa"]
-    M --> R
-    R --> D["Reconstruir 16 pixels"]
+    ORIG["Imagem original (.pgm)"] --> ENC["encoder"]
+    ENC --> BIN["Arquivo comprimido (.bin)"]
+    BIN --> DEC["decoder"]
+    DEC --> REC["Imagem reconstruída (.pgm)"]
+    ORIG --> AVAL["avaliador"]
+    REC --> AVAL
+    BIN --> AVAL
+    AVAL --> CSV["Métricas e resultados.csv"]
 ```
 
-Na Figura 3 do enunciado, a divisão clássica produz os tons **194** e **25** e o mapa **0xC711**. O exemplo completo, com somas, posições e matriz reconstruída, está em [docs/ambtc.md](docs/ambtc.md).
+---
 
-### Como o codificador escolhe os dois tons
+## Como o VOLANTE distribui o orçamento de bits
 
-O projeto tem duas maneiras de escolher a divisão:
+Com o limite de **1,0 bpp**, não há espaço para aplicar AMBTC detalhado em todos os blocos 4×4 da imagem. O **VOLANTE** trata a imagem em **macroblocos de 8×8 pixels** e decide onde gastar os bits disponíveis:
 
-- **Divisão pela média:** compara os pixels com a média do bloco e calcula os tons dos dois grupos.
-- **Busca da menor distorção:** ordena os valores do bloco, testa divisões possíveis entre intensidades diferentes, reconstrói cada opção e mantém a que produz o menor SSE.
-
-SSE é a soma dos erros quadráticos: calcula-se a diferença entre cada pixel original e reconstruído, eleva-se ao quadrado e somam-se os resultados. Menor SSE significa menor erro naquele bloco. As duas estratégias usam a mesma representação AMBTC; o que muda é a escolha dos tons e do mapa.
-
-## Como o VOLANTE trabalha com o limite de 1 bpp
-
-A Categoria B permite no máximo **1,0 bit por pixel (bpp)** em cada imagem. O limite considera o arquivo inteiro: cabeçalho, sinalização, dados dos blocos e padding final.
-
-Para largura W e altura H, o teto físico é:
-
-**limite em bytes = piso(W × H / 8)**
-
-A imagem é percorrida em macroblocos de **8×8 pixels**. Para cada macrobloco, o codificador calcula duas opções:
-
-- **Econômica:** um tom para os 64 pixels; custa 9 bits incluindo a sinalização da opção.
-- **Detalhada:** divide em quatro blocos 4×4 e aplica AMBTC em cada um; custa de 65 a 125 bits, conforme os blocos sejam uniformes ou tenham dois tons.
-
-O codificador mede o SSE das duas reconstruções. Quando a detalhada reduz o erro, calcula quanto erro ela elimina e quantos bits extras exige:
-
-- **ganho de qualidade = SSE econômico − SSE detalhado**
-- **custo adicional = bits da opção detalhada − bits da opção econômica**
-- **prioridade = ganho de qualidade / custo adicional**
-
-O VOLANTE ordena as opções pela redução de SSE por bit adicional. Compara essas razões por multiplicação cruzada em inteiros, sem arredondar a divisão. Em caso de empate, prefere o menor custo adicional e depois a posição mais cedo na imagem. Se uma opção não cabe no orçamento restante, pula para a próxima que talvez caiba.
+1. **Reserva segura inicial:** todos os macroblocos começam com a representação econômica de 1 único tom (9 bits por macrobloco, somados ao cabeçalho do arquivo).
+2. **Cálculo de ganho por bit:** para cada macrobloco, o codificador mede a versão detalhada (quatro blocos AMBTC 4×4 com busca de menor erro), calcula quanto erro quadrático ela elimina e quantos bits adicionais exige.
+3. **Alocação sob orçamento:** os macroblocos são ordenados pela razão `ganho de erro / bits adicionais` (em aritmética inteira exata). O seletor promove os mais vantajosos enquanto couberem na folga total de bits, garantindo que o arquivo final respeite o teto físico de 1,0 bpp.
 
 ```mermaid
 flowchart TD
-    I["Analisar macrobloco 8×8"] --> S["Medir opção econômica"]
-    I --> D["Medir quatro blocos AMBTC 4×4"]
-    S --> G["Calcular ganho e bits extras"]
-    D --> G
-    G --> O["Ordenar ganho por bit"]
-    O --> F{"Cabe no orçamento?"}
-    F -- "Sim" --> P["Escolher opção detalhada"]
-    F -- "Não" --> N["Pular e testar a próxima"]
-    P --> R["Gravar na ordem da imagem"]
-    N --> R
+    M["Macrobloco 8×8"] --> E["Opção econômica (1 tom, 9 bits)"]
+    M --> D["Opção detalhada (4 blocos AMBTC 4×4)"]
+    E --> R["Calcular redução de erro por bit extra"]
+    D --> R
+    R --> O["Ordenar macroblocos por prioridade"]
+    O --> C{"Cabe na folga restante?"}
+    C -- "Sim" --> P["Promover para detalhado"]
+    C -- "Não" --> K["Manter econômico e testar o próximo"]
 ```
 
-**Os bits não são retirados de um macrobloco para serem transferidos a outro.** O codificador começa com todos na opção econômica e usa a folga total do arquivo para escolher promoções. O método é guloso e determinístico; não garante a combinação global de menor erro.
+---
 
-## Implementações
+## Estrutura do repositório
 
-| Implementação | O que faz |
+| Pasta / arquivo | Conteúdo |
 |---|---|
-| **Implementação 1 — Leitura de imagens e fluxo de bits** | Lê e grava PGM, lê e grava bits e valida os fluxos. |
-| **Implementação 2 — AMBTC de referência** | Codifica e reconstrói blocos 4×4 pela divisão clássica baseada na média. |
-| **Implementação 3 — Representação compacta** | Reduz o custo de blocos uniformes e de mapas, preservando a reconstrução definida pelo AMBTC. |
-| **Implementação 4 — Busca da divisão de menor erro** | Testa cortes possíveis e escolhe os tons e o mapa com menor SSE, sem mudar a regra de reconstrução. |
-| **Implementação 5 — Base da Categoria B** | Usa macroblocos 8×8 com a opção econômica de um tom, contando cabeçalho e padding no limite. |
-| **Implementação 6 — VOLANTE** | Escolhe quais macroblocos recebem a representação detalhada, respeitando o orçamento físico de 1,0 bpp. |
-| **Implementação 7 — Validação adversarial e lote oficial** | Verifica taxa, reconstrução, decodificador, reprodutibilidade e as 39 imagens oficiais. |
-| **Implementação 8 — V1 interpolado** | Compara modos uniforme, mapa interpolado 4×4→8×8, mapa completo 8×8 e quatro AMBTC 4×4 sob o mesmo orçamento. |
+| `apps/` | Programas principais: `encoder.c`, `decoder.c` e `avaliador.c`. |
+| `include/` e `src/` | Interfaces e implementação modular em C11 (PGM, bitstream, AMBTC, formatos binários, VOLANTE e métricas). |
+| `tests/` | Suítes automatizadas de teste em C e Python (unitárias, integração, reconstrução independente e preservação de `maxval`). |
+| `docs/` | Documentação técnica, guia do desafio, auditoria de prontidão (`docs/auditoria_v1_0.md`) e materiais da equipe. |
+| `experimentos/` | Estudos, lotes comparativos, análises de histogramas e propostas experimentais ainda fora do modo padrão. |
+| `dados/` | Local para extrair as 39 imagens oficiais (`dados/oficiais/`, ignoradas no Git) e os 5 exemplos com ruído (`dados/exemplos/`). |
+| `resultados/` | CSVs oficiais consolidados, metadados e manifesto SHA-256 dos artefatos gerados. |
+| `scripts/` | Scripts auxiliares em Python para avaliação em lote e perfil estatístico dos conjuntos de imagens. |
+| `Makefile` | Regras de compilação separada, testes, demonstração e avaliação em lote. |
 
-As implementações 5 e 6 usam o mesmo formato de arquivo. O decodificador identifica as opções pelo cabeçalho e reconstrói cada macrobloco na ordem correta.
+---
 
-## Resultados medidos
+## Dependências e comandos do Makefile
 
-### 39 imagens oficiais
+### Requisitos
+- **Compilador C11 e Make:** `gcc` e `make` (Linux ou MinGW/MSYS2 no Windows).
+- **Opcional:** `python3` (para as suítes auxiliares em Python e scripts em `scripts/`).
 
-A maratona registrada em [experimentos/b2_maratona/resumo.md](experimentos/b2_maratona/resumo.md) colocou **39 de 39 imagens** dentro do teto físico da Categoria B. A média de PSNR registrada passou de **22,817602 dB** na representação econômica para **31,722597 dB** com o VOLANTE. O maior tempo local de codificação medido foi **0,289782 s**.
-
-Esse tempo foi medido em uma máquina local; ainda precisa ser confirmado no computador do laboratório.
-
-### Cinco imagens de exemplo com ruído
-
-Esses arquivos foram avaliados separadamente e não fazem parte das 39 imagens oficiais. Todos ficaram dentro de 1,0 bpp; a média registrada passou de **16,925385 dB** para **21,818524 dB**.
-
-### Testes
-
-O relatório da maratona registra suítes C e Python, compilação com avisos estritos, ASan/UBSan, testes do seletor contra referência independente, entradas adversariais do decodificador e comparação de reprodutibilidade. Consulte o relatório para comandos, condições e limitações.
-
-## Como compilar e executar
+### Comandos principais
 
 Na raiz do repositório:
 
 ```sh
-make encoder decoder avaliador
-make check
+make              # compila os executáveis ./encoder, ./decoder e ./avaliador
+make check        # compila e executa todas as 12 suítes de teste em C
+make demo         # demonstra compressão, decodificação e avaliação em 1 imagem
+make benchmark    # avalia todas as imagens em dados/oficiais/ e salva o CSV em build/benchmark/
+make clean        # remove executáveis, objetos e saídas temporárias de build/
+make help         # lista todos os comandos disponíveis
 ```
 
-Exemplo básico:
+Comandos auxiliares (fora do fluxo padrão):
 
 ```sh
-./encoder entrada.pgm comprimida.bin
-./decoder comprimida.bin reconstruida.pgm
-./avaliador entrada.pgm reconstruida.pgm comprimida.bin --csv resultados.csv
+make check-python       # executa as suítes de integração e lote em Python
+make validar-imagens    # valida leitura PGM, reconstrução independente e maxval nas imagens em dados/
+make check-mapa-parcial # executa os testes da bancada experimental de simulação em memória
 ```
 
-Para escolher a busca de menor erro ou o VOLANTE, a CLI atual exige opções com identificadores internos:
+### Exemplos concretos com as CLIs
+
+Os programas **não sobrescrevem** arquivos de saída já existentes (proteção intencional contra perda acidental).
 
 ```sh
-./encoder entrada.pgm comprimida.bin --formato a1 --corte otimo
-./encoder entrada.pgm comprimida.bin --formato v0 --volente guloso
-./encoder entrada.pgm comprimida-v1.bin --formato v1
+# 1. Modo VOLANTE estável da Categoria B (<= 1,0 bpp)
+./encoder dados/oficiais/house.pgm build/house.bin --formato v0 --volente guloso
+./decoder build/house.bin build/house_rec.pgm
+./avaliador dados/oficiais/house.pgm build/house_rec.pgm build/house.bin \
+  --parametros volante_categoria_b --csv build/resultados_demo.csv
+
+# 2. Modo AMBTC 4x4 compacto com busca de menor erro (Categoria A, <= 2,0 bpp)
+./encoder dados/oficiais/house.pgm build/house_cat_a.bin --formato a1 --corte otimo
+./decoder build/house_cat_a.bin build/house_cat_a_rec.pgm
+
+# 3. Modo experimental com mapas interpolados 4x4->8x8 (em análise — ver Limitações)
+./encoder dados/oficiais/house.pgm build/house_exp.bin --formato v1
+./decoder build/house_exp.bin build/house_exp_rec.pgm
 ```
 
-Os identificadores nas opções existem por compatibilidade com o código. Neste documento, as implementações são chamadas pelo que fazem. Consulte as opções disponíveis com ./encoder --ajuda e ./decoder --ajuda.
+*Nota sobre os identificadores de CLI:* nomes curtos como `a0`, `a1`, `v0` e `v1` em `--formato` são identificadores internos preservados temporariamente por compatibilidade com o cabeçalho do bitstream e com as suítes existentes. O `decoder` lê o formato automaticamente pelo cabeçalho e aceita apenas `--p2` ou `--p5` (padrão `P5`).
 
-## Onde encontrar o código
+---
 
-| Parte | Arquivos principais | O que procurar |
-|---|---|---|
-| Programas | apps/encoder.c, apps/decoder.c, apps/avaliador.c | Argumentos e ligação entre os módulos. |
-| Leitura e escrita PGM | include/pgm.h, src/pgm.c | Cabeçalho, dimensões, intensidade máxima e pixels. |
-| AMBTC 4×4 | include/ambtc.h, src/ambtc.c | Tons, mapa, reconstrução e cálculo do SSE. |
-| Representações e formatos binários | include/formato_a0.h, include/formato_a1.h, include/formato_v0.h, include/formato_v1.h e arquivos correspondentes em src/ | Cabeçalho, sinalização, custos e serialização. |
-| VOLANTE | include/volente_btv.h, src/volente_btv.c | Ordenação dos candidatos e seleção sob a folga de bits. |
-| Fluxo de bits | include/bitstream.h, src/bitstream.c | Leitura/escrita contínua, padding e erros de entrada/saída. |
-| Métricas | include/metricas.h, src/metricas.c | SSE, MSE, PSNR, bpp e CSV. |
-| Verificações | tests/ e Makefile | Testes unitários, integração e alvos de compilação. |
+## Como usar o conjunto oficial e consultar os resultados
 
-## Métricas em palavras simples
+1. Extraia as **39 imagens PGM oficiais** diretamente em `dados/oficiais/` (os arquivos `.pgm` ficam fora do Git pelo `.gitignore`).
+2. Opcionalmente, confira a integridade das 39 entradas com o manifesto SHA-256:
+   ```sh
+   (cd dados/oficiais && sha256sum -c ../../experimentos/a0/entradas.sha256)
+   ```
+3. Execute `make benchmark` para comprimir, decodificar e avaliar todas as 39 imagens com o modo VOLANTE estável, gerando o CSV por imagem em `build/benchmark/resultados.csv`.
 
-- **SSE:** soma dos erros quadráticos dos pixels; serve para comparar reconstruções.
-- **MSE:** SSE dividido pela quantidade de pixels.
-- **PSNR:** medida em decibéis derivada do MSE. Em geral, PSNR maior indica erro menor. Se MSE for zero, o PSNR é infinito.
-- **bpp:** bits do arquivo divididos pela quantidade de pixels. Para o limite da categoria, contam os bytes físicos completos, incluindo cabeçalho e padding.
+### Resultados medidos com arquivos reais (39 imagens oficiais)
 
-A regra de classificação para PSNR infinito ainda precisa ser confirmada com o professor.
+Todos os números abaixo vêm de execução real (`./encoder` → arquivo físico `.bin` em disco → `./decoder` → `./avaliador`), com entradas conferidas pelo manifesto SHA-256:
 
-## Ideias e uso de inteligência artificial
+| Estratégia | Limite atendido | bpp máximo físico | PSNR médio (39 imagens) | Onde consultar o CSV | Situação |
+|---|---|---:|---:|---|---|
+| Base econômica 8×8 (1 tom por macrobloco) | 39/39 ≤ 1,0 bpp | 0,140869 | 22,817602 dB | `experimentos/b2_maratona/oficiais-resultados-base-b.csv` | Integrado |
+| **VOLANTE 8×8 estável** (`--formato v0 --volente guloso`) | **39/39 ≤ 1,0 bpp** | **1,000000** | **31,722597 dB** | `resultados/categoria_b/resultados.csv` | **Integrado e estável** |
+| VOLANTE com mapas interpolados (`--formato v1`) | 39/39 ≤ 1,0 bpp | 1,000000 | 31,896792 dB | `experimentos/marcela_volante_b/m2/resultados/oficiais_comparacao.csv` | Integrado, mas com pendência aberta (`DIV-001`) |
+| Seletor guloso binário sobre mapas interpolados (`S1`) | 39/39 ≤ 1,0 bpp | 1,000000 | 31,956364 dB | `experimentos/marcela_volante_b/s1/resultados/oficiais_mediana.csv` | Experimental em patch isolado (não integrado) |
+| AMBTC 4×4 compacto de menor erro (Categoria A) | 39/39 ≤ 2,0 bpp | 1,937744 | `inf` *(33,810045 dB nas 38 finitas)* | `resultados/categoria_a/resultados.csv` | Integrado (referência Cat. A) |
 
-Cauê propôs as ideias e definiu a direção dos experimentos. A ideia do **VOLANTE** veio de uma inspiração conceitual dele ao observar no **nnInteractive** componentes/agentes que participam da escolha de uma segmentação. Cauê adaptou essa inspiração para outro problema: escolher quais regiões da imagem recebem mais bits sem ultrapassar o limite de compressão. O algoritmo do compressor foi desenvolvido para este projeto; não é uma implementação do nnInteractive.
+Os 5 exemplos com ruído (`dados/exemplos/img01..05_Salt_Pepper.pgm`) são avaliados **separadamente** em `experimentos/b2_maratona/exemplos-resultados-volente.csv` (5/5 ≤ 1,0 bpp, PSNR médio de 21,818524 dB) e não entram na média oficial.
 
-As ferramentas de IA foram usadas principalmente como **apoio à codificação**: transformar especificações e decisões da equipe em código, sugerir e ampliar testes, ajudar a investigar falhas e organizar a documentação. A equipe definiu objetivos e critérios, revisou as alterações e os resultados, e é responsável por compreender e apresentar o trabalho.
+### Resultados de simulação em memória (não são compressão com arquivo real)
 
-## Para estudar mais
+Os estudos abaixo **não gravam nem decodificam arquivos `.bin` físicos** para seus modos novos — servem apenas para orientar decisões futuras:
 
+- `experimentos/b_mapa_parcial/oficiais.csv` (cenários **B a F**): estimam bits e reconstrução em memória para candidatos 4×4 de mapa parcial e 4 níveis. Apenas o cenário A dessa bancada usa arquivo real.
+- `experimentos/marcela_volante_b/m2/resultados/campanha_100k_*`: 100.000 instâncias sintéticas pequenas de otimização de mochila em memória para comparar heurísticas contra oráculo exato.
+
+---
+
+## Métricas utilizadas
+
+- **bpp (bits por pixel):** `8 × tamanho_em_bytes / (largura × altura)`. Usa o tamanho físico real do arquivo `.bin`, incluindo cabeçalho e preenchimento final.
+- **MSE (Erro Quadrático Médio):** média dos quadrados das diferenças entre cada pixel original e reconstruído (`SSE / (largura × altura)`). Quanto menor, melhor.
+- **PSNR (Peak Signal-to-Noise Ratio):** qualidade em decibéis definida por `10 × log10(255² / MSE)`, com pico fixo em 255 conforme o enunciado. Quanto maior o PSNR, mais fiel é a reconstrução; quando `MSE = 0`, o PSNR é infinito (`inf`).
+
+---
+
+## Limitações e o que ainda está em análise
+
+O relatório detalhado de auditoria e a recomendação **NO-GO** atual para a versão 1.0 estão em [docs/auditoria_v1_0.md](docs/auditoria_v1_0.md). Principais pontos em aberto:
+
+1. **Pendência de código no modo experimental com mapas interpolados (`DIV-001`):** em `src/formato_v1.c`, a busca por penalidade `λ` pode ultrapassar a folga de bits quando muitos macroblocos são idênticos, fazendo `--formato v1` abortar sem gerar arquivo. Há correções experimentais (`M01` e `S1`) em `experimentos/marcela_volante_b/`, ainda pendentes de decisão da equipe.
+2. **Definição do algoritmo oficial da Categoria B:** a equipe ainda decidirá entre manter o VOLANTE 8×8 estável (`31,72 dB`), corrigir o modo com mapas interpolados (`31,90 dB`) ou adotar o seletor binário `S1` (`31,96 dB`).
+3. **Cabeçalhos de identificação pendentes (§6):** os arquivos adicionados pelo modo experimental (`formato_v1.*`, `interpolacao_mapa.*`, `test_v1.c`) ainda contêm `Matricula: [PREENCHER]`, e as suítes `test_reconstrucao_v0.c` e `test_maxval.c` ainda precisam do cabeçalho padrão.
+4. **Ambiente de laboratório e regras de borda:** os tempos medidos até agora são locais (máximo de ~0,29 s no VOLANTE estável), mas ainda precisam ser confirmados no computador do laboratório (limite de 60 s/imagem). Também seguem pendentes a validação nativa em Windows e a confirmação com o professor sobre `PSNR = inf`, pico 255 para `maxval < 255` e `LF` final em `P5`.
+
+---
+
+## Declaração de uso de IA
+
+A equipe utilizou ferramentas de IA generativa (Antigravity/Gemini, ChatGPT e Codex) como apoio técnico à implementação, auditoria de código, criação e execução de testes automatizados, organização de experimentos e redação de documentação. As decisões de arquitetura, critérios de aceitação, revisão de resultados e responsabilidade integral pelo código pertencem à equipe. Os registros detalhados por etapa e exemplos de prompts constam em [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e nos relatórios de cada experimento (como [experimentos/marcela_volante_b/README.md](experimentos/marcela_volante_b/README.md)).
+
+---
+
+## Documentação complementar
+
+- [Auditoria de prontidão para a versão 1.0 (GO/NO-GO)](docs/auditoria_v1_0.md)
 - [Requisitos do trabalho](docs/desafio.md)
-- [Arquitetura e decisões técnicas](docs/arquitetura.md)
-- [AMBTC explicado com o exemplo do enunciado](docs/ambtc.md)
-- [Leitura e escrita de bits](docs/bitstream.md)
-- [Leitura e escrita PGM](docs/pgm.md)
-- [Ideias e planejamento do VOLANTE](docs/equipe/ideias_volante_btv.md)
-- [Relatório completo dos testes da Categoria B](experimentos/b2_maratona/resumo.md)
-- [Simulação de candidatos experimentais 4×4 da Categoria B](experimentos/b_mapa_parcial/README.md) (`make bancada-mapa-parcial` e `make check-mapa-parcial`)
-- [Experimentos VOLANTE B (M2 e S1) e registro da Sessão 01](experimentos/marcela_volante_b/README.md)
-- [Guia de uso de IA da equipe](docs/equipe/SKILL.md)
+- [Arquitetura técnica e contratos binários](docs/arquitetura.md)
+- [AMBTC 4×4 com o exemplo da Figura 3](docs/ambtc.md)
+- [Módulo de bitstream](docs/bitstream.md) e [Módulo PGM](docs/pgm.md)
+- [Validação independente de reconstrução e maxval](docs/bruno-reconstrucao-maxval.md)
+- [Análise de histogramas das 39 imagens oficiais](experimentos/histogramas/docs/bruno-histogramas.md)
+- [Relatório da maratona de testes do VOLANTE](experimentos/b2_maratona/resumo.md)
+- [Investigação VOLANTE B (M01, M2 e S1)](experimentos/marcela_volante_b/RELATORIO_TECNICO.md)
