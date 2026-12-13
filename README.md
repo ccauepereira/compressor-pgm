@@ -144,6 +144,19 @@ imagens com PSNR finito foi **34,243172 dB**. A imagem
 A comparação e os
 comandos de reprodução estão no [experimento de Categoria B](experimentos/pesquisa_b/README.md).
 
+### Pesquisa de versão 6
+
+`--preditivo=31` ativa os candidatos experimentais de borda e resíduo
+cosseno, com tons preditivos e mapas compactos no VOLANTE. O formato é
+experimental e mantém AMBTC 4×4 entre os candidatos. O decoder usa o
+cabeçalho para distinguir V4, V5 e V6.
+
+Na mesma seleção de 37 imagens com PSNR finito, o V5 obteve **34,123737 dB**
+e o V6 mediu **36,258681 dB**. `gray21.512.pgm` e `ruler.512.pgm`
+foram reconstruídas exatamente no V6. Todos os 39 arquivos
+permaneceram em até 1 bpp. O [relatório da pesquisa](experimentos/volante40/README.md)
+reúne o lote, as limitações e as dúvidas de conformidade.
+
 ### Como fornecer as 39 imagens oficiais localmente
 
 O diretório `dados/` não é versionado na entrega. Para reproduzir o benchmark oficial localmente:

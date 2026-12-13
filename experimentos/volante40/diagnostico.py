@@ -28,7 +28,7 @@ def erros(origem, reconstrucao):
                                     erro_max=max(hist), histograma=dict(sorted(hist.items())))
 
 
-def lancar_paineis(dados, artefatos, saida, melhor, imagens):
+def lancar_paineis(dados, artefatos, saida, melhor, imagens, fonte):
     import sys
     def leitor(caminho):
         return inspecionar(caminho)[:4]
@@ -39,19 +39,19 @@ def lancar_paineis(dados, artefatos, saida, melhor, imagens):
     argumentos = sys.argv
     try:
         sys.argv = [argumentos[0], str(dados), str(artefatos), str(saida),
-                    "--variante", melhor, *imagens]
+                    "--variante", melhor, "--fonte", fonte, *imagens]
         paineis.main()
     finally:
         sys.argv = argumentos
 
 
-def histograma(hists, saida):
+def histograma(hists, saida, arquivo_fonte):
     w, h = 940, 450
     im = Image.new("RGB", (w, h), "#111925")
     d = ImageDraw.Draw(im)
-    fonte = ImageFont.load_default(size=16)
+    fonte = ImageFont.truetype(arquivo_fonte, 16)
     d.text((20, 14), "Histograma do erro absoluto | frequências de todos os 39 PGMs",
-           font=ImageFont.load_default(size=22), fill="white")
+           font=ImageFont.truetype(arquivo_fonte, 22), fill="white")
     x0, y0, xmax, ymax = 72, 370, 900, 65
     d.line((x0, ymax, x0, y0, xmax, y0), fill="#8493a5", width=2)
     cores = ("#e4bb63", "#62cde3")
@@ -80,6 +80,7 @@ def main():
     p.add_argument("melhor")
     p.add_argument("saida", type=Path)
     p.add_argument("--painel", type=Path, required=True, help="Diretório temporário para os links dos painéis")
+    p.add_argument("--fonte", default="DejaVuSans.ttf")
     a = p.parse_args()
     a.saida.mkdir(exist_ok=True)
     a.painel.mkdir()
@@ -118,9 +119,9 @@ def main():
             writer.writeheader()
             writer.writerows(linhas)
     (a.saida / "histograma.json").write_text(json.dumps(totais, indent=2) + "\n")
-    histograma(totais, a.saida / "histograma.png")
+    histograma(totais, a.saida / "histograma.png", a.fonte)
     lancar_paineis(a.dados, a.painel, a.saida, a.melhor,
-                   ["4.2.03.pgm", "5.1.10.pgm", "5.2.10.pgm", "house.pgm", "ruler.512.pgm", "gray21.512.pgm"])
+                   ["4.2.03.pgm", "5.1.10.pgm", "5.2.10.pgm", "house.pgm", "ruler.512.pgm", "gray21.512.pgm"], a.fonte)
 
 
 if __name__ == "__main__":

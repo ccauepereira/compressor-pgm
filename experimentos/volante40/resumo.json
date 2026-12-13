@@ -1,0 +1,896 @@
+{
+  "melhor": "v6_31",
+  "finitas_comuns": [
+    "4.1.01.pgm",
+    "4.1.02.pgm",
+    "4.1.03.pgm",
+    "4.1.04.pgm",
+    "4.1.05.pgm",
+    "4.1.06.pgm",
+    "4.1.07.pgm",
+    "4.1.08.pgm",
+    "4.2.01.pgm",
+    "4.2.03.pgm",
+    "4.2.05.pgm",
+    "4.2.06.pgm",
+    "4.2.07.pgm",
+    "5.1.09.pgm",
+    "5.1.10.pgm",
+    "5.1.11.pgm",
+    "5.1.12.pgm",
+    "5.1.13.pgm",
+    "5.1.14.pgm",
+    "5.2.08.pgm",
+    "5.2.09.pgm",
+    "5.2.10.pgm",
+    "5.3.01.pgm",
+    "5.3.02.pgm",
+    "7.1.01.pgm",
+    "7.1.02.pgm",
+    "7.1.03.pgm",
+    "7.1.04.pgm",
+    "7.1.05.pgm",
+    "7.1.06.pgm",
+    "7.1.07.pgm",
+    "7.1.08.pgm",
+    "7.1.09.pgm",
+    "7.1.10.pgm",
+    "7.2.01.pgm",
+    "boat.512.pgm",
+    "house.pgm"
+  ],
+  "menores_psnr_na_melhor": [
+    "4.2.03.pgm",
+    "5.1.10.pgm",
+    "5.2.10.pgm",
+    "4.1.06.pgm",
+    "5.2.09.pgm",
+    "5.1.14.pgm",
+    "7.1.05.pgm",
+    "7.1.06.pgm"
+  ],
+  "variantes": {
+    "v4": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": 31.956403286644925,
+      "media_38_da_base": 31.089094018579754,
+      "media_comum": 31.12410881636436,
+      "mediana_comum": 31.99154196463352,
+      "n_comuns_a_partir_35": 6,
+      "n_comuns_a_partir_40": 0,
+      "psnr_com_mse_agregado_39": 30.307432990424402,
+      "n_melhor_empate_piora": [
+        0,
+        0,
+        39
+      ],
+      "pior_delta_comum": [
+        "5.1.13.pgm",
+        -14.153326064644702
+      ],
+      "melhor_delta_comum": [
+        "7.2.01.pgm",
+        -0.7478334408771232
+      ],
+      "psnr_infinito": [],
+      "sse_39": 595536318,
+      "bytes_39": 1202816,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        0.17254099399997358
+      ],
+      "encoder_rss_kib_max": 7616,
+      "certificados": null,
+      "limite_psnr_media_comum": null,
+      "bits_por_campo": {
+        "bits_cabecalho": 624,
+        "bits_ancoras": 0,
+        "bits_modos": 190006,
+        "bits_tons": 5113592,
+        "bits_mapas": 4318186,
+        "bits_geometria": 0,
+        "bits_padding": 120
+      }
+    },
+    "misto": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": 34.243172282704236,
+      "media_comum": 34.12373735313572,
+      "mediana_comum": 33.89646788779794,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.226381033770515,
+      "n_melhor_empate_piora": [
+        0,
+        39,
+        0
+      ],
+      "pior_delta_comum": [
+        "4.1.01.pgm",
+        0.0
+      ],
+      "melhor_delta_comum": [
+        "4.1.01.pgm",
+        0.0
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm"
+      ],
+      "sse_39": 382836597,
+      "bytes_39": 1204752,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        2.539752989000135
+      ],
+      "encoder_rss_kib_max": 17360,
+      "certificados": 4,
+      "limite_psnr_media_comum": 34.12378845170623,
+      "bits_por_campo": {
+        "bits_cabecalho": 624,
+        "bits_ancoras": 0,
+        "bits_modos": 821196,
+        "bits_tons": 4890368,
+        "bits_mapas": 3925806,
+        "bits_geometria": 0,
+        "bits_padding": 22
+      }
+    },
+    "v6_0": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.0624576804207,
+      "mediana_comum": 33.83286055633978,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.18922715940928,
+      "n_melhor_empate_piora": [
+        2,
+        1,
+        36
+      ],
+      "pior_delta_comum": [
+        "5.1.12.pgm",
+        -0.10457598430070902
+      ],
+      "melhor_delta_comum": [
+        "5.1.13.pgm",
+        0.06652038040310515
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 386125812,
+      "bytes_39": 1202588,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        2.865827017999891
+      ],
+      "encoder_rss_kib_max": 18072,
+      "certificados": 5,
+      "limite_psnr_media_comum": 34.0625031069095,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 901955,
+        "bits_tons": 4753960,
+        "bits_mapas": 3963826,
+        "bits_geometria": 0,
+        "bits_padding": 27
+      }
+    },
+    "v6_1": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.07697424672363,
+      "mediana_comum": 33.941186490306684,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.15286959798427,
+      "n_melhor_empate_piora": [
+        17,
+        1,
+        21
+      ],
+      "pior_delta_comum": [
+        "5.1.13.pgm",
+        -1.2953740957549371
+      ],
+      "melhor_delta_comum": [
+        "7.2.01.pgm",
+        0.4845660447322757
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 389371886,
+      "bytes_39": 1202695,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        3.594523924999976
+      ],
+      "encoder_rss_kib_max": 18456,
+      "certificados": 7,
+      "limite_psnr_media_comum": 34.077002111629064,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 903426,
+        "bits_tons": 4464396,
+        "bits_mapas": 4175988,
+        "bits_geometria": 0,
+        "bits_padding": 14
+      }
+    },
+    "v6_2": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.29076641709877,
+      "mediana_comum": 34.01597848927057,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.43882241917142,
+      "n_melhor_empate_piora": [
+        36,
+        1,
+        2
+      ],
+      "pior_delta_comum": [
+        "4.1.07.pgm",
+        -0.036510491643284126
+      ],
+      "melhor_delta_comum": [
+        "5.1.13.pgm",
+        0.6294533856064248
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 364560246,
+      "bytes_39": 1190140,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        4.98669062099998
+      ],
+      "encoder_rss_kib_max": 17752,
+      "certificados": 5,
+      "limite_psnr_media_comum": 34.29082386568586,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 834603,
+        "bits_tons": 4462760,
+        "bits_mapas": 3751202,
+        "bits_geometria": 471588,
+        "bits_padding": 31
+      }
+    },
+    "v6_3": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.28248180613457,
+      "mediana_comum": 34.23146246301983,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.37607883262611,
+      "n_melhor_empate_piora": [
+        33,
+        1,
+        5
+      ],
+      "pior_delta_comum": [
+        "5.1.13.pgm",
+        -0.3294095557342729
+      ],
+      "melhor_delta_comum": [
+        "7.2.01.pgm",
+        0.5184646162439961
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 369865367,
+      "bytes_39": 1190677,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        3.4096115600000303
+      ],
+      "encoder_rss_kib_max": 18392,
+      "certificados": 5,
+      "limite_psnr_media_comum": 34.28252573167081,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 851697,
+        "bits_tons": 4289063,
+        "bits_mapas": 3983562,
+        "bits_geometria": 323336,
+        "bits_padding": 22
+      }
+    },
+    "v6_4": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.16732758105021,
+      "mediana_comum": 33.91518204977753,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.25633637563759,
+      "n_melhor_empate_piora": [
+        19,
+        1,
+        19
+      ],
+      "pior_delta_comum": [
+        "5.1.09.pgm",
+        -0.056269184451977594
+      ],
+      "melhor_delta_comum": [
+        "5.1.13.pgm",
+        1.1984061203036163
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 380205078,
+      "bytes_39": 1196203,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        3.0555105999997068
+      ],
+      "encoder_rss_kib_max": 18264,
+      "certificados": 14,
+      "limite_psnr_media_comum": 34.167356304486454,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 870189,
+        "bits_tons": 4672488,
+        "bits_mapas": 4025997,
+        "bits_geometria": 0,
+        "bits_padding": 14
+      }
+    },
+    "v6_5": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.204306461216554,
+      "mediana_comum": 34.05496802972778,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.224935409409284,
+      "n_melhor_empate_piora": [
+        24,
+        1,
+        14
+      ],
+      "pior_delta_comum": [
+        "5.1.10.pgm",
+        -0.33986124951724506
+      ],
+      "melhor_delta_comum": [
+        "7.2.01.pgm",
+        0.48040805922684626
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 382964052,
+      "bytes_39": 1196333,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        3.9495846660001916
+      ],
+      "encoder_rss_kib_max": 18904,
+      "certificados": 11,
+      "limite_psnr_media_comum": 34.20432416104645,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 869596,
+        "bits_tons": 4367837,
+        "bits_mapas": 4255488,
+        "bits_geometria": 0,
+        "bits_padding": 7
+      }
+    },
+    "v6_6": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.377416961059964,
+      "mediana_comum": 34.06981412066097,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.49768407882649,
+      "n_melhor_empate_piora": [
+        37,
+        1,
+        1
+      ],
+      "pior_delta_comum": [
+        "4.1.07.pgm",
+        -0.0018702294800903019
+      ],
+      "melhor_delta_comum": [
+        "5.1.13.pgm",
+        1.3736417587127931
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 359652549,
+      "bytes_39": 1188594,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        3.973898461999852
+      ],
+      "encoder_rss_kib_max": 18200,
+      "certificados": 6,
+      "limite_psnr_media_comum": 34.377444202227096,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 803239,
+        "bits_tons": 4379800,
+        "bits_mapas": 3858612,
+        "bits_geometria": 466154,
+        "bits_padding": 11
+      }
+    },
+    "v6_7": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 34.385394553993684,
+      "mediana_comum": 34.261855593569834,
+      "n_comuns_a_partir_35": 16,
+      "n_comuns_a_partir_40": 5,
+      "psnr_com_mse_agregado_39": 32.43931420870367,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "4.1.06.pgm",
+        0.0014901036636629783
+      ],
+      "melhor_delta_comum": [
+        "5.1.13.pgm",
+        0.8249017728636616
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 364518966,
+      "bytes_39": 1189045,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        6.216084574999968
+      ],
+      "encoder_rss_kib_max": 18264,
+      "certificados": 14,
+      "limite_psnr_media_comum": 34.38541312741556,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 818537,
+        "bits_tons": 4191008,
+        "bits_mapas": 4104006,
+        "bits_geometria": 321061,
+        "bits_padding": 12
+      }
+    },
+    "v6_8": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.13144749016176,
+      "mediana_comum": 35.82789927075673,
+      "n_comuns_a_partir_35": 22,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.850444593026836,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.38815980789386373
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.266150621149492
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 263394736,
+      "bytes_39": 1202588,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        4.957171955999911
+      ],
+      "encoder_rss_kib_max": 19356,
+      "certificados": 19,
+      "limite_psnr_media_comum": 36.13146706982964,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 514158,
+        "bits_tons": 1712128,
+        "bits_mapas": 6498881,
+        "bits_geometria": 894591,
+        "bits_padding": 10
+      }
+    },
+    "v6_10": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.148457047835926,
+      "mediana_comum": 35.769144362058874,
+      "n_comuns_a_partir_35": 22,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.857540773879904,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.41422916484646777
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.229654832540675
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 262964712,
+      "bytes_39": 1190413,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        9.26524300500023
+      ],
+      "encoder_rss_kib_max": 19356,
+      "certificados": 15,
+      "limite_psnr_media_comum": 36.14849424516379,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 612262,
+        "bits_tons": 1790128,
+        "bits_mapas": 6130325,
+        "bits_geometria": 989639,
+        "bits_padding": 14
+      }
+    },
+    "v6_12": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.1633587021435,
+      "mediana_comum": 35.82966027234896,
+      "n_comuns_a_partir_35": 22,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.859970740659946,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.38870831086977375
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.28109915191834
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 262817619,
+      "bytes_39": 1196203,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        4.3446495130001495
+      ],
+      "encoder_rss_kib_max": 19868,
+      "certificados": 19,
+      "limite_psnr_media_comum": 36.163372682340075,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 513060,
+        "bits_tons": 1724344,
+        "bits_mapas": 6441175,
+        "bits_geometria": 890100,
+        "bits_padding": 9
+      }
+    },
+    "v6_14": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.172254284699136,
+      "mediana_comum": 35.77063057574749,
+      "n_comuns_a_partir_35": 22,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.863487532407504,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.41445547294058827
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.24368165554678
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 262604883,
+      "bytes_39": 1188844,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        4.5160513420000825
+      ],
+      "encoder_rss_kib_max": 19868,
+      "certificados": 10,
+      "limite_psnr_media_comum": 36.17228046906302,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 610217,
+        "bits_tons": 1799128,
+        "bits_mapas": 6117693,
+        "bits_geometria": 982769,
+        "bits_padding": 9
+      }
+    },
+    "v6_15": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.25553604210241,
+      "mediana_comum": 35.84596928269319,
+      "n_comuns_a_partir_35": 23,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.91109463925783,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.7413015238934761
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.633393826142978
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 259741944,
+      "bytes_39": 1189293,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        4.305833952000285
+      ],
+      "encoder_rss_kib_max": 20508,
+      "certificados": 19,
+      "limite_psnr_media_comum": 36.25556410879789,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 636247,
+        "bits_tons": 1744369,
+        "bits_mapas": 6190884,
+        "bits_geometria": 865101,
+        "bits_padding": 7
+      }
+    },
+    "v6_24": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.135705641964655,
+      "mediana_comum": 35.83057225644542,
+      "n_comuns_a_partir_35": 22,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.85524528954108,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.39030460851771664
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.278747506104217
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 263103740,
+      "bytes_39": 1202588,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.01.pgm",
+        5.68077878899976
+      ],
+      "encoder_rss_kib_max": 19996,
+      "certificados": 15,
+      "limite_psnr_media_comum": 36.135722478826914,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 513900,
+        "bits_tons": 1707400,
+        "bits_mapas": 6500474,
+        "bits_geometria": 897984,
+        "bits_padding": 10
+      }
+    },
+    "v6_30": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.175515243104606,
+      "mediana_comum": 35.773197295373656,
+      "n_comuns_a_partir_35": 23,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.866667619994196,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.41555603237058847
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.25393224470443
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 262412663,
+      "bytes_39": 1188844,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "5.3.02.pgm",
+        5.5494825410000885
+      ],
+      "encoder_rss_kib_max": 19868,
+      "certificados": 14,
+      "limite_psnr_media_comum": 36.17553357757719,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 0,
+        "bits_modos": 610299,
+        "bits_tons": 1795384,
+        "bits_mapas": 6119683,
+        "bits_geometria": 984444,
+        "bits_padding": 6
+      }
+    },
+    "v6_31": {
+      "imagens": 39,
+      "finitas_comuns": 37,
+      "media_39": "inf",
+      "media_38_da_base": "inf",
+      "media_comum": 36.25868068907481,
+      "mediana_comum": 35.84833801103356,
+      "n_comuns_a_partir_35": 23,
+      "n_comuns_a_partir_40": 7,
+      "psnr_com_mse_agregado_39": 33.914260497527565,
+      "n_melhor_empate_piora": [
+        38,
+        1,
+        0
+      ],
+      "pior_delta_comum": [
+        "7.2.01.pgm",
+        0.7418803853144951
+      ],
+      "melhor_delta_comum": [
+        "4.1.07.pgm",
+        5.648165231548695
+      ],
+      "psnr_infinito": [
+        "gray21.512.pgm",
+        "ruler.512.pgm"
+      ],
+      "sse_39": 259552670,
+      "bytes_39": 1189293,
+      "bpp_max": 1.0,
+      "encoder_max": [
+        "7.2.01.pgm",
+        6.634195863000059
+      ],
+      "encoder_rss_kib_max": 20764,
+      "certificados": 15,
+      "limite_psnr_media_comum": 36.25870852017507,
+      "bits_por_campo": {
+        "bits_cabecalho": 936,
+        "bits_ancoras": 76800,
+        "bits_modos": 635946,
+        "bits_tons": 1741269,
+        "bits_mapas": 6193184,
+        "bits_geometria": 866197,
+        "bits_padding": 12
+      }
+    }
+  }
+}

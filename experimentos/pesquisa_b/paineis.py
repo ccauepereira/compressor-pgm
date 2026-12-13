@@ -56,6 +56,7 @@ def main():
     p.add_argument("lote", type=Path)
     p.add_argument("saida", type=Path)
     p.add_argument("--variante", default="misto")
+    p.add_argument("--fonte", help="Nome ou caminho de uma fonte TrueType")
     p.add_argument("imagens", nargs="+")
     a = p.parse_intermixed_args()
     a.saida.mkdir(exist_ok=True)
@@ -76,8 +77,8 @@ def main():
         margem, linha, col = 24, lado + 62, lado + 16
         painel = Image.new("RGB", (5 * col + margem, 2 * linha + 123), "#111925")
         d = ImageDraw.Draw(painel)
-        texto = ImageFont.load_default(size=16)
-        titulo_painel = ImageFont.load_default(size=20)
+        texto = ImageFont.truetype(a.fonte, 16) if a.fonte else ImageFont.load_default(size=16)
+        titulo_painel = ImageFont.truetype(a.fonte, 20) if a.fonte else ImageFont.load_default(size=20)
         d.text((margem, 13), f"{nome}  |  VOLANTE de referência e VOLANTE experimental",
                fill="white", font=titulo_painel)
         for i, ((rec, erro, sse, modos), var) in enumerate(zip(dados, ("referencia", a.variante))):

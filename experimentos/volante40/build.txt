@@ -1,0 +1,32 @@
+Base V4: 08602f2. Base V5: ce5ec0c. Codec final: d3091fc.
+T/B/M: 25444fc. Resíduo R: a79bd54. Resíduo E: d3091fc.
+Flags: -Wall -Wextra -Werror -pedantic -O2 -std=c11. Avaliador com -lm.
+Linux 7.0.0-44-generic x86_64
+Model name:                              Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Python 3.12.3
+
+v4
+2983f9fc3f892cdff2ed667af45642fe8df4249dfdded8c19b2fa0dc30c2f0a3  encoder
+d49381687a955f34552e5041fbc210bc82faef5dac743985f381e071220d93ae  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+base-o2
+f4516c0e89ec96354aa20e2423343aae575dbc3201ac8cf9ea83ab96efbb192e  encoder
+73940cc652ca5197a849bade04a4de0ba7a74361767f121264a32f694579339d  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+otimizado
+cd34cdacfbe903d44e004c6564383d8ef3e292a64dde57b61bd9e556b7711a99  encoder
+9b5ca803da44fcb7ba0f81b20ccbe4743049f67f09e4b1a4d84be5f99a8d2917  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+res-o2
+f3014fc8fa308ecf511f5681b153b62d8c8dcf4e5a58151a3c51c4c0a66cbbee  encoder
+b4f1bf50f9bbd18b32c4062a691b7cf482da5b0fcb8c9109e156e68aafa2b2d5  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
+
+esparso-o2
+337a3ff82da678e2f5e0c6278eafb7ebff2b98853f8884c5b8f594cf4cb54371  encoder
+08faa40312e408f7de93cfb3064dfb0c54739eb4b63349d8b35edcf151e45b97  decoder
+6ac1c1cc74fdafd8533d1b9857a02c3a5a2ba45946340ba09a074ccbfbc5bc95  avaliador
