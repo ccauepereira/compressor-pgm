@@ -17,6 +17,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct {
     size_t indice;
@@ -494,7 +495,67 @@ VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opco
     return VOLANTE_OK;
 }
 
+/* Adapta custos e SSE já calculados pelo VOLANTE à busca, sem reconstruir
+ * blocos nem alterar a elegibilidade adotada pela seleção anterior. */
+static VolanteErro refinar_selecao(const VolanteOpcoesMacrobloco *opcoes, size_t quantidade,
+                                   const OrcamentoVolante *orcamento, bool usar_passarinho,
+                                   VolanteModo *modos, uint64_t *bits_usados,
+                                   VolanteEstatisticas *estatisticas) {
+    PassarinhoBloco *blocos;
+    PassarinhoResultado res;
+    VolanteErro erro;
+    clock_t inicio;
+    clock_t fim;
+
+    if (quantidade > SIZE_MAX / sizeof(*blocos)) {
+        return VOLANTE_ERR_MEMORIA;
+    }
+    blocos = calloc(quantidade, sizeof(*blocos));
+    if (blocos == NULL) {
+        return VOLANTE_ERR_MEMORIA;
+    }
+    for (size_t i = 0U; i < quantidade; i++) {
+        const bool validos[] = {true, opcoes[i].interpolado_valido,
+                                opcoes[i].completo_valido, opcoes[i].detalhado_valido};
+        for (VolanteModo m = VOLANTE_UM_TOM; m < PASSARINHO_MODOS; m++) {
+            if (validos[m]) {
+                blocos[i].modo[m] = (PassarinhoOpcao){sse_por_modo(&opcoes[i], m),
+                                                     custo_por_modo(&opcoes[i], m)};
+            }
+        }
+    }
+
+    inicio = clock();
+    erro = passarinho_refinar(blocos, quantidade, orcamento->bits_cabecalho,
+                              orcamento->limite_bits,
+                              usar_passarinho ? PASSARINHO_MAX_RODADAS : 0U, modos, &res);
+    fim = clock();
+    free(blocos);
+    if (erro != VOLANTE_OK) {
+        return erro;
+    }
+    if (*bits_usados > orcamento->folga_bits ||
+        res.bits_antes != orcamento->bits_base + *bits_usados ||
+        res.bits_depois < orcamento->bits_base) {
+        return VOLANTE_ERR_INTERNO;
+    }
+    *bits_usados = res.bits_depois - orcamento->bits_base;
+    if (estatisticas != NULL) {
+        estatisticas->selecao = res;
+        estatisticas->tempo_busca_cpu_s = !usar_passarinho ? 0.0 :
+            inicio == (clock_t)-1 || fim == (clock_t)-1 || fim < inicio ? -1.0 :
+            ((double)fim - (double)inicio) / CLOCKS_PER_SEC;
+    }
+    return VOLANTE_OK;
+}
+
 VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida) {
+    return volante_codificar_imagem_experimental(imagem, saida, false, NULL);
+}
+
+VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE *saida,
+                                                  bool usar_passarinho,
+                                                  VolanteEstatisticas *estatisticas) {
     OrcamentoVolante orcamento;
     VolanteOpcoesMacrobloco *opcoes = NULL;
     CandidatoVolante *candidatos = NULL;
@@ -650,6 +711,15 @@ VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida) {
         }
         if (!houve_troca) {
             break;
+        }
+    }
+
+    /* PASSARINHO recebe os modos já escolhidos, antes do primeiro bit. */
+    if (usar_passarinho || estatisticas != NULL) {
+        erro = refinar_selecao(opcoes, quantidade, &orcamento, usar_passarinho,
+                               modos, &bits_usados, estatisticas);
+        if (erro != VOLANTE_OK) {
+            goto liberar;
         }
     }
 

@@ -13,11 +13,11 @@ PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
 # Objetos compartilhados pelo encoder, decoder e pelas suites de teste.
 OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
 OBJETOS_VOLANTE = $(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/formato_volante.o \
-	$(BUILD_DIR)/volante.o
+	$(BUILD_DIR)/volante.o $(BUILD_DIR)/passarinho.o
 OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_volante \
 	$(BUILD_DIR)/test_volante_lambda $(BUILD_DIR)/test_metricas \
-	$(BUILD_DIR)/test_maxval
+	$(BUILD_DIR)/test_maxval $(BUILD_DIR)/test_passarinho
 OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_VOLANTE) \
 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
@@ -30,7 +30,7 @@ IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*
 
 .PHONY: all check demo benchmark clean help \
 	check-bitstream check-pgm check-ambtc check-volante \
-	check-volante-lambda check-metricas check-maxval validar-imagens
+	check-volante-lambda check-metricas check-maxval check-passarinho validar-imagens
 
 # ---------------------------------------------------------------------------
 # Alvos principais
@@ -41,7 +41,7 @@ all: $(PROGRAMAS)
 help:
 	@echo "Comandos principais:"
 	@echo "  make            - compila encoder, decoder e avaliador"
-	@echo "  make check      - compila e executa todas as 7 suites de teste em C"
+	@echo "  make check      - compila e executa todas as 8 suites de teste em C"
 	@echo "  make demo       - demonstra o fluxo VOLANTE completo em 1 imagem PGM"
 	@echo "  make benchmark  - avalia as imagens de BENCH_DIR (padrao: dados/oficiais) em build/benchmark/"
 	@echo "  make clean      - remove executaveis, objetos e arquivos temporarios de build/"
@@ -72,16 +72,19 @@ $(BUILD_DIR)/interpolacao_mapa.o: src/volante/interpolacao_mapa.c include/volant
 $(BUILD_DIR)/formato_volante.o: src/volante/formato_volante.c include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/volante.o: src/volante/volante.c include/volante/volante.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/volante.o: src/volante/volante.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(BUILD_DIR)/passarinho.o: src/volante/passarinho.c include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/metricas.o: src/avaliacao/metricas.c include/avaliacao/metricas.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/encoder.o: apps/encoder.c include/volante/volante.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/encoder.o: apps/encoder.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
-$(BUILD_DIR)/decoder.o: apps/decoder.c include/volante/volante.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
+$(BUILD_DIR)/decoder.o: apps/decoder.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
 
 $(BUILD_DIR)/avaliador.o: apps/avaliador.c include/avaliacao/metricas.h include/imagem/pgm.h | $(BUILD_DIR)
@@ -93,10 +96,12 @@ $(BUILD_DIR)/test_%.o: tests/test_%.c | $(BUILD_DIR)
 $(BUILD_DIR)/test_bitstream.o: include/formato/bitstream.h
 $(BUILD_DIR)/test_pgm.o: include/imagem/pgm.h
 $(BUILD_DIR)/test_ambtc.o: include/ambtc/ambtc.h
-$(BUILD_DIR)/test_volante.o: include/volante/volante.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
-$(BUILD_DIR)/test_volante_lambda.o: include/volante/volante.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
+$(BUILD_DIR)/test_volante.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
+$(BUILD_DIR)/test_volante_lambda.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
 $(BUILD_DIR)/test_metricas.o: include/avaliacao/metricas.h include/imagem/pgm.h
-$(BUILD_DIR)/test_maxval.o: include/avaliacao/metricas.h include/volante/volante.h include/volante/formato_volante.h include/imagem/pgm.h
+$(BUILD_DIR)/test_maxval.o: include/avaliacao/metricas.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/imagem/pgm.h
+
+$(BUILD_DIR)/test_passarinho.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
 
 # Linkedicao dos tres executaveis principais.
 encoder$(EXE): $(BUILD_DIR)/encoder.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
@@ -140,6 +145,12 @@ $(BUILD_DIR)/test_metricas: $(BUILD_DIR)/test_metricas.o $(BUILD_DIR)/metricas.o
 $(BUILD_DIR)/test_maxval: $(BUILD_DIR)/test_maxval.o $(BUILD_DIR)/metricas.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
+$(BUILD_DIR)/test_passarinho: $(BUILD_DIR)/test_passarinho.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
+	$(CC) $(CFLAGS) $^ -o $@
+
+check-passarinho: $(BUILD_DIR)/test_passarinho
+	./$<
+
 check-bitstream: $(BUILD_DIR)/test_bitstream
 	./$<
 
@@ -162,7 +173,7 @@ check-maxval: $(BUILD_DIR)/test_maxval
 	./$<
 
 check: check-bitstream check-pgm check-ambtc check-volante check-volante-lambda \
-	check-metricas check-maxval
+	check-metricas check-maxval check-passarinho
 
 # ---------------------------------------------------------------------------
 # Demonstracao e avaliacao em lote (Categoria B, <= 1 bpp)

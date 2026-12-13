@@ -16,6 +16,7 @@
 #define VOLANTE_H
 
 #include "volante/formato_volante.h"
+#include "volante/passarinho.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -64,7 +65,15 @@ VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opco
                                              uint64_t *bits_saida,
                                              double *lambda_saida);
 
+typedef struct {
+    PassarinhoResultado selecao;
+    double tempo_busca_cpu_s; /* -1 quando clock() está indisponível. */
+} VolanteEstatisticas;
+
 VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida);
+VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE *saida,
+                                                  bool usar_passarinho,
+                                                  VolanteEstatisticas *estatisticas);
 
 VolanteErro volante_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida);
 

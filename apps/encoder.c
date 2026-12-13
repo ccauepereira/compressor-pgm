@@ -17,9 +17,11 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <inttypes.h>
+#include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin>\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {
@@ -29,12 +31,25 @@ int main(int argc, char **argv) {
     char *caminho_temp = NULL;
     FILE *arquivo_temp = NULL;
     VolanteErro erro;
+    bool usar_passarinho = false;
+    bool imprimir_estatisticas = false;
+    VolanteEstatisticas estatisticas;
 
-    if (argc != 3) {
+    if (argc < 3 || argc > 5) {
         imprimir_uso(argv[0]);
         return 1;
     }
 
+    for (int i = 3; i < argc; i++) {
+        if (strcmp(argv[i], "--passarinho") == 0 && !usar_passarinho) {
+            usar_passarinho = true;
+        } else if (strcmp(argv[i], "--estatisticas") == 0 && !imprimir_estatisticas) {
+            imprimir_estatisticas = true;
+        } else {
+            imprimir_uso(argv[0]);
+            return 1;
+        }
+    }
     caminho_entrada = argv[1];
     caminho_saida = argv[2];
 
@@ -74,7 +89,8 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    erro = volante_codificar_imagem(&imagem, arquivo_temp);
+    erro = volante_codificar_imagem_experimental(
+        &imagem, arquivo_temp, usar_passarinho, imprimir_estatisticas ? &estatisticas : NULL);
     if (fclose(arquivo_temp) != 0 && erro == VOLANTE_OK) {
         erro = VOLANTE_ERR_IO;
     }
@@ -96,5 +112,14 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    if (imprimir_estatisticas) {
+        PassarinhoResultado r = estatisticas.selecao;
+        printf("sse_antes=%" PRIu64 " sse_depois=%" PRIu64
+               " bits_antes=%" PRIu64 " bits_depois=%" PRIu64
+               " trocas_simples=%zu trocas_duplas=%zu rodadas=%u convergiu=%d tempo_busca_cpu_s=%.9f\n",
+               r.sse_antes, r.sse_depois, r.bits_antes, r.bits_depois,
+               r.trocas_simples, r.trocas_duplas, r.rodadas, r.convergiu,
+               estatisticas.tempo_busca_cpu_s);
+    }
     return 0;
 }
