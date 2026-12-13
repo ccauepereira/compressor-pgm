@@ -1,0 +1,241 @@
+From 251267d8007b517309e48141dc3bd8870f6e040d Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:21:28 -0300
+Subject: [PATCH 1/6] Cabecalho: remove marcador [CONFERIR NA ENTREGA] da linha
+ do compilador
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Somente a linha 'Compilador:' do bloco de identificacao (§6.2 do PDF).
+Nenhuma linha de codigo alterada. Nao inclui ambtc/ nem volante/.
+---
+ apps/avaliador.c             | 2 +-
+ apps/decoder.c               | 2 +-
+ apps/encoder.c               | 2 +-
+ include/avaliacao/metricas.h | 2 +-
+ include/formato/bitstream.h  | 2 +-
+ include/imagem/pgm.h         | 2 +-
+ src/avaliacao/metricas.c     | 2 +-
+ src/formato/bitstream.c      | 2 +-
+ src/imagem/pgm.c             | 2 +-
+ tests/test_ambtc.c           | 2 +-
+ tests/test_bitstream.c       | 2 +-
+ tests/test_maxval.c          | 2 +-
+ tests/test_metricas.c        | 2 +-
+ tests/test_pgm.c             | 2 +-
+ tests/test_volante.c         | 2 +-
+ tests/test_volante_lambda.c  | 2 +-
+ 16 files changed, 16 insertions(+), 16 deletions(-)
+
+diff --git a/apps/avaliador.c b/apps/avaliador.c
+index a532bcb..d747faa 100644
+--- a/apps/avaliador.c
++++ b/apps/avaliador.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "avaliacao/metricas.h"
+diff --git a/apps/decoder.c b/apps/decoder.c
+index cb97068..961aa73 100644
+--- a/apps/decoder.c
++++ b/apps/decoder.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "imagem/pgm.h"
+diff --git a/apps/encoder.c b/apps/encoder.c
+index da84749..ca2cd3a 100644
+--- a/apps/encoder.c
++++ b/apps/encoder.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "imagem/pgm.h"
+diff --git a/include/avaliacao/metricas.h b/include/avaliacao/metricas.h
+index ea353cc..c1bf619 100644
+--- a/include/avaliacao/metricas.h
++++ b/include/avaliacao/metricas.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef METRICAS_H
+diff --git a/include/formato/bitstream.h b/include/formato/bitstream.h
+index 4eeabb0..6302632 100644
+--- a/include/formato/bitstream.h
++++ b/include/formato/bitstream.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef BITSTREAM_H
+diff --git a/include/imagem/pgm.h b/include/imagem/pgm.h
+index 4ebcdb3..2a30aae 100644
+--- a/include/imagem/pgm.h
++++ b/include/imagem/pgm.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef PGM_H
+diff --git a/src/avaliacao/metricas.c b/src/avaliacao/metricas.c
+index a0bddaa..ef3a006 100644
+--- a/src/avaliacao/metricas.c
++++ b/src/avaliacao/metricas.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "avaliacao/metricas.h"
+diff --git a/src/formato/bitstream.c b/src/formato/bitstream.c
+index ec5d6ef..3470f51 100644
+--- a/src/formato/bitstream.c
++++ b/src/formato/bitstream.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "formato/bitstream.h"
+diff --git a/src/imagem/pgm.c b/src/imagem/pgm.c
+index 2a76695..46d6163 100644
+--- a/src/imagem/pgm.c
++++ b/src/imagem/pgm.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "imagem/pgm.h"
+diff --git a/tests/test_ambtc.c b/tests/test_ambtc.c
+index 2dd8660..1261eeb 100644
+--- a/tests/test_ambtc.c
++++ b/tests/test_ambtc.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "ambtc/ambtc.h"
+diff --git a/tests/test_bitstream.c b/tests/test_bitstream.c
+index 6fab0b7..b89811a 100644
+--- a/tests/test_bitstream.c
++++ b/tests/test_bitstream.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include <stdbool.h>
+diff --git a/tests/test_maxval.c b/tests/test_maxval.c
+index 3f81325..049485a 100644
+--- a/tests/test_maxval.c
++++ b/tests/test_maxval.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "avaliacao/metricas.h"
+diff --git a/tests/test_metricas.c b/tests/test_metricas.c
+index b2d8aed..be43cd2 100644
+--- a/tests/test_metricas.c
++++ b/tests/test_metricas.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "avaliacao/metricas.h"
+diff --git a/tests/test_pgm.c b/tests/test_pgm.c
+index 880cfff..c288a6c 100644
+--- a/tests/test_pgm.c
++++ b/tests/test_pgm.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "imagem/pgm.h"
+diff --git a/tests/test_volante.c b/tests/test_volante.c
+index 8d79396..f0399f8 100644
+--- a/tests/test_volante.c
++++ b/tests/test_volante.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "volante/interpolacao_mapa.h"
+diff --git a/tests/test_volante_lambda.c b/tests/test_volante_lambda.c
+index ffbad88..49f09d2 100644
+--- a/tests/test_volante_lambda.c
++++ b/tests/test_volante_lambda.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "volante/volante.h"
+-- 
+2.55.0.windows.4
+

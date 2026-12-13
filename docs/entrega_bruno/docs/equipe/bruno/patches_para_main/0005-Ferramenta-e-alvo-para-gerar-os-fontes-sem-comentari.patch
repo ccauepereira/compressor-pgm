@@ -1,0 +1,302 @@
+From d2354c7a6749959858b63e84d415a6a10912d166 Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:25:09 -0300
+Subject: [PATCH 5/6] =?UTF-8?q?Ferramenta=20e=20alvo=20para=20gerar=20os?=
+ =?UTF-8?q?=20fontes=20sem=20comentarios=20(=C2=A76.7)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ferramentas/remover_comentarios.c remove comentarios // e /* */ de um
+fonte C, mantendo o bloco de identificacao do inicio e textos entre aspas.
+make sem-comentarios gera build/sem_comentarios/ com apps/, src/ e
+include/ sem comentarios, recompila essa copia e roda make reproduzir:
+o resultados.csv sai identico e os 78 hashes conferem.
+Os fontes de desenvolvimento nao sao alterados.
+---
+ Makefile                          |  22 ++-
+ ferramentas/remover_comentarios.c | 218 ++++++++++++++++++++++++++++++
+ 2 files changed, 238 insertions(+), 2 deletions(-)
+ create mode 100644 ferramentas/remover_comentarios.c
+
+diff --git a/Makefile b/Makefile
+index 9a152cf..1923100 100644
+--- a/Makefile
++++ b/Makefile
+@@ -28,7 +28,7 @@ BENCH_DIR ?= dados/oficiais
+ BENCH_PARAM ?= volante
+ IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
+ 
+-.PHONY: all check demo benchmark reproduzir apresentacao clean help \
++.PHONY: all check demo benchmark reproduzir apresentacao sem-comentarios clean help \
+ 	check-bitstream check-pgm check-ambtc check-volante \
+ 	check-volante-lambda check-metricas check-maxval validar-imagens
+ 
+@@ -46,6 +46,7 @@ help:
+ 	@echo "  make benchmark  - avalia as imagens de BENCH_DIR (padrao: dados/oficiais) em build/benchmark/"
+ 	@echo "  make reproduzir - roda o benchmark e confere CSV e 78 hashes com resultados/categoria_b/"
+ 	@echo "  make apresentacao - copia bitstreams e reconstrucoes do benchmark para saidas/"
++	@echo "  make sem-comentarios - gera em build/sem_comentarios/ os fontes sem comentarios (para a apresentacao) e confere os 78 hashes"
+ 	@echo "  make clean      - remove executaveis, objetos e arquivos temporarios de build/"
+ 	@echo "  make help       - exibe esta ajuda"
+ 	@echo ""
+@@ -239,6 +240,23 @@ apresentacao: benchmark
+ 	cp "$(BUILD_DIR)"/benchmark/reconstruidas/*.pgm saidas/reconstruidas/
+ 	@echo "Bitstreams e reconstrucoes copiados para saidas/."
+ 
++FONTES_APRESENTACAO = $(wildcard apps/*.c src/*/*.c include/*/*.h)
++DIR_SEM_COMENTARIOS = $(BUILD_DIR)/sem_comentarios
++
++$(BUILD_DIR)/remover_comentarios$(EXE): ferramentas/remover_comentarios.c | $(BUILD_DIR)
++	$(CC) $(CFLAGS) $< -o $@
++
++sem-comentarios: $(BUILD_DIR)/remover_comentarios$(EXE)
++	rm -rf $(DIR_SEM_COMENTARIOS)
++	for fonte in $(FONTES_APRESENTACAO); do \
++		mkdir -p "$(DIR_SEM_COMENTARIOS)/$$(dirname $$fonte)" && \
++		./$(BUILD_DIR)/remover_comentarios$(EXE) "$$fonte" "$(DIR_SEM_COMENTARIOS)/$$fonte" || exit 1; \
++	done
++	cp Makefile "$(DIR_SEM_COMENTARIOS)/"
++	cp -r resultados "$(DIR_SEM_COMENTARIOS)/"
++	$(MAKE) -C "$(DIR_SEM_COMENTARIOS)" reproduzir BENCH_DIR=../../$(BENCH_DIR)
++	@echo "Fontes sem comentarios em $(DIR_SEM_COMENTARIOS)/ (mesmo resultado e mesmos 78 hashes)."
++
+ validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_maxval
+ 	@if [ -z "$(strip $(IMAGENS_VALIDACAO))" ]; then \
+ 		echo "Nenhuma imagem PGM encontrada em dados/oficiais/ ou dados/exemplos/."; \
+@@ -250,7 +268,7 @@ validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_maxval
+ 
+ # Remove artefatos de compilacao e temporarios de build/.
+ clean:
+-	rm -rf $(BUILD_DIR)/demo $(BUILD_DIR)/benchmark
++	rm -rf $(BUILD_DIR)/demo $(BUILD_DIR)/benchmark $(DIR_SEM_COMENTARIOS) $(BUILD_DIR)/remover_comentarios$(EXE)
+ 	rm -f encoder decoder avaliador $(PROGRAMAS) $(OBJETOS_COMPILADOS) $(OBJETOS_TESTES) \
+ 		$(addsuffix .exe,$(OBJETOS_TESTES)) $(BUILD_DIR)/maxval_tmp_* \
+ 		$(BUILD_DIR)/tmp_bitstream_io.bin $(BUILD_DIR)/pgm_fixture.tmp \
+diff --git a/ferramentas/remover_comentarios.c b/ferramentas/remover_comentarios.c
+new file mode 100644
+index 0000000..493b07a
+--- /dev/null
++++ b/ferramentas/remover_comentarios.c
+@@ -0,0 +1,218 @@
++/*********************************************************/
++/* Aluno: Ana Marcela Lucena Pontes                      */
++/* Matricula: 20261045050426                             */
++/* Aluno: Bruno Vinicius Peregrino Bomfim                */
++/* Matricula: 20261045050043                             */
++/* Aluno: Ruan Fernandes Azevedo                         */
++/* Matricula: 20261045050353                             */
++/* Aluno: Cauê Cavalcante Pereira                        */
++/* Matricula: 20261045050612                             */
++/* Avaliacao 04: Trabalho Final                          */
++/* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
++/* Compilador: gcc versao 13.3.0                         */
++/*********************************************************/
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++enum EstadoLeitura {
++    ESTADO_CODIGO,
++    ESTADO_TEXTO,
++    ESTADO_CARACTERE,
++    ESTADO_COMENTARIO_LINHA,
++    ESTADO_COMENTARIO_BLOCO
++};
++
++typedef struct {
++    char *texto;
++    size_t tamanho;
++    size_t capacidade;
++    int teve_comentario_removido;
++    int linha_anterior_vazia;
++    FILE *saida;
++} LinhaSaida;
++
++static int linha_acrescentar(LinhaSaida *linha, char caractere) {
++    if (linha->tamanho + 1 >= linha->capacidade) {
++        size_t nova_capacidade = linha->capacidade == 0 ? 256 : linha->capacidade * 2;
++        char *novo_texto = realloc(linha->texto, nova_capacidade);
++
++        if (novo_texto == NULL) {
++            return 0;
++        }
++        linha->texto = novo_texto;
++        linha->capacidade = nova_capacidade;
++    }
++    linha->texto[linha->tamanho++] = caractere;
++    return 1;
++}
++
++static int linha_so_espacos(const LinhaSaida *linha) {
++    size_t i;
++
++    for (i = 0; i < linha->tamanho; i++) {
++        if (linha->texto[i] != ' ' && linha->texto[i] != '\t' && linha->texto[i] != '\r') {
++            return 0;
++        }
++    }
++    return 1;
++}
++
++static void linha_finalizar(LinhaSaida *linha) {
++    int vazia = linha_so_espacos(linha);
++
++    if (vazia && linha->teve_comentario_removido) {
++        linha->tamanho = 0;
++        linha->teve_comentario_removido = 0;
++        return;
++    }
++    while (linha->tamanho > 0 &&
++           (linha->texto[linha->tamanho - 1] == ' ' ||
++            linha->texto[linha->tamanho - 1] == '\t' ||
++            linha->texto[linha->tamanho - 1] == '\r')) {
++        linha->tamanho--;
++    }
++    if (!(vazia && linha->linha_anterior_vazia)) {
++        fwrite(linha->texto, 1, linha->tamanho, linha->saida);
++        fputc('\n', linha->saida);
++    }
++    linha->linha_anterior_vazia = vazia;
++    linha->tamanho = 0;
++    linha->teve_comentario_removido = 0;
++}
++
++static int remover_comentarios(FILE *entrada, FILE *saida) {
++    LinhaSaida linha = {NULL, 0, 0, 0, 0, NULL};
++    enum EstadoLeitura estado = ESTADO_CODIGO;
++    int em_cabecalho = 1;
++    int caractere;
++    int anterior = 0;
++    int ok = 1;
++
++    linha.saida = saida;
++    while (ok && (caractere = fgetc(entrada)) != EOF) {
++        switch (estado) {
++        case ESTADO_CODIGO:
++            if (caractere == '/') {
++                int seguinte = fgetc(entrada);
++
++                if (seguinte == '/' || seguinte == '*') {
++                    estado = seguinte == '/' ? ESTADO_COMENTARIO_LINHA : ESTADO_COMENTARIO_BLOCO;
++                    if (em_cabecalho) {
++                        ok = linha_acrescentar(&linha, '/') && linha_acrescentar(&linha, (char)seguinte);
++                    } else {
++                        linha.teve_comentario_removido = 1;
++                    }
++                    anterior = 0;
++                    break;
++                }
++                if (seguinte != EOF) {
++                    ungetc(seguinte, entrada);
++                }
++            }
++            if (caractere == '\n') {
++                linha_finalizar(&linha);
++                break;
++            }
++            if (caractere != ' ' && caractere != '\t' && caractere != '\r') {
++                em_cabecalho = 0;
++            }
++            if (caractere == '"') {
++                estado = ESTADO_TEXTO;
++            } else if (caractere == '\'') {
++                estado = ESTADO_CARACTERE;
++            }
++            ok = linha_acrescentar(&linha, (char)caractere);
++            break;
++        case ESTADO_TEXTO:
++        case ESTADO_CARACTERE:
++            ok = linha_acrescentar(&linha, (char)caractere);
++            if (caractere == '\\') {
++                int escapado = fgetc(entrada);
++
++                if (escapado != EOF) {
++                    ok = ok && linha_acrescentar(&linha, (char)escapado);
++                }
++            } else if ((estado == ESTADO_TEXTO && caractere == '"') ||
++                       (estado == ESTADO_CARACTERE && caractere == '\'')) {
++                estado = ESTADO_CODIGO;
++            }
++            break;
++        case ESTADO_COMENTARIO_LINHA:
++            if (caractere == '\n') {
++                estado = ESTADO_CODIGO;
++                linha_finalizar(&linha);
++            } else if (em_cabecalho) {
++                ok = linha_acrescentar(&linha, (char)caractere);
++            }
++            break;
++        case ESTADO_COMENTARIO_BLOCO:
++            if (em_cabecalho) {
++                ok = linha_acrescentar(&linha, (char)caractere);
++            }
++            if (caractere == '\n') {
++                if (em_cabecalho) {
++                    linha.tamanho--;
++                } else {
++                    linha.teve_comentario_removido = 1;
++                }
++                linha_finalizar(&linha);
++            } else if (anterior == '*' && caractere == '/') {
++                estado = ESTADO_CODIGO;
++                if (!em_cabecalho && linha.tamanho > 0 &&
++                    linha.texto[linha.tamanho - 1] != ' ') {
++                    ok = linha_acrescentar(&linha, ' ');
++                }
++                caractere = 0;
++            }
++            break;
++        }
++        anterior = caractere;
++    }
++    if (ok && linha.tamanho > 0) {
++        linha_finalizar(&linha);
++    }
++    free(linha.texto);
++    if (!ok) {
++        fprintf(stderr, "Erro: memoria insuficiente.\n");
++        return 0;
++    }
++    if (estado == ESTADO_COMENTARIO_BLOCO) {
++        fprintf(stderr, "Erro: comentario de bloco sem fechamento.\n");
++        return 0;
++    }
++    return 1;
++}
++
++int main(int argc, char **argv) {
++    FILE *entrada;
++    FILE *saida;
++    int ok;
++
++    if (argc != 3) {
++        fprintf(stderr, "Uso: %s <fonte.c> <fonte_sem_comentarios.c>\n", argv[0]);
++        return 1;
++    }
++    if (strcmp(argv[1], argv[2]) == 0) {
++        fprintf(stderr, "Erro: entrada e saida devem ser arquivos diferentes.\n");
++        return 1;
++    }
++    entrada = fopen(argv[1], "rb");
++    if (entrada == NULL) {
++        fprintf(stderr, "Erro ao abrir '%s'.\n", argv[1]);
++        return 1;
++    }
++    saida = fopen(argv[2], "wb");
++    if (saida == NULL) {
++        fprintf(stderr, "Erro ao criar '%s'.\n", argv[2]);
++        fclose(entrada);
++        return 1;
++    }
++    ok = remover_comentarios(entrada, saida);
++    fclose(entrada);
++    if (fclose(saida) != 0) {
++        ok = 0;
++    }
++    return ok ? 0 : 1;
++}
+-- 
+2.55.0.windows.4
+

@@ -1,0 +1,69 @@
+From 4c4edd73eb02763c1ae6043b9ba6ab8cb815092a Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:23:44 -0300
+Subject: [PATCH 4/6] Makefile: alvos reproduzir e apresentacao; ajuda para
+ Windows
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- make reproduzir: roda o benchmark e confere, sem Python, que o
+  resultados.csv sai identico ao versionado e os 78 hashes do manifesto.
+- make apresentacao: copia os 39 .bin e 39 .pgm para saidas/ (§2.3).
+- make help: avisa que no Windows o comando e mingw32-make.
+Nenhuma regra de compilacao alterada.
+---
+ Makefile | 20 +++++++++++++++++++-
+ 1 file changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/Makefile b/Makefile
+index e8b68f5..9a152cf 100644
+--- a/Makefile
++++ b/Makefile
+@@ -28,7 +28,7 @@ BENCH_DIR ?= dados/oficiais
+ BENCH_PARAM ?= volante
+ IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
+ 
+-.PHONY: all check demo benchmark clean help \
++.PHONY: all check demo benchmark reproduzir apresentacao clean help \
+ 	check-bitstream check-pgm check-ambtc check-volante \
+ 	check-volante-lambda check-metricas check-maxval validar-imagens
+ 
+@@ -44,9 +44,14 @@ help:
+ 	@echo "  make check      - compila e executa todas as 7 suites de teste em C"
+ 	@echo "  make demo       - demonstra o fluxo VOLANTE completo em 1 imagem PGM"
+ 	@echo "  make benchmark  - avalia as imagens de BENCH_DIR (padrao: dados/oficiais) em build/benchmark/"
++	@echo "  make reproduzir - roda o benchmark e confere CSV e 78 hashes com resultados/categoria_b/"
++	@echo "  make apresentacao - copia bitstreams e reconstrucoes do benchmark para saidas/"
+ 	@echo "  make clean      - remove executaveis, objetos e arquivos temporarios de build/"
+ 	@echo "  make help       - exibe esta ajuda"
+ 	@echo ""
++	@echo "No Windows (MinGW): use mingw32-make no lugar de make; demo, benchmark e"
++	@echo "reproduzir precisam de um sh (Git Bash ou MSYS2) no PATH."
++	@echo ""
+ 	@echo "Comando auxiliar:"
+ 	@echo "  make validar-imagens - valida leitura PGM e preservacao de maxval nas imagens em dados/"
+ 
+@@ -221,6 +226,19 @@ benchmark: $(PROGRAMAS)
+ 		printf "CSV completo: %s\n", "$(BUILD_DIR)/benchmark/resultados.csv"; \
+ 	}' "$(BUILD_DIR)/benchmark/resultados.csv"
+ 
++RESULTADOS_B = resultados/categoria_b
++
++reproduzir: benchmark
++	cmp "$(BUILD_DIR)/benchmark/resultados.csv" "$(RESULTADOS_B)/resultados.csv"
++	cd "$(BUILD_DIR)/benchmark" && sha256sum --quiet -c "../../$(RESULTADOS_B)/artefatos_v1_m01.sha256"
++	@echo "Reproducao OK: resultados.csv identico e 78/78 artefatos conferidos."
++
++apresentacao: benchmark
++	mkdir -p saidas/bitstreams saidas/reconstruidas
++	cp "$(BUILD_DIR)"/benchmark/bitstreams/*.bin saidas/bitstreams/
++	cp "$(BUILD_DIR)"/benchmark/reconstruidas/*.pgm saidas/reconstruidas/
++	@echo "Bitstreams e reconstrucoes copiados para saidas/."
++
+ validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_maxval
+ 	@if [ -z "$(strip $(IMAGENS_VALIDACAO))" ]; then \
+ 		echo "Nenhuma imagem PGM encontrada em dados/oficiais/ ou dados/exemplos/."; \
+-- 
+2.55.0.windows.4
+

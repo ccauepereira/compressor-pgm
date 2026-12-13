@@ -1,0 +1,87 @@
+From a0643a8140a324f7f1b09e834c6abed02362d441 Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:21:44 -0300
+Subject: [PATCH 3/6] apps: mensagem clara quando o arquivo de saida ja existe
+
+encoder e decoder recusam o destino existente logo no inicio, com
+'o arquivo de saida ... ja existe. Apague-o ou escolha outro nome.'
+Antes a recusa so acontecia no fim, com 'falha de entrada/saida'.
+Saidas (.bin, .pgm, CSV) inalteradas: 78/78 hashes conferidos.
+---
+ apps/decoder.c | 17 +++++++++++++++++
+ apps/encoder.c | 17 +++++++++++++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/apps/decoder.c b/apps/decoder.c
+index 961aa73..627decb 100644
+--- a/apps/decoder.c
++++ b/apps/decoder.c
+@@ -23,6 +23,16 @@ static void imprimir_uso(const char *programa) {
+     fprintf(stderr, "Uso: %s <entrada.bin> <reconstruida.pgm> [--p2|--p5]\n", programa);
+ }
+ 
++static int destino_ja_existe(const char *caminho) {
++    FILE *arquivo = fopen(caminho, "rb");
++
++    if (arquivo == NULL) {
++        return 0;
++    }
++    fclose(arquivo);
++    return 1;
++}
++
+ int main(int argc, char **argv) {
+     const char *caminho_entrada;
+     const char *caminho_saida;
+@@ -62,6 +72,13 @@ int main(int argc, char **argv) {
+         fprintf(stderr, "Erro: entrada e saida apontam para o mesmo caminho.\n");
+         return 1;
+     }
++    if (destino_ja_existe(caminho_saida)) {
++        fprintf(stderr,
++                "Erro: o arquivo de saida '%s' ja existe. "
++                "Apague-o ou escolha outro nome.\n",
++                caminho_saida);
++        return 1;
++    }
+ 
+     /* Valida e decodifica o bitstream inteiro antes de tocar no destino PGM. */
+     arquivo_entrada = fopen(caminho_entrada, "rb");
+diff --git a/apps/encoder.c b/apps/encoder.c
+index ca2cd3a..1a2eb83 100644
+--- a/apps/encoder.c
++++ b/apps/encoder.c
+@@ -22,6 +22,16 @@ static void imprimir_uso(const char *programa) {
+     fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin>\n", programa);
+ }
+ 
++static int destino_ja_existe(const char *caminho) {
++    FILE *arquivo = fopen(caminho, "rb");
++
++    if (arquivo == NULL) {
++        return 0;
++    }
++    fclose(arquivo);
++    return 1;
++}
++
+ int main(int argc, char **argv) {
+     char *caminho_entrada;
+     const char *caminho_saida;
+@@ -46,6 +56,13 @@ int main(int argc, char **argv) {
+         fprintf(stderr, "Erro: entrada e saida apontam para o mesmo caminho.\n");
+         return 1;
+     }
++    if (destino_ja_existe(caminho_saida)) {
++        fprintf(stderr,
++                "Erro: o arquivo de saida '%s' ja existe. "
++                "Apague-o ou escolha outro nome.\n",
++                caminho_saida);
++        return 1;
++    }
+ 
+     /* Valida integralmente a entrada PGM antes de abrir qualquer arquivo de saida. */
+     readPGMImage(&imagem, caminho_entrada);
+-- 
+2.55.0.windows.4
+

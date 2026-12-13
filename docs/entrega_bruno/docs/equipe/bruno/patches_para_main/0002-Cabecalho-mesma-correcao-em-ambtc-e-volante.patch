@@ -1,0 +1,125 @@
+From 731ef0a255b243af749d56dbb64d01f330c5010e Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:21:29 -0300
+Subject: [PATCH 2/6] Cabecalho: mesma correcao em ambtc/ e volante/
+
+Separado do commit anterior porque toca arquivos das frentes do
+Fernandes (ambtc) e da Marcela (volante). Muda so a linha 'Compilador:'.
+---
+ include/ambtc/ambtc.h               | 2 +-
+ include/volante/formato_volante.h   | 2 +-
+ include/volante/interpolacao_mapa.h | 2 +-
+ include/volante/volante.h           | 2 +-
+ src/ambtc/ambtc.c                   | 2 +-
+ src/volante/formato_volante.c       | 2 +-
+ src/volante/interpolacao_mapa.c     | 2 +-
+ src/volante/volante.c               | 2 +-
+ 8 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/include/ambtc/ambtc.h b/include/ambtc/ambtc.h
+index 8f45fef..761ef94 100644
+--- a/include/ambtc/ambtc.h
++++ b/include/ambtc/ambtc.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef AMBTC_H
+diff --git a/include/volante/formato_volante.h b/include/volante/formato_volante.h
+index f763401..6290e16 100644
+--- a/include/volante/formato_volante.h
++++ b/include/volante/formato_volante.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef FORMATO_VOLANTE_H
+diff --git a/include/volante/interpolacao_mapa.h b/include/volante/interpolacao_mapa.h
+index 146fad3..a1ccf38 100644
+--- a/include/volante/interpolacao_mapa.h
++++ b/include/volante/interpolacao_mapa.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef INTERPOLACAO_MAPA_H
+diff --git a/include/volante/volante.h b/include/volante/volante.h
+index 74acffb..8f27573 100644
+--- a/include/volante/volante.h
++++ b/include/volante/volante.h
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #ifndef VOLANTE_H
+diff --git a/src/ambtc/ambtc.c b/src/ambtc/ambtc.c
+index 60377c3..9747af7 100644
+--- a/src/ambtc/ambtc.c
++++ b/src/ambtc/ambtc.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "ambtc/ambtc.h"
+diff --git a/src/volante/formato_volante.c b/src/volante/formato_volante.c
+index 852f5ca..eac9b69 100644
+--- a/src/volante/formato_volante.c
++++ b/src/volante/formato_volante.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "volante/formato_volante.h"
+diff --git a/src/volante/interpolacao_mapa.c b/src/volante/interpolacao_mapa.c
+index 9a5a8f8..6fc2817 100644
+--- a/src/volante/interpolacao_mapa.c
++++ b/src/volante/interpolacao_mapa.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "volante/interpolacao_mapa.h"
+diff --git a/src/volante/volante.c b/src/volante/volante.c
+index 507f3b0..3ac77f7 100644
+--- a/src/volante/volante.c
++++ b/src/volante/volante.c
+@@ -9,7 +9,7 @@
+ /* Matricula: 20261045050612                             */
+ /* Avaliacao 04: Trabalho Final                          */
+ /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
+-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
++/* Compilador: gcc versao 13.3.0                         */
+ /*********************************************************/
+ 
+ #include "volante/volante.h"
+-- 
+2.55.0.windows.4
+

@@ -1,0 +1,162 @@
+From acc8fe0a61d1b1fc7ae56b4a108c3a2e6e6d7ca4 Mon Sep 17 00:00:00 2001
+From: Bruno Vinicius Peregrino Bomfim <bruno@equipe.local>
+Date: Sun, 13 Dec 2026 19:26:14 -0300
+Subject: [PATCH 6/6] README: Windows, novos alvos, tabela de evolucao, AMBTC
+ basico e IA
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Como compilar no Windows (mingw32-make) e requisito de shell POSIX.
+- make reproduzir / apresentacao / sem-comentarios e saida esperada.
+- Tabela de evolucao A0 -> A1 -> A2 -> V1+M01 (§3.3 e §6.9).
+- Onde esta o AMBTC basico e o teste da Figura 3.
+- Declaracao de IA em tabela, com Claude; campos [PREENCHER] para a equipe.
+---
+ README.md | 81 ++++++++++++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 68 insertions(+), 13 deletions(-)
+
+diff --git a/README.md b/README.md
+index e6756f4..b5d0d6c 100644
+--- a/README.md
++++ b/README.md
+@@ -52,6 +52,7 @@ flowchart LR
+ ├── src/                        # Implementação correspondente aos módulos de include/
+ ├── tests/                      # Suítes automatizadas de teste em C
+ ├── scripts/                    # Script auxiliar de avaliação em lote e geração de CSV
++├── ferramentas/                # remover_comentarios.c (gera a versão sem comentários para a apresentação)
+ ├── dados/oficiais/             # 39 imagens PGM oficiais do conjunto de avaliação
+ ├── resultados/                 # Resultados oficiais validados da Categoria B
+ ├── saidas/                     # Pastas preparadas para bitstreams e reconstruções geradas
+@@ -70,6 +71,7 @@ flowchart LR
+ 
+ ### Requisitos
+ - **Compilador C11 e Make:** `gcc` e `make` (Linux ou MinGW/MSYS2 no Windows).
++- **Shell POSIX** (`sh`, `cmp`, `sha256sum`) para `demo`, `benchmark`, `reproduzir` e `apresentacao`. No Linux já vem instalado; no Windows use o Git Bash ou o MSYS2.
+ - **Opcional:** `python3` para o script auxiliar `scripts/avaliar_volante.py`.
+ 
+ ### Comandos principais
+@@ -77,19 +79,34 @@ flowchart LR
+ Na raiz do repositório:
+ 
+ ```sh
+-make            # compila ./encoder, ./decoder e ./avaliador
+-make check      # compila e executa todas as 7 suítes de teste em C
+-make demo       # demonstra o fluxo completo em 1 imagem PGM (saída em build/demo/)
+-make benchmark  # avalia todas as imagens de dados/oficiais/ (saída em build/benchmark/)
+-make clean      # remove executáveis, objetos e arquivos temporários de build/
+-make help       # lista os comandos disponíveis
++make                 # compila ./encoder, ./decoder e ./avaliador
++make check           # compila e executa as 7 suítes de teste em C (test_maxval leva ~30 s)
++make demo            # demonstra o fluxo completo em 1 imagem PGM (saída em build/demo/)
++make benchmark       # avalia todas as imagens de dados/oficiais/ (saída em build/benchmark/)
++make reproduzir      # benchmark + confere resultados.csv e os 78 hashes do manifesto
++make apresentacao    # copia os 39 bitstreams e as 39 reconstruções para saidas/
++make sem-comentarios # gera build/sem_comentarios/ (fontes sem comentários) e confere os 78 hashes
++make clean           # remove executáveis, objetos e arquivos temporários de build/
++make help            # lista os comandos disponíveis
++```
++
++### Windows
++
++O MinGW instala o Make com o nome `mingw32-make`. Troque `make` por `mingw32-make` em todos os comandos e rode-os no Git Bash ou no terminal do MSYS2:
++
++```sh
++mingw32-make
++mingw32-make check
++mingw32-make reproduzir
+ ```
+ 
++Os executáveis ficam como `encoder.exe`, `decoder.exe` e `avaliador.exe`. A instalação do MinGW precisa estar completa: se o gcc reclamar de `cannot find -lmsvcrt`, reinstale pelo MSYS2 (pacote `mingw-w64-ucrt-x86_64-gcc`) ou use o WSL.
++
+ ---
+ 
+ ## Como usar o compressor diretamente
+ 
+-Os programas **não sobrescrevem** arquivos de destino já existentes.
++Os programas **não sobrescrevem** arquivos de destino já existentes: se o arquivo de saída já existir, o encoder e o decoder param com a mensagem `o arquivo de saida ... ja existe`. O avaliador **acrescenta** uma linha ao CSV a cada execução (por padrão, `resultados.csv` na pasta atual); rodar duas vezes a mesma imagem gera duas linhas.
+ 
+ ```sh
+ # 1. Comprimir uma imagem PGM com o VOLANTE (<= 1,0 bpp)
+@@ -112,7 +129,15 @@ git clone https://github.com/ccauepereira/sensor-data.git
+ cd sensor-data
+ make check      # compila e executa todas as 7 suítes de teste em C
+ make demo       # executa o fluxo completo em dados/oficiais/house.pgm (saída em build/demo/)
+-make benchmark  # avalia todas as 39 imagens de dados/oficiais/ (saída em build/benchmark/)
++make reproduzir # avalia as 39 imagens e confere o CSV e os 78 hashes com resultados/categoria_b/
++```
++
++Saída esperada do `make reproduzir`:
++
++```text
++Dentro do limite de 1.0 bpp: 39/39 | bpp maximo: 1.000000
++PSNR medio: 31.896791 dB
++Reproducao OK: resultados.csv identico e 78/78 artefatos conferidos.
+ ```
+ 
+ Para demonstrar em outra imagem específica ou avaliar outro diretório:
+@@ -122,7 +147,7 @@ make demo DEMO_IMG=dados/oficiais/ruler.512.pgm
+ make benchmark BENCH_DIR=/caminho/das/imagens
+ ```
+ 
+-Para conferir também todos os hashes SHA-256 dos 39 bitstreams e 39 reconstruções contra o manifesto oficial:
++A mesma conferência também pode ser feita em Python:
+ 
+ ```sh
+ python3 scripts/avaliar_volante.py \
+@@ -151,6 +176,25 @@ Os resultados validados da entrega estão em [resultados/categoria_b/resultados.
+ | **PSNR médio exato (sobre SSE real)** | **31,896791506 dB** *(31,896792 dB)* |
+ | PSNR médio a partir das 6 casas do CSV | 31,896791 dB |
+ 
++Reprodução conferida em 13/12/2026 com gcc 15.2.0 (Linux/WSL): o `resultados.csv` gerado saiu idêntico byte a byte ao versionado, e os 78 artefatos conferiram com o manifesto. O tempo máximo do encoder foi de 0,99 s por imagem (limite: 60 s).
++
++### Evolução dos resultados
++
++Valores medidos nas 39 imagens oficiais. "Média finita" exclui imagens reconstruídas sem erro (`PSNR = inf`); a regra oficial para `inf` ainda será confirmada com o professor.
++
++| Versão | Melhoria | bpp máximo | PSNR médio (dB) | Categoria | Onde está |
++|---|---|---:|---:|---|---|
++| A0 | AMBTC básico 4×4 (§2.1 do enunciado) | 2,000244 | `inf` (ruler); média finita 33,159909 | fora de A e B | `trabalho-final`, `experimentos/a0/` |
++| A1 | Mapa com "bit fantasma": economiza bits sem mudar a reconstrução | 1,937744 | `inf`; média finita 33,159909 | A | `trabalho-final`, `experimentos/a1/` |
++| A2 | Limiar de menor erro em vez da média (AMBTC com corte ótimo) | 1,937744 | `inf`; média finita 33,810045 | A | `trabalho-final`, `experimentos/a2/` |
++| **V1+M01** | **VOLANTE: blocos 8×8, 4 representações e seleção por λ dentro de 1 bpp** | **1,000000** | **31,896791** | **B** | **esta entrega** |
++
++Versões experimentais (não entregues, preservadas na `trabalho-final`): preenchimento corrigido do VOLANTE (31,956364 dB), VOLANTE misto V5 (34,243172 dB em 38 finitas) e V6 com resíduo ajustado (36,566664 dB em 37 finitas). Todas ficaram em até 1 bpp.
++
++### Onde está o AMBTC básico
++
++O AMBTC do enunciado (média, mapa de bits, tons `a` e `b`) está em `ambtc_codificar_bloco_4x4` ([src/ambtc/ambtc.c](src/ambtc/ambtc.c)). O teste da Figura 3 do enunciado (tons 194 e 25) fica em [tests/test_ambtc.c](tests/test_ambtc.c) e roda com `make check-ambtc`. Na entrega, o VOLANTE usa como um dos candidatos a variante com limiar de menor erro (`ambtc_codificar_bloco_4x4_otimo`).
++
+ ### Formato do CSV gerado
+ 
+ ```csv
+@@ -173,11 +217,22 @@ imagem,largura,altura,bytes,bpp,mse,psnr,parametros
+ 
+ ## Declaração de uso de IA
+ 
+-A equipe utilizou assistentes de IA generativa (Antigravity/Gemini, ChatGPT e Codex) como apoio à organização modular, revisão de código, criação e execução de testes automatizados e documentação. Todas as decisões técnicas, validações nos dados oficiais e responsabilidade pelo código entregue são da equipe. Os registros detalhados estão em [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e na branch de desenvolvimento `trabalho-final`.
++A equipe utilizou ferramentas de IA generativa. Todas as decisões técnicas, validações nos dados oficiais e a responsabilidade pelo código entregue são da equipe. Os registros detalhados estão em [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e na branch de desenvolvimento `trabalho-final`.
++
++| Ferramenta (versão) | Para que foi usada | Arquivos ou funções com contribuição | Como a equipe verificou |
++|---|---|---|---|
++| Antigravity/Gemini ([PREENCHER versão]) | [PREENCHER] | [PREENCHER] | [PREENCHER] |
++| ChatGPT / Codex ([PREENCHER versão]) | [PREENCHER] | [PREENCHER] | [PREENCHER] |
++| Claude, da Anthropic ([PREENCHER versão]) | Auditoria do repositório contra o enunciado, alvos `reproduzir`, `apresentacao` e `sem-comentarios` do Makefile, ferramenta de remoção de comentários, mensagem de "arquivo já existe" e revisão deste README | `Makefile`, `ferramentas/remover_comentarios.c`, `apps/encoder.c` e `apps/decoder.c` (`destino_ja_existe`), `README.md` | `make check`; `resultados.csv` idêntico byte a byte e 78/78 hashes antes e depois de cada mudança; fontes sem comentários recompilados com os mesmos 78 hashes |
++
++Exemplos de prompts utilizados:
++
++1. [PREENCHER — prompt real usado no AMBTC/VOLANTE]
++2. [PREENCHER — prompt real usado nos testes]
++3. "Audite o repositório contra o PDF do trabalho e marque cada requisito como atende, não atende ou precisa verificar, indicando como verificou." (Claude)
+ 
+ ## Pendências externas (laboratório e professor)
+ 
+-- Confirmar o tempo de execução no computador do laboratório (limite de 60 s por imagem; medições locais ficaram bem abaixo de 1 s por imagem).
+-- Confirmar validação nativa em Windows (além do suporte a `.exe` no `Makefile`).
++- Confirmar o tempo de execução no computador do laboratório (limite de 60 s por imagem; nas medições locais, o máximo foi 0,99 s).
+ - Confirmar com o professor a política para `PSNR = inf`, pico 255 quando `maxval < 255`, `LF` final em `P5` e uso da interface adaptada de `pgm.c`.
+-- Retirar comentários do corpo dos fontes na apresentação conforme a §6, preservando o cabeçalho de identificação.
++- Para a apresentação, mostrar os fontes gerados por `make sem-comentarios` (§6.7). Eles mantêm só o cabeçalho de identificação.
+-- 
+2.55.0.windows.4
+
