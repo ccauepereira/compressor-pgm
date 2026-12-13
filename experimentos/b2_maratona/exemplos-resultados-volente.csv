@@ -1,6 +1,0 @@
-imagem,largura,altura,bytes,bpp,mse,psnr,parametros
-img01_Salt_Pepper.pgm,256,256,8187,0.999390,422.0504,21.877160,formato=v0;estrategia=volente-guloso
-img02_Salt_Pepper.pgm,256,256,8187,0.999390,486.1047,21.263505,formato=v0;estrategia=volente-guloso
-img03_Salt_Pepper.pgm,256,256,8183,0.998901,422.3928,21.873638,formato=v0;estrategia=volente-guloso
-img04_Salt_Pepper.pgm,512,512,32755,0.999603,406.3959,22.041310,formato=v0;estrategia=volente-guloso
-img05_Salt_Pepper.pgm,512,512,32755,0.999603,406.7990,22.037005,formato=v0;estrategia=volente-guloso

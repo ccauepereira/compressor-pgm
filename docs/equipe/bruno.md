@@ -2,9 +2,9 @@
 
 > Antes de começar qualquer tarefa ou abrir uma sessão com IA, leia o [SKILL.md](SKILL.md). Depois, consulte o documento do desafio e os arquivos relacionados à tarefa.
 
-Enunciado resumido no [documento do desafio](../desafio.md). Consulte também a [arquitetura](../arquitetura.md), a [documentação técnica do módulo PGM](../pgm.md), o [guia do Cauê](caue.md) e o [README](../../README.md).
+Enunciado resumido no [documento do desafio](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/desafio.md). Consulte também a [arquitetura](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md), a [documentação técnica do módulo PGM](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md), o [guia do Cauê](caue.md) e o [README](../../README.md).
 
-Minha frente é **PGM e imagens**: entender, testar e conseguir explicar como o projeto lê e grava as imagens que entram no `encoder` e saem do `decoder`. O módulo já existe em [`include/pgm.h`](../../include/pgm.h) e [`src/pgm.c`](../../src/pgm.c), com a suíte [`tests/test_pgm.c`](../../tests/test_pgm.c). Este guia não altera código: ele explica o que está lá e registra o que eu verifiquei.
+Minha frente é **PGM e imagens**: entender, testar e conseguir explicar como o projeto lê e grava as imagens que entram no `encoder` e saem do `decoder`. O módulo já existe em [`include/pgm.h`](../../include/imagem/pgm.h) e [`src/pgm.c`](../../src/imagem/pgm.c), com a suíte [`tests/test_pgm.c`](../../tests/test_pgm.c). Este guia não altera código: ele explica o que está lá e registra o que eu verifiquei.
 
 ## 1. O formato PGM
 
@@ -69,7 +69,7 @@ A §4 do PDF descreve `maxval` como "o maior elemento da matriz". A especificaç
 
 ## 2. Como `pgm.h` e `pgm.c` funcionam
 
-### A struct e os erros ([`pgm.h`](../../include/pgm.h))
+### A struct e os erros ([`pgm.h`](../../include/imagem/pgm.h))
 
 ```c
 typedef struct {
@@ -80,7 +80,7 @@ typedef struct {
 } ImagemPGM;
 ```
 
-Toda função devolve um `ErroPGM`. Isso evita `exit()` dentro do módulo e deixa o chamador decidir a mensagem. Os códigos são: `PGM_OK`, `PGM_ARGUMENTO`, `PGM_IO`, `PGM_FORMATO`, `PGM_DIMENSOES`, `PGM_MAXVAL`, `PGM_AMOSTRA`, `PGM_TRUNCADO`, `PGM_MEMORIA` e `PGM_EXCEDENTE`. A tabela completa está em [`docs/pgm.md`](../pgm.md#códigos-de-erro-erropgm).
+Toda função devolve um `ErroPGM`. Isso evita `exit()` dentro do módulo e deixa o chamador decidir a mensagem. Os códigos são: `PGM_OK`, `PGM_ARGUMENTO`, `PGM_IO`, `PGM_FORMATO`, `PGM_DIMENSOES`, `PGM_MAXVAL`, `PGM_AMOSTRA`, `PGM_TRUNCADO`, `PGM_MEMORIA` e `PGM_EXCEDENTE`. A tabela completa está em [`docs/pgm.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md#códigos-de-erro-erropgm).
 
 **Posse de memória:** inicialize com `ImagemPGM imagem = {0};`. Se `pgm_ler` der certo, a struct passa a ser dona de `pixels`, e você chama `pgm_liberar(&imagem)` no fim. Se der errado, `*imagem` não é tocada.
 
@@ -88,7 +88,7 @@ Toda função devolve um `ErroPGM`. Isso evita `exit()` dentro do módulo e deix
 
 A leitura é uma sequência de funções pequenas, cada uma com uma responsabilidade:
 
-| Função ([`pgm.c`](../../src/pgm.c)) | O que faz | Erros que pode devolver |
+| Função ([`pgm.c`](../../src/imagem/pgm.c)) | O que faz | Erros que pode devolver |
 |---|---|---|
 | `pular_comentario` (linha 19) | Consome caracteres até LF, CR ou EOF. | `PGM_IO`; `PGM_TRUNCADO` se o comentário do cabeçalho termina em EOF |
 | `pular_espacos_e_comentarios` (37) | Pula espaço e comentários e devolve o primeiro caractere útil. | `PGM_IO`, `PGM_TRUNCADO` |
@@ -130,7 +130,7 @@ if (imagem->largura != imagem->altura) return 0;          /* nao quadrada */
 return lado == 128 || lado == 256 || lado == 512 || lado == 1024;
 ```
 
-Repare que o código **não testa "potência de 2" em geral**. Ele usa a lista fechada da §2.3 do PDF. Assim, `300×300` (não é potência de 2), `64×64` e `2048×2048` (são potências de 2, mas estão fora da lista) são todos rejeitados. O motivo é o formato binário: o cabeçalho A0/A1 guarda o lado em **2 bits** (`0`=128, `1`=256, `2`=512, `3`=1024; veja `lado_para_codigo` em [`formato_a0.c`](../../src/formato_a0.c)), então nenhum outro lado caberia no arquivo. A mensagem do encoder é:
+Repare que o código **não testa "potência de 2" em geral**. Ele usa a lista fechada da §2.3 do PDF. Assim, `300×300` (não é potência de 2), `64×64` e `2048×2048` (são potências de 2, mas estão fora da lista) são todos rejeitados. O motivo é o formato binário: o cabeçalho A0/A1 guarda o lado em **2 bits** (`0`=128, `1`=256, `2`=512, `3`=1024; veja `lado_para_codigo` em [`formato_a0.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a0.c)), então nenhum outro lado caberia no arquivo. A mensagem do encoder é:
 
 ```text
 Erro: dimensoes 256x512 fora do padrao do trabalho (apenas quadradas 128, 256, 512 ou 1024).
@@ -212,7 +212,7 @@ Um caso novo que proponho, simples de conferir à mão: escrever `[3, 15]` (`2×
 2. **LF extra no fim do P5.** Hoje aceitamos 0 ou 1 LF e rejeitamos o resto. **Pergunta:** a imagem surpresa pode trazer outros bytes finais (CRLF, vários LF)? Se o professor quiser tolerância maior, a mudança fica só em `verificar_excedente_p5`.
 3. **Imagem surpresa em P2 ou fora das dimensões.** O leitor aceita P2, mas o encoder só aceita lados 128/256/512/1024. **Pergunta:** a surpresa respeita a §2.3?
 
-Essas três já aparecem em parte em [`docs/pgm.md`](../pgm.md) e na [arquitetura](../arquitetura.md#questões-para-o-professor-daniel). Aqui elas ficam com o responsável pela frente.
+Essas três já aparecem em parte em [`docs/pgm.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md) e na [arquitetura](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md#questões-para-o-professor-daniel). Aqui elas ficam com o responsável pela frente.
 
 ### Roteiro de fala (≈1 minuto)
 

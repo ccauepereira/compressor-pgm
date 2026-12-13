@@ -2,7 +2,7 @@
 
 > Antes de começar qualquer tarefa ou abrir uma sessão com IA, leia o [SKILL.md](SKILL.md). Depois, consulte o documento do desafio e os arquivos relacionados à tarefa.
 
-Enunciado resumido no [documento do desafio](../desafio.md). Consulte também a [arquitetura](../arquitetura.md) e o [README](../../README.md).
+Enunciado resumido no [documento do desafio](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/desafio.md). Consulte também a [arquitetura](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md) e o [README](../../README.md).
 
 > **Leitura do histórico:** a auditoria abaixo descreve o commit `acd8095` e preserva as observações da época; caminhos em `legacy/`, estado do `.gitignore` e pendências mencionados nela podem ter mudado. Antes de qualquer tarefa, confira o checkout, o PDF e os commits atuais.
 
@@ -68,7 +68,7 @@ No início desta rodada, o único trabalho local não rastreado era `include/amb
 
 ### Estado e decisões para a equipe
 
-Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e o núcleo **AMBTC de um bloco 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`) já estão **implementados e testados** via `make check` no [Makefile](../../Makefile) (detalhes em [`docs/bitstream.md`](../bitstream.md), [`docs/pgm.md`](../pgm.md) e [`docs/ambtc.md`](../ambtc.md)). Os demais módulos (formato binário completo da imagem, executáveis `encoder`, `decoder`, `avaliador`, métricas e testes ponta a ponta) permanecem **pendentes**. Limiar de menor erro, quantização de tons, blocos adaptativos e filtro aprendido por imagem continuam registrados apenas como **ideias futuras** a testar depois da versão básica (sem ganhos de PSNR ou bpp presumidos antes de medições reais).
+Os módulos de **bitstream** (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), **PGM** (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e o núcleo **AMBTC de um bloco 4×4** (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`) já estão **implementados e testados** via `make check` no [Makefile](../../Makefile) (detalhes em [`docs/bitstream.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/bitstream.md), [`docs/pgm.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md) e [`docs/ambtc.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/ambtc.md)). Os demais módulos (formato binário completo da imagem, executáveis `encoder`, `decoder`, `avaliador`, métricas e testes ponta a ponta) permanecem **pendentes**. Limiar de menor erro, quantização de tons, blocos adaptativos e filtro aprendido por imagem continuam registrados apenas como **ideias futuras** a testar depois da versão básica (sem ganhos de PSNR ou bpp presumidos antes de medições reais).
 
 - **O que entra primeiro.** Feche as interfaces e o contrato binário com assinatura, versão, dimensões, `maxval` ou faixa declarada, tamanho de bloco, ordem de pixels e campos, ordem de bytes, padding, parâmetros e validação de EOF. A ordem proposta para implementar e validar esses módulos está no plano abaixo.
 - **O que fica no legado.** Codec08, protocolo e CLIs 1.0, ULEB128 do perfil, modos RAW/CONST/AP/DELTA, simuladores, fórmulas de custo e vetores específicos de sensores. Preserve a comparação de custo e a estratégia de testes como referência.
@@ -104,7 +104,7 @@ Os fontes antigos estão disponíveis no commit `cdb55d4` da branch `fase-1.0-ru
 
 ### Exemplo pequeno para apresentar ao grupo (módulo `bitstream` implementado)
 
-O módulo [`bitstream.h`](../../include/bitstream.h) / [`bitstream.c`](../../src/bitstream.c) já está implementado e pode ser demonstrado ao grupo com um caso calculável à mão. Ele usa duas structs independentes (`EscritorBits` e `LeitorBits`), sem nenhuma variável global, gravando sempre o **bit mais significativo primeiro (MSB-first)** e completando o último byte com **zeros à direita**.
+O módulo [`bitstream.h`](../../include/formato/bitstream.h) / [`bitstream.c`](../../src/formato/bitstream.c) já está implementado e pode ser demonstrado ao grupo com um caso calculável à mão. Ele usa duas structs independentes (`EscritorBits` e `LeitorBits`), sem nenhuma variável global, gravando sempre o **bit mais significativo primeiro (MSB-first)** e completando o último byte com **zeros à direita**.
 
 #### Passo a passo da escrita: `101` (3 bits) + `11` (2 bits) → `0xB8`
 
@@ -131,13 +131,13 @@ Com as mesmas funções, gravar o bloco da Figura 3 (`escrever_byte(&e, 194)`, `
 
 #### O que já está implementado vs. ideias futuras
 
-- **Já implementado:** módulos de bitstream (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), PGM (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e núcleo AMBTC de um bloco 4×4 em memória (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), executáveis por `make check` e documentados em [`docs/bitstream.md`](../bitstream.md), [`docs/pgm.md`](../pgm.md) e [`docs/ambtc.md`](../ambtc.md).
+- **Já implementado:** módulos de bitstream (`include/bitstream.h`, `src/bitstream.c`, `tests/test_bitstream.c`), PGM (`include/pgm.h`, `src/pgm.c`, `tests/test_pgm.c`) e núcleo AMBTC de um bloco 4×4 em memória (`include/ambtc.h`, `src/ambtc.c`, `tests/test_ambtc.c`), executáveis por `make check` e documentados em [`docs/bitstream.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/bitstream.md), [`docs/pgm.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md) e [`docs/ambtc.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/ambtc.md).
 - **Ainda pendente (núcleo base):** cabeçalho e formato binário da imagem inteira, particionamento da imagem em blocos, executáveis (`encoder`, `decoder`, `avaliador`), métricas (`MSE`, `PSNR`, `bpp`) e geração de `resultados.csv`.
 - **Ideias futuras (ainda não implementadas nem medidas):** limiar de menor erro, quantização de tons e blocos adaptativos (categorias A e B) e filtro aprendido por imagem descritos abaixo. Nenhum ganho de PSNR ou bpp é assumido sem medições reais.
 
 ### Explicação acessível da Figura 3 para apresentar à equipe (Ana Marcela, Bruno e Ruan)
 
-Esta seção resume o cálculo exato da **Figura 3** do enunciado (`trabalho_final.pdf`, §2.1) exatamente como o módulo [`include/ambtc.h`](../../include/ambtc.h) / [`src/ambtc.c`](../../src/ambtc.c) executa, para facilitar a explicação em conjunto com **Ana Marcela Lucena Pontes**, **Bruno Vinicius Peregrino Bomfim** e **Ruan Fernandes Azevedo**.
+Esta seção resume o cálculo exato da **Figura 3** do enunciado (`trabalho_final.pdf`, §2.1) exatamente como o módulo [`include/ambtc.h`](../../include/ambtc/ambtc.h) / [`src/ambtc.c`](../../src/ambtc/ambtc.c) executa, para facilitar a explicação em conjunto com **Ana Marcela Lucena Pontes**, **Bruno Vinicius Peregrino Bomfim** e **Ruan Fernandes Azevedo**.
 
 #### 1. O bloco 4×4 original (16 pixels)
 
@@ -294,7 +294,7 @@ Os itens abaixo são um plano, não um relato de implementação. Use um prompt 
 
 - Os 39 PGMs oficiais em `dados/oficiais/` e os 5 exemplos com ruído em `dados/exemplos/` estão presentes localmente (ignorados pelo `.gitignore`) e foram lidos sem falhas pelo módulo PGM (`make check-pgm` e execução em lote sobre os 44 arquivos).
 - Os módulos de base **`bitstream`**, **`pgm`**, o **núcleo AMBTC de um bloco `4×4`**, a **referência A0** (`include/formato_a0.h`, `src/formato_a0.c`, `apps/encoder.c`, `apps/decoder.c`, `tests/test_a0.c`) e o módulo de **métricas/avaliador** (`include/metricas.h`, `src/metricas.c`, `apps/avaliador.c`, `tests/test_metricas.c`) estão implementados e testados com compilação separada (`make check`).
-- O perfil exploratório foi preservado em [`scripts/perfil_datasets.py`](../../scripts/perfil_datasets.py) e [`docs/perfil/`](../perfil/README.md) (`oficiais-perfil.csv` e `exemplos-perfil.csv`) e reexecutado sobre os datasets locais com resultado idêntico byte a byte:
+- O perfil exploratório foi preservado em [`scripts/perfil_datasets.py`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/scripts/perfil_datasets.py) e [`docs/perfil/`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/perfil/README.md) (`oficiais-perfil.csv` e `exemplos-perfil.csv`) e reexecutado sobre os datasets locais com resultado idêntico byte a byte:
   - **Método:** blocos `4×4` sem sobreposição, amplitude `max - min`, preditor causal sobre pixels originais (`(esquerda + cima) // 2` no interior, vizinho disponível nas bordas e `0` em `(0,0)`), resíduos `pixel - pred` e mediana calculada por imagem.
   - **Números observados (39 oficiais / `614.400` blocos `4×4` e 5 exemplos / `45.056` blocos `4×4`):** nos oficiais, mediana de `9,39%` dos blocos com amplitude `<= 8`, `40,50%` com amplitude `<= 16`, `40,20%` dos resíduos de pixel no intervalo `[-2, 2]` e entropia empírica marginal mediana de `4,74` bits/resíduo.
   - **Limite de interpretação:** entropia empírica marginal não representa tamanho real de arquivo, e o perfil de pixels originais não comprova ganho de `CONST`, `DELTA` ou predição sobre tons AMBTC.
