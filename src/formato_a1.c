@@ -1,12 +1,12 @@
 /*********************************************************/
 /* Aluno: Ana Marcela Lucena Pontes                      */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050426                             */
 /* Aluno: Bruno Vinicius Peregrino Bomfim                */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050043                             */
 /* Aluno: Ruan Fernandes Azevedo                         */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050353                             */
 /* Aluno: Cauê Cavalcante Pereira                        */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
 /* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
@@ -225,13 +225,11 @@ A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
     return A1_OK;
 }
 
-A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho) {
-    uint32_t codigo_bloco;
+static A1Erro validar_cabecalho_escrita(const CabecalhoA1 *cabecalho,
+                                        uint32_t *codigo_lado_saida) {
     uint32_t codigo_lado = 0U;
-    uint32_t flag_maxval;
-    BitstreamErro erro_bs;
 
-    if (escritor == NULL || cabecalho == NULL) {
+    if (cabecalho == NULL) {
         return A1_ERR_ARGUMENTO;
     }
     if (cabecalho->versao != A1_VERSAO && cabecalho->versao != V0_VERSAO) {
@@ -249,6 +247,44 @@ A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cab
     if ((cabecalho->maxval == A1_MAXVAL_PADRAO && cabecalho->maxval_explicito) ||
         (cabecalho->maxval != A1_MAXVAL_PADRAO && !cabecalho->maxval_explicito)) {
         return A1_ERR_MAXVAL;
+    }
+
+    if (codigo_lado_saida != NULL) {
+        *codigo_lado_saida = codigo_lado;
+    }
+    return A1_OK;
+}
+
+A1Erro formato_bits_cabecalho(const CabecalhoA1 *cabecalho, uint64_t *bits_saida) {
+    A1Erro erro;
+
+    if (cabecalho == NULL || bits_saida == NULL) {
+        return A1_ERR_ARGUMENTO;
+    }
+    erro = validar_cabecalho_escrita(cabecalho, NULL);
+    if (erro != A1_OK) {
+        return erro;
+    }
+
+    // Assinatura (8) + controle (8) = 16 bits; maxval explicito soma 8 bits (24).
+    *bits_saida = (uint64_t)FORMATO_BITS_CABECALHO_BASE +
+                  (cabecalho->maxval_explicito ? (uint64_t)FORMATO_BITS_MAXVAL_EXPLICITO : UINT64_C(0));
+    return A1_OK;
+}
+
+A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalho) {
+    uint32_t codigo_bloco;
+    uint32_t codigo_lado = 0U;
+    uint32_t flag_maxval;
+    A1Erro erro;
+    BitstreamErro erro_bs;
+
+    if (escritor == NULL || cabecalho == NULL) {
+        return A1_ERR_ARGUMENTO;
+    }
+    erro = validar_cabecalho_escrita(cabecalho, &codigo_lado);
+    if (erro != A1_OK) {
+        return erro;
     }
 
     codigo_bloco = cabecalho->versao == V0_VERSAO ? V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4;

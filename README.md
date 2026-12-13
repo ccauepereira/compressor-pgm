@@ -195,4 +195,6 @@ As ferramentas de IA foram usadas principalmente como **apoio à codificação**
 - [Leitura e escrita PGM](docs/pgm.md)
 - [Ideias e planejamento do VOLANTE](docs/equipe/ideias_volante_btv.md)
 - [Relatório completo dos testes da Categoria B](experimentos/b2_maratona/resumo.md)
+- [Simulação de candidatos experimentais 4×4 da Categoria B](experimentos/b_mapa_parcial/README.md) (`make bancada-mapa-parcial` e `make check-mapa-parcial`)
+- [Experimentos VOLANTE B (M2 e S1) e registro da Sessão 01](experimentos/marcela_volante_b/README.md)
 - [Guia de uso de IA da equipe](docs/equipe/SKILL.md)

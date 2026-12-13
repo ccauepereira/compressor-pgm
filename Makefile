@@ -147,6 +147,8 @@ help:
 	@echo "check-volente   - compila e executa o seletor VOLENTE BTV"
 	@echo "check-metricas  - compila e executa os testes de métricas e CSV"
 	@echo "check           - executa todas as suítes C disponíveis"
+	@echo "bancada-mapa-parcial - compila a simulação de candidatos da Categoria B"
+	@echo "check-mapa-parcial   - testa a simulação e seu seletor com oráculo exato"
 	@echo "clean           - remove executáveis, objetos e temporários conhecidos de build/"
 
 # Remove só artefatos conhecidos; preserva qualquer outro arquivo em build/.
@@ -156,4 +158,25 @@ clean:
 		$(BUILD_DIR)/pgm_saida.tmp "$(BUILD_DIR)/pgm professor entrada.pgm" \
 		"$(BUILD_DIR)/pgm professor saida.pgm" $(BUILD_DIR)/a0_test_* \
 		$(BUILD_DIR)/a1_test_* $(BUILD_DIR)/a2_test_* $(BUILD_DIR)/v0_test_* \
-		$(BUILD_DIR)/met_test_*
+		$(BUILD_DIR)/met_test_* $(BUILD_DIR)/bancada_mapa_parcial $(BUILD_DIR)/test_mapa_parcial \
+		$(BUILD_DIR)/mapa_parcial_bancada.o $(BUILD_DIR)/mapa_parcial_modelo.o $(BUILD_DIR)/mapa_parcial_testes.o
+
+# Bancada experimental Categoria B, fora dos executáveis de entrega.
+MAPA_DIR = experimentos/b_mapa_parcial
+.PHONY: bancada-mapa-parcial check-mapa-parcial
+
+$(BUILD_DIR)/mapa_parcial_%.o: $(MAPA_DIR)/%.c $(MAPA_DIR)/modelo.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
+
+$(BUILD_DIR)/mapa_parcial_bancada.o: include/metricas.h
+
+$(BUILD_DIR)/bancada_mapa_parcial: $(BUILD_DIR)/mapa_parcial_bancada.o $(BUILD_DIR)/mapa_parcial_modelo.o $(BUILD_DIR)/metricas.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
+
+$(BUILD_DIR)/test_mapa_parcial: $(BUILD_DIR)/mapa_parcial_testes.o $(BUILD_DIR)/mapa_parcial_modelo.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+	$(CC) $(CFLAGS) $^ -o $@
+
+bancada-mapa-parcial: $(BUILD_DIR)/bancada_mapa_parcial
+
+check-mapa-parcial: $(BUILD_DIR)/test_mapa_parcial
+	./$<
