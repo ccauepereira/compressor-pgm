@@ -1,13 +1,10 @@
-data=2026-12-13T01:25:00-03:00
-branch=trabalho-final
-commit_codigo=3d69279
+data=2026-12-13T01:48:00-03:00
+branch=main (reorganizado em trabalho-final)
 compilador=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 flags=-Wall -Wextra -pedantic -std=c11 (0 avisos)
 build=make
-imagens=39 (dados/oficiais), SHA-256 39/39 iguais a experimentos/a0/entradas.sha256
-categoria_b=./encoder IMG BIN --formato v1 (VOLANTE V1 com correcao M01 de viabilidade lambda)
-categoria_b_resumo=39/39 <= 1.0 bpp | bytes_totais=1202812 | bpp_max=1.000000 | psnr_medio_exato=31.896791506 dB (31.896792 dB) | psnr_medio_csv_6casas=31.896791436 dB (31.896791 dB) | 39/39 bitstreams SHA-256 identicos a E1 da Marcela
-categoria_b_referencia_anterior=experimentos/b2_maratona/oficiais-resultados-volente.csv (--formato v0 --volente guloso, 31.722597 dB)
-categoria_a=./encoder IMG BIN --formato a1 --corte otimo (resultados/categoria_a/resultados.csv preservado)
-depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros volante_v1_m01 --csv resultados.csv
-manifesto_v1_m01=resultados/categoria_b/artefatos_v1_m01.sha256 (39 .bin + 39 .pgm)
+imagens=39 (dados/oficiais), SHA-256 39/39 conferidos
+categoria_b=./encoder IMG BIN
+categoria_b_resumo=39/39 <= 1.0 bpp | bytes_totais=1202812 | bpp_max=1.000000 | psnr_medio_exato=31.896791506 dB (31.896792 dB) | psnr_medio_csv_6casas=31.896791 dB | 78/78 artefatos (39 .bin + 39 .pgm) SHA-256 identicos a referencia validada
+depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros volante --csv resultados.csv
+manifesto=resultados/categoria_b/artefatos_v1_m01.sha256 (39 .bin + 39 .pgm)
