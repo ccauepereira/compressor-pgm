@@ -36,8 +36,9 @@ typedef struct {
     uint64_t bits_depois;
     size_t trocas_simples;
     size_t trocas_duplas;
+    size_t economias; /* Subconjunto das trocas simples. */
     unsigned int rodadas;
-    bool convergiu; /* Houve uma rodada completa sem melhoria. */
+    bool convergiu; /* Houve uma rodada completa sem mudança. */
 } PassarinhoResultado;
 
 /* O cabeçalho já está em bits_fixos. Os custos dos modos são totais.

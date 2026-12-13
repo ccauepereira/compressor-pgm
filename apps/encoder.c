@@ -116,9 +116,11 @@ int main(int argc, char **argv) {
         PassarinhoResultado r = estatisticas.selecao;
         printf("sse_antes=%" PRIu64 " sse_depois=%" PRIu64
                " bits_antes=%" PRIu64 " bits_depois=%" PRIu64
-               " trocas_preenchimento=%zu trocas_simples=%zu trocas_duplas=%zu rodadas=%u convergiu=%d tempo_busca_cpu_s=%.9f\n",
+               " trocas_preenchimento=%zu trocas_simples=%zu trocas_duplas=%zu economias=%zu rodadas=%u convergiu=%d"
+               " limite_atingido=%d tempo_busca_cpu_s=%.9f\n",
                r.sse_antes, r.sse_depois, r.bits_antes, r.bits_depois,
-               estatisticas.trocas_preenchimento, r.trocas_simples, r.trocas_duplas, r.rodadas, r.convergiu,
+               estatisticas.trocas_preenchimento, r.trocas_simples, r.trocas_duplas, r.economias,
+               r.rodadas, r.convergiu, usar_passarinho && !r.convergiu,
                estatisticas.tempo_busca_cpu_s);
     }
     return 0;

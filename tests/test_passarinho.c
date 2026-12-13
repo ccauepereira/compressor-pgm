@@ -223,7 +223,57 @@ static void campanha(void) {
     printf("Oraculo: %u/512 otimos; LCG32 semente 0x50534731\n", exatos);
 }
 
+static void economias_da_auditoria(void) {
+    const PassarinhoBloco b1[] = {
+        {{{0U, 40U}, {0U, 50U}}},
+        {{{20U, 20U}, {10U, 30U}}},
+        {{{100U, 10U}, {50U, 30U}}}
+    };
+    VolanteModo inicial[] = {VOLANTE_INTERPOLADO, VOLANTE_INTERPOLADO, VOLANTE_UM_TOM};
+    VolanteModo modos[3];
+    PassarinhoResultado r;
+    memcpy(modos, inicial, sizeof(modos));
+    CONFERE(passarinho_refinar(b1, 3U, 0U, 90U, 32U, modos, &r) == VOLANTE_OK);
+    CONFERE(r.sse_antes == 110U && r.bits_antes == 90U);
+    CONFERE(r.sse_depois == 70U && r.bits_depois == 90U && r.convergiu);
+    CONFERE(r.economias == 1U && r.trocas_simples == 1U && r.trocas_duplas == 1U);
+    CONFERE(r.sse_depois == oraculo(b1, 3U, 90U));
+
+    const PassarinhoBloco b2[] = {
+        {{{100U, 10U}, {50U, 20U}}},
+        {{{40U, 10U}, {10U, 20U}}},
+        {{{5U, 10U}, {10U, 20U}}}
+    };
+    /* O terceiro bloco libera a folga antes de o primeiro pedir bits. */
+    modos[0] = VOLANTE_UM_TOM;
+    modos[1] = modos[2] = VOLANTE_INTERPOLADO;
+    CONFERE(passarinho_refinar(b2, 3U, 0U, 50U, 1U, modos, &r) == VOLANTE_OK);
+    CONFERE(r.sse_antes == 120U && r.sse_depois == 65U && r.bits_depois == 50U);
+    CONFERE(r.economias == 1U && r.trocas_simples == 2U && r.trocas_duplas == 0U);
+    CONFERE(!r.convergiu && r.rodadas == 1U && r.sse_depois == oraculo(b2, 3U, 50U));
+}
+
+static void cascata_raster(void) {
+    PassarinhoBloco blocos[36] = {0};
+    VolanteModo modos[36] = {0};
+    PassarinhoResultado r;
+    for (size_t i = 0U; i < 36U; i++) {
+        blocos[i].modo[VOLANTE_UM_TOM] = (PassarinhoOpcao){1000U, 9U};
+        blocos[i].modo[VOLANTE_INTERPOLADO] = (PassarinhoOpcao){1000U - 10U * (i + 1U), 43U};
+    }
+    modos[0] = VOLANTE_INTERPOLADO;
+    /* Cabe uma única promoção. A escolha avança só um bloco por rodada. */
+    CONFERE(passarinho_refinar(blocos, 36U, 0U, 358U, 32U, modos, &r) == VOLANTE_OK);
+    CONFERE(!r.convergiu && r.rodadas == 32U && r.trocas_duplas == 32U);
+    CONFERE(r.sse_depois == 35670U && r.bits_depois == 358U && modos[32] == VOLANTE_INTERPOLADO);
+    CONFERE(passarinho_refinar(blocos, 36U, 0U, 358U, 32U, modos, &r) == VOLANTE_OK);
+    CONFERE(r.convergiu && r.rodadas == 4U && r.sse_depois == 35640U &&
+            modos[35] == VOLANTE_INTERPOLADO);
+}
+
 int main(void) {
+    economias_da_auditoria();
+    cascata_raster();
     trocas_manuais();
     limites_e_otimo();
     candidato_ambtc();

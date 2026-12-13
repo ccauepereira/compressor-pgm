@@ -90,6 +90,38 @@ static void propor(Troca *melhor, VolanteModo modo, const Doador *doador,
     *melhor = (Troca){modo, doador, ganho, folga_final};
 }
 
+/* Economias de SSE igual ou menor valem sozinhas. Faça-as antes de
+ * fotografar os doadores, para que a ordem raster não esconda a folga. */
+static bool aplicar_economias(const PassarinhoBloco *blocos, size_t quantidade,
+                               VolanteModo *modos, PassarinhoResultado *res) {
+    bool mudou = false;
+    for (size_t i = 0U; i < quantidade; i++) {
+        PassarinhoOpcao atual = blocos[i].modo[modos[i]];
+        PassarinhoOpcao melhor = atual;
+        VolanteModo modo = modos[i];
+
+        for (VolanteModo m = VOLANTE_UM_TOM; m < PASSARINHO_MODOS; m++) {
+            PassarinhoOpcao o = blocos[i].modo[m];
+            if (o.bits == 0U || o.bits >= atual.bits || o.sse > atual.sse) {
+                continue;
+            }
+            if (o.sse < melhor.sse || (o.sse == melhor.sse && o.bits < melhor.bits)) {
+                modo = m;
+                melhor = o;
+            }
+        }
+        if (modo != modos[i]) {
+            modos[i] = modo;
+            res->bits_depois -= atual.bits - melhor.bits;
+            res->sse_depois -= atual.sse - melhor.sse;
+            res->trocas_simples++;
+            res->economias++;
+            mudou = true;
+        }
+    }
+    return mudou;
+}
+
 static bool executar_rodada(const PassarinhoBloco *blocos, size_t quantidade,
                            uint64_t limite, VolanteModo *modos, Doador *doadores,
                            bool *movidos, PassarinhoResultado *res) {
@@ -218,7 +250,9 @@ VolanteErro passarinho_refinar(const PassarinhoBloco *blocos, size_t quantidade,
         }
         for (unsigned int r = 0U; r < rodada_limite; r++) {
             res.rodadas++;
-            if (!executar_rodada(blocos, quantidade, limite_bits, modos, doadores, movidos, &res)) {
+            bool economizou = aplicar_economias(blocos, quantidade, modos, &res);
+            bool trocou = executar_rodada(blocos, quantidade, limite_bits, modos, doadores, movidos, &res);
+            if (!economizou && !trocou) {
                 res.convergiu = true;
                 break;
             }
