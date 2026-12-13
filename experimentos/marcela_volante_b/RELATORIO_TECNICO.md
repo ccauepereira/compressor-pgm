@@ -413,3 +413,85 @@ O gerador cobre 4–6 blocos sintéticos, não a escala das imagens. Os tempos s
 A decisão continua sendo rejeitar a integração direta de Pareto ao seletor V1 atual, preservar M01 e estudar as regras de preenchimento/troca com garantia explícita de não regressão. Não houve integração oficial.
 
 A reprodução dirigida adicional de 693/991 executou novamente o piloto em /tmp/volante-m2-piloto-auditoria-20261212, sem substituir o CSV histórico no repositório. As métricas permaneceram iguais às já registradas: 693 Pareto multi/helper/reparos em SSE 215.249/255.560/253.781 contra ótimo 183.329; 991 reparos Pareto em 273.555 contra ótimo 118.668, enquanto multi/helper permanecem em 118.668. O novo CSV dirigido tem 384 linhas de dados (mais cabeçalho).
+
+## 17. Sessão 07 — seleção gulosa binária S1
+
+### Preservação e escopo
+
+O início e o fim da sessão registraram a branch `experimento/marcela-volante-b` no HEAD `ebb71bd1df6b46e45e72ac12f7b9eb10496f4427`. `git fetch --all --prune` foi concluído. As referências remotas consultadas incluem `origin/trabalho-final=6c2976f1de9597294c47ce92d45234bc66d8cb71`, `origin/arquivos-bruno=debca2bf0541c91ab5484346e5830a82589aaa13` e `origin/experimento/mapa-parcial=da4f81386f9fbdc92e41eb064ed14e94f7239f6a`; as referências M2 anteriores permaneceram preservadas. Não houve staging, commit, push, merge, rebase, reset ou clean. Nenhum fonte oficial do V1 foi modificado.
+
+S1 é uma substituição experimental somente da seleção: reserva o uniforme, reduz opções não uniformes elegíveis ao menor SSE e menor custo no empate, então usa `volente_selecionar_guloso` do V0 para escolher promoções sob a folga. Não chama lambda nem reparos. O filtro original, geração de candidatos, serialização e decoder foram conservados. Pareto não foi aplicado.
+
+### Hipótese e auditoria dos candidatos
+
+A hipótese foi confirmada no escopo do filtro original. A2 procura os cortes de duas classes por intensidade em cada quadrante 4×4; SSE quadrático tem solução ótima com classes ordenadas por intensidade, e o arredondamento inteiro dos tons é o mesmo usado na reconstrução. Assim, o melhor A2 de cada quadrante não é pior que qualquer reconstrução com dois tons aplicada a esse quadrante. Somados os quatro quadrantes, `SSE_detalhado <= SSE_global` para os modos interpolado e completo. Como o filtro só mantém modo global com `SSE_global <= SSE_detalhado`, cada candidato global admitido empata com o detalhado. Os empates de intensidade, arredondamento e normalização dos rótulos podem alterar o mapa escolhido, mas não essa desigualdade de SSE reconstruído.
+
+O instrumento comparou cada SSE previsto com a reconstrução direta dos quatro modos nas 39 entradas SHA-256 conferidas. Foram 153.600 macroblocos e 614.400 linhas candidato-modo. 598.964 opções eram estruturalmente válidas e foram recontadas sem divergências; 287.616 modos globais estruturais foram excluídos pelo corte original. As 157.748 opções não uniformes que passaram o corte tinham um único SSE em cada macrobloco. Todas as 153.600 instâncias locais se reduzem à reserva uniforme mais no máximo uma promoção na fronteira custo/SSE. Não houve contraexemplo à hipótese; o arquivo CSV de exceções contém apenas o cabeçalho.
+
+### Comparação E1 e S1 no corpus oficial
+
+E1 é V1+M01; S1 é a cópia isolada com o seletor binário. As repetições prioritárias foram executadas primeiro: cinco por versão em `5.2.10.pgm`, `ruler.512.pgm` e `4.1.03.pgm`; nas outras 36, três por versão. Cada execução validou hash de entrada, decode, dimensões, `maxval`, SSE previsto e recontado, bytes/padding, determinismo e teto físico de 1 bpp.
+
+| Resultado | E1 | S1 |
+|---|---:|---:|
+| PSNR médio real | 31,896791506 dB | 31,956363716 dB |
+| Número de imagens com SSE melhor / igual / pior | — | 10 / 29 / 0 |
+| Maior ganho individual | — | +2,319885250 dB (`ruler.512.pgm`) |
+| Maior perda individual | — | 0 dB |
+| Falha de encode/decode, divergência prevista-real ou violação de 1 bpp | — | 0 |
+
+Na ponte, SSE foi de 42.288.690 para 42.274.078 (+0,001500876 dB), com +4 bits úteis e 12 bits de folga em S1. `4.1.03.pgm` melhorou 36 unidades de SSE (+0,000132476 dB). Em `ruler.512.pgm`, SSE caiu de 30.496.792 para 17.875.806, mantendo 1,000000 bpp e 6 bits de folga. As 39 linhas comparativas, as repetições e o detalhamento de custo/SSE por candidato estão em `experimentos/marcela_volante_b/s1/resultados/`.
+
+Os totais de modos ficaram iguais em E1/S1: 81.461 uniformes, 245 interpolados, 2.984 completos e 68.910 detalhados. Duas imagens mudaram as contagens internas por modo; a diferença de folga S1−E1 variou de −4 a +19 bits (mediana zero; 1 imagem com mais bits ociosos, 37 iguais e 1 com menos). O ganho de qualidade decorreu de quais blocos foram promovidos, não de aumento agregado de uma classe de modo.
+
+Tempos locais: mediana das medianas por imagem, com mediana e MAD das repetições reportadas no CSV. A seleção CPU teve razão pareada S1/E1 de 0,1510 (redução mediana de 84,90% por imagem); o tempo total wall teve razão 0,8993 (redução de 10,07%). A geração/análise de candidatos teve razão pareada 0,9614; a diferença é pequena e não permite afirmar redução robusta. A medição usou `clock()` no trecho instrumentado e `time.perf_counter()` no processo completo, em Intel Core Ultra 7 255H, GCC 15.3.0 e Linux x86_64; não representa o laboratório. Memória não medida.
+
+### Limite guloso e decisão
+
+O seletor não resolve a mochila 0–1. 468 pequenas instâncias foram montadas com promoções reais elegíveis e custos/SSE copiados da matriz de candidatos; o helper C foi comparado a enumeração exata. O helper e a implementação C concordaram em 468/468. 462/468 foram ótimas e seis ficaram abaixo do ótimo; o maior gap foi 88.881 unidades (4,9422% do SSE de ganho ótimo). O contraexemplo 0–1 `(ganho,custo)={(12,6),(9,5),(9,5)}`, capacidade 10, seleciona ganho 12 contra ótimo 18. Assim, o resultado oficial favorável não demonstra otimalidade nem garante generalização.
+
+A proposta S1 teve ganho medido nas 39 imagens, sem regressões neste corpus, e reduziu fortemente o trecho de seleção local. Recomenda-se mantê-la como candidata experimental para revisão técnica; integração ao V1 oficial continua pendente de validação humana e alinhamento com a equipe. A evidência dos contraexemplos exatos deve acompanhar qualquer discussão sobre a gulosa.
+
+### Reprodução e arquivos
+
+`experimentos/marcela_volante_b/s1/reproduzir_s1.sh` recompõe V1, aplica M01 e depois S1 em cópias no diretório indicado, executa as suítes e a comparação repetida. A pasta `s1/` contém patch isolado, código/testes, instrumentador, scripts de auditoria, matriz completa, resultados agregados, instâncias exatas, contraexemplos e manifestos. `estudos_marcela/07_volante_guloso_simplificado.md` é material individual ignorado pelo Git. As reconstruções e executáveis da campanha ficam fora do repositório. Validação humana e autorização de integração seguem pendentes.
+
+A matriz integral de candidatos, com 614.400 registros, é regenerável e tem aproximadamente 84 MiB; ela não é distribuída no Git. Seu SHA-256 é registrado separadamente em `s1/resultados/candidatos_oficiais_39.sha256`. O manifesto `s1/referencias.sha256` cobre apenas arquivos obrigatórios do checkout. A matriz tem onze colunas, listadas no README S1, e os resumos por imagem, as três amostras prioritárias, as 468 instâncias exatas e os seis contraexemplos permanecem versionados.
+
+## 18. Sessão 08 — consolidação, DIV-003 e declaração de IA
+
+### Verificação da branch e do escopo
+
+A consolidação foi iniciada na branch `experimento/marcela-volante-b`, no checkpoint anterior ao trabalho M2/S1 `ebb71bd1df6b46e45e72ac12f7b9eb10496f4427`. O checkpoint continua sendo o HEAD de base, sem divergência local de fontes oficiais. As referências remotas foram atualizadas com `git fetch --all --prune`; a referência remota desta branch permaneceu no mesmo checkpoint. As alterações consolidadas estão limitadas à documentação, patches de composição/experimento, ferramentas isoladas, testes e resultados resumidos. Não houve edição dos fontes oficiais do V1.
+
+### DIV-003: condição do preenchimento guloso
+
+Na referência V1 auditada, o trecho comentado “Preenche sobras com candidatos em ordem de ganho por bit” aplica a condição:
+
+```c
+if (candidato->modo == modos[candidato->indice] ||
+    novo_custo >= custo_atual ||
+    bits_usados - custo_atual + novo_custo > orcamento.folga_bits) {
+    continue;
+}
+```
+
+Por inspeção, a condição rejeita o modo corrente e qualquer modo com custo igual ou maior; portanto esse estágio não promove um bloco que consuma bits adicionais, mesmo quando resta folga. Permite substituir o modo por outro mais barato, mas não testa explicitamente se a variação líquida de SSE da solução é favorável. As promoções restantes ficam para a busca local posterior. Isso confirma uma restrição do código auditado, classificada como DIV-003, mas não demonstra que ela explique integralmente o ganho observado pela S1. A condição não foi alterada nesta sessão e não se atribui responsabilidade individual.
+
+DIV-001 é o defeito de viabilidade do lambda corrigido experimentalmente pela M01. DIV-002 é a perda de alternativas causada pela filtragem original; a alteração direta dessa elegibilidade foi rejeitada diante das regressões de Pareto. DIV-003 é a restrição acima no preenchimento guloso. S1 é uma estratégia alternativa de seleção com resultados favoráveis nas 39 imagens medidas, mas não é solução exata ou universal e não possui aprovação de integração da equipe.
+
+### Validação de reprodução desta consolidação
+
+A reprodução M2 do piloto foi executada em `/tmp/volante-m2-session08-piloto`, recompôs M01 sem temporários antigos, passou os testes M01 e M2 (55 verificações M2, zero falhas), reproduziu 1.000 instâncias/9.000 linhas, validou os resumos e reexportou 693/991 sem substituir os resultados registrados. A campanha de 100.000 instâncias foi repetida em diretório novo, com resultados direcionados para esse diretório. O script de reprodução oficial foi ajustado para também gravar CSVs e reconstruções no diretório de saída fornecido, preservando os históricos do repositório. Os artefatos oficiais da execução reportada continuam separados dos dados abstratos da bancada.
+
+Na S1, testes dirigidos, reprodução M01, comparação oficial e oráculo exato foram executados em cópias isoladas. A matriz completa regenerada durante a reprodução não deve ser copiada ao checkout: seu hash, número de registros, esquema e comando permanecem documentados. Os manifestos do checkout e das imagens de entrada têm escopos diferentes. A campanha oficial usa os PGM locais verificados por SHA-256; imagens, reconstruções e binários não são incluídos no commit.
+
+Na repetição S1 desta consolidação, os agregados não temporais voltaram a coincidir: média E1 31,896791506 dB, S1 31,956363716 dB, diferença +0,059572210 dB; 10 melhorias, 29 empates, nenhuma regressão, falha ou violação de orçamento. A razão mediana pareada do tempo de seleção foi 0,1380 (redução local de 86,20%) e do tempo total wall foi 0,8927 (redução de 10,73%). As medições de tempo variam com a execução e substituem os valores da Sessão 07 apenas como repetição desta sessão; o CSV histórico continua preservado.
+
+### Declaração de uso de IA
+
+- **ChatGPT:** contribuiu com a fundamentação matemática da viabilidade e da simplificação binária, planejamento dos experimentos, elaboração de prompts para as sessões de execução, revisão técnica independente e proposta experimental da S1. Temas de prompts relevantes incluem auditar a seleção lambda, refutar a dominância de Pareto com candidatos e imagens equivalentes, validar a bancada contra enumeração exata, investigar a fronteira binária sob o filtro A2 e auditar o preenchimento guloso.
+- **Codex:** nesta consolidação, revisou os artefatos, ajustou destinos de reprodução para evitar sobrescrever resultados históricos, atualizou a documentação/manifestações e executou as verificações descritas. A implementação/instrumentação e as campanhas anteriores são atribuídas ao Codex somente conforme os registros das sessões correspondentes; esta declaração não transfere a execução a ChatGPT.
+- **Arquivos experimentais afetados:** `experimentos/marcela_volante_b/RELATORIO_TECNICO.md`, `m2/`, `s1/`, os patches experimentais e as exceções específicas do `.gitignore`. Fontes oficiais do V1 não foram modificados.
+- **Verificação:** suítes automatizadas, reprodução em diretórios novos, recálculo/validação de hashes e métricas, comparação com enumeração exata, auditoria dos limites físicos e revisão de `git diff --check`.
+- **Limitações e revisão pendente:** enumeração exata limitada a 20 milhões de visitas por instância; M2 contém reparos simulados e métricas abstratas que não equivalem ao encoder completo; a matriz S1 completa é regenerável, mas não versionada; tempos são locais; nenhuma auditoria assistida substitui revisão humana. Aprovação da equipe e validação humana para integração oficial permanecem pendentes. Pareto direto está rejeitado experimentalmente; a S1 segue como evidência/proposta experimental.

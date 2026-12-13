@@ -1,0 +1,438 @@
+--- a/Makefile
++++ b/Makefile
+@@ -11,18 +11,18 @@
+ OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
+ OBJETOS_FORMATOS = $(BUILD_DIR)/formato_a0.o $(BUILD_DIR)/formato_a1.o \
+ 	$(BUILD_DIR)/formato_v0.o $(BUILD_DIR)/formato_v1.o \
+-	$(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/volente_btv.o
++	$(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/volente_btv.o $(BUILD_DIR)/formato_v1_s1.o
+ OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
+ 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_a0 $(BUILD_DIR)/test_a1 \
+ 	$(BUILD_DIR)/test_a2 $(BUILD_DIR)/test_v0 \
+-	$(BUILD_DIR)/test_v1 $(BUILD_DIR)/test_v1_lambda \
++	$(BUILD_DIR)/test_v1 $(BUILD_DIR)/test_v1_lambda $(BUILD_DIR)/test_v1_s1 \
+ 	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas
+ OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
+ 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
+ 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
+ 
+ .PHONY: all check check-bitstream check-pgm check-ambtc check-a0 check-a1 \
+-	check-a2 check-v0 check-v1 check-v1-lambda check-volente check-metricas clean help
++	check-a2 check-v0 check-v1 check-v1-lambda check-v1-s1 check-volente check-metricas clean help
+ 
+ # Cria a pasta dos objetos quando necessário.
+ $(BUILD_DIR):
+@@ -43,6 +43,7 @@
+ $(BUILD_DIR)/formato_a1.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/formato_v0.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/volente_btv.o: include/volente_btv.h
++$(BUILD_DIR)/formato_v1_s1.o: src/formato_v1_s1.h include/volente_btv.h include/formato_v1.h
+ $(BUILD_DIR)/formato_v1.o: src/formato_interno.h src/formato_v1_lambda.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/interpolacao_mapa.o: include/interpolacao_mapa.h
+ $(BUILD_DIR)/metricas.o: include/metricas.h include/pgm.h
+@@ -64,6 +65,7 @@
+ $(BUILD_DIR)/test_a2.o: include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_v0.o: include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_v1.o: include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
++$(BUILD_DIR)/test_v1_s1.o: src/formato_v1_s1.h include/formato_v1.h include/volente_btv.h
+ $(BUILD_DIR)/test_v1_lambda.o: src/formato_v1_lambda.h src/formato_interno.h include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_volente_btv.o: include/volente_btv.h include/formato_v0.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+ $(BUILD_DIR)/test_metricas.o: include/metricas.h include/pgm.h
+@@ -106,6 +108,9 @@
+ $(BUILD_DIR)/test_v1_lambda: $(BUILD_DIR)/test_v1_lambda.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
++$(BUILD_DIR)/test_v1_s1: $(BUILD_DIR)/test_v1_s1.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
++	$(CC) $(CFLAGS) $^ -o $@
++
+ $(BUILD_DIR)/test_volente_btv: $(BUILD_DIR)/test_volente_btv.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+ 	$(CC) $(CFLAGS) $^ -o $@
+ 
+@@ -142,13 +147,16 @@
+ check-v1-lambda: encoder decoder $(BUILD_DIR)/test_v1_lambda
+ 	./$(BUILD_DIR)/test_v1_lambda
+ 
++check-v1-s1: encoder decoder $(BUILD_DIR)/test_v1_s1
++	./$(BUILD_DIR)/test_v1_s1
++
+ check-volente: encoder decoder $(BUILD_DIR)/test_volente_btv
+ 	./$(BUILD_DIR)/test_volente_btv
+ 
+ check-metricas: encoder decoder avaliador $(BUILD_DIR)/test_metricas
+ 	./$(BUILD_DIR)/test_metricas
+ 
+-check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-v1 check-v1-lambda check-volente check-metricas
++check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 check-v0 check-v1 check-v1-lambda check-v1-s1 check-volente check-metricas
+ 
+ help:
+ 	@echo "all             - compila encoder, decoder, avaliador e todas as suites"
+@@ -164,6 +172,7 @@
+ 	@echo "check-v0        - compila e executa os testes do formato V0 e Base B"
+ 	@echo "check-v1        - compila e executa os testes do formato V1 interpolado"
+ 	@echo "check-v1-lambda - testa viabilidade e regressões da busca lambda V1"
++	@echo "check-v1-s1 - testa a seleção gulosa binária V1"
+ 	@echo "check-volente   - compila e executa o seletor VOLENTE BTV"
+ 	@echo "check-metricas  - compila e executa os testes de métricas e CSV"
+ 	@echo "check           - executa todas as suítes C disponíveis"
+--- a/src/formato_v1.c
++++ b/src/formato_v1.c
+@@ -14,6 +14,7 @@
+ 
+ #include "formato_v1.h"
+ #include "formato_v1_lambda.h"
++#include "formato_v1_s1.h"
+ 
+ #include "formato_interno.h"
+ #include "interpolacao_mapa.h"
+@@ -21,13 +22,6 @@
+ 
+ #include <stdlib.h>
+ #include <string.h>
+-
+-typedef struct {
+-    size_t indice;
+-    V1Modo modo;
+-    int64_t ganho_sse;
+-    uint32_t bits_adicionais;
+-} CandidatoV1;
+ 
+ static uint64_t erro_quadratico(uint8_t origem, uint8_t reconstruido) {
+     int32_t diferenca = (int32_t)origem - (int32_t)reconstruido;
+@@ -543,22 +537,6 @@
+     return A1_OK;
+ }
+ 
+-static int comparar_candidatos(const void *a, const void *b) {
+-    const CandidatoV1 *ca = (const CandidatoV1 *)a;
+-    const CandidatoV1 *cb = (const CandidatoV1 *)b;
+-    uint64_t esquerda = (uint64_t)ca->ganho_sse * cb->bits_adicionais;
+-    uint64_t direita = (uint64_t)cb->ganho_sse * ca->bits_adicionais;
+-
+-    if (esquerda != direita) {
+-        return esquerda < direita ? 1 : -1;
+-    }
+-    if (ca->ganho_sse != cb->ganho_sse) {
+-        return ca->ganho_sse < cb->ganho_sse ? 1 : -1;
+-    }
+-    return ca->bits_adicionais > cb->bits_adicionais ? 1 :
+-           (ca->bits_adicionais < cb->bits_adicionais ? -1 : 0);
+-}
+-
+ static const MacroblocoV1 *opcao_por_modo(const V1OpcoesMacrobloco *opcoes,
+                                            V1Modo modo) {
+     switch (modo) {
+@@ -726,10 +704,8 @@
+ A1Erro v1_codificar_volente(const struct pgm *imagem, FILE *saida) {
+     V0Orcamento orcamento;
+     V1OpcoesMacrobloco *opcoes = NULL;
+-    CandidatoV1 *candidatos = NULL;
+     V1Modo *modos = NULL;
+     size_t quantidade;
+-    size_t quantidade_candidatos = 0U;
+     uint64_t bits_usados = 0U;
+     EscritorBits escritor;
+     CabecalhoA1 cabecalho;
+@@ -747,16 +723,14 @@
+         return erro;
+     }
+     quantidade = (size_t)orcamento.quantidade_macroblocos;
+-    if (quantidade == 0U || quantidade > SIZE_MAX / 3U ||
++    if (quantidade == 0U ||
+         quantidade > SIZE_MAX / sizeof(*opcoes) ||
+-        quantidade * 3U > SIZE_MAX / sizeof(*candidatos) ||
+         quantidade > SIZE_MAX / sizeof(*modos)) {
+         return A1_ERR_MEMORIA;
+     }
+     opcoes = calloc(quantidade, sizeof(*opcoes));
+-    candidatos = calloc(quantidade * 3U, sizeof(*candidatos));
+     modos = calloc(quantidade, sizeof(*modos));
+-    if (opcoes == NULL || candidatos == NULL || modos == NULL) {
++    if (opcoes == NULL || modos == NULL) {
+         erro = A1_ERR_MEMORIA;
+         goto liberar;
+     }
+@@ -771,29 +745,6 @@
+                 goto liberar;
+             }
+             modos[indice] = V1_UM_TOM;
+-            if (opcoes[indice].interpolado_valido &&
+-                opcoes[indice].sse_interpolado < opcoes[indice].sse_uniforme &&
+-                opcoes[indice].sse_interpolado <= opcoes[indice].sse_detalhado) {
+-                candidatos[quantidade_candidatos++] = (CandidatoV1){
+-                    indice, V1_INTERPOLADO,
+-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_interpolado),
+-                    opcoes[indice].custo_interpolado - opcoes[indice].custo_uniforme};
+-            }
+-            if (opcoes[indice].completo_valido &&
+-                opcoes[indice].sse_completo < opcoes[indice].sse_uniforme &&
+-                opcoes[indice].sse_completo <= opcoes[indice].sse_detalhado) {
+-                candidatos[quantidade_candidatos++] = (CandidatoV1){
+-                    indice, V1_COMPLETO,
+-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_completo),
+-                    opcoes[indice].custo_completo - opcoes[indice].custo_uniforme};
+-            }
+-            if (opcoes[indice].detalhado_valido &&
+-                opcoes[indice].sse_detalhado < opcoes[indice].sse_uniforme) {
+-                candidatos[quantidade_candidatos++] = (CandidatoV1){
+-                    indice, V1_DETALHADO_4X4,
+-                    (int64_t)(opcoes[indice].sse_uniforme - opcoes[indice].sse_detalhado),
+-                    opcoes[indice].custo_detalhado - opcoes[indice].custo_uniforme};
+-            }
+         }
+     }
+     {
+@@ -808,73 +759,10 @@
+         orcamento.bits_base += extras_uniformes;
+         orcamento.folga_bits -= extras_uniformes;
+     }
+-    /* A busca começa e permanece com um limite superior cuja seleção cabe
+-     * na folga, inclusive quando a penalização encontra razões empatadas. */
+-    erro = v1_selecionar_lambda_viavel(opcoes, quantidade, orcamento.folga_bits,
+-                                       modos, &bits_usados, NULL);
++    erro = v1_selecionar_s1(opcoes, quantidade, orcamento.folga_bits, modos, &bits_usados);
+     if (erro != A1_OK || bits_usados > orcamento.folga_bits) {
+         erro = A1_ERR_INTERNO;
+         goto liberar;
+-    }
+-
+-    /* Preenche sobras com candidatos em ordem de ganho por bit. */
+-    qsort(candidatos, quantidade_candidatos, sizeof(*candidatos), comparar_candidatos);
+-    for (size_t i = 0U; i < quantidade_candidatos; i++) {
+-        const CandidatoV1 *candidato = &candidatos[i];
+-        uint32_t custo_atual = custo_por_modo(&opcoes[candidato->indice],
+-                                              modos[candidato->indice]) -
+-                      opcoes[candidato->indice].custo_uniforme;
+-        uint32_t novo_custo = candidato->bits_adicionais;
+-        if (candidato->modo == modos[candidato->indice] ||
+-            novo_custo >= custo_atual ||
+-            bits_usados - custo_atual + novo_custo > orcamento.folga_bits) {
+-            continue;
+-        }
+-        modos[candidato->indice] = candidato->modo;
+-        bits_usados = bits_usados - custo_atual + novo_custo;
+-    }
+-
+-    /* Completa a busca com trocas locais de maior ganho absoluto. Isso trata
+-     * os saltos discretos da penalizacao lambda quando ainda existe folga. */
+-    for (unsigned int rodada = 0U; rodada < 3U; rodada++) {
+-        bool houve_troca = false;
+-        for (size_t indice = 0U; indice < quantidade; indice++) {
+-            V1Modo atual = modos[indice];
+-            uint64_t ganho_atual = opcoes[indice].sse_uniforme -
+-                                   sse_por_modo(&opcoes[indice], atual);
+-            uint32_t custo_atual = custo_por_modo(&opcoes[indice], atual) -
+-                                   opcoes[indice].custo_uniforme;
+-            V1Modo melhor = atual;
+-            uint64_t ganho_melhor = ganho_atual;
+-            uint32_t custo_melhor = custo_atual;
+-            for (V1Modo candidato = V1_INTERPOLADO; candidato <= V1_DETALHADO_4X4; candidato++) {
+-                bool valido = candidato == V1_INTERPOLADO ? opcoes[indice].interpolado_valido :
+-                              candidato == V1_COMPLETO ? opcoes[indice].completo_valido :
+-                              opcoes[indice].detalhado_valido;
+-                uint64_t ganho;
+-                uint32_t custo;
+-                if (!valido) {
+-                    continue;
+-                }
+-                ganho = opcoes[indice].sse_uniforme - sse_por_modo(&opcoes[indice], candidato);
+-                custo = custo_por_modo(&opcoes[indice], candidato) -
+-                        opcoes[indice].custo_uniforme;
+-                if (ganho > ganho_melhor &&
+-                    bits_usados - custo_atual + custo <= orcamento.folga_bits) {
+-                    melhor = candidato;
+-                    ganho_melhor = ganho;
+-                    custo_melhor = custo;
+-                }
+-            }
+-            if (melhor != atual) {
+-                bits_usados = bits_usados - custo_atual + custo_melhor;
+-                modos[indice] = melhor;
+-                houve_troca = true;
+-            }
+-        }
+-        if (!houve_troca) {
+-            break;
+-        }
+     }
+ 
+     cabecalho = (CabecalhoA1){V1_VERSAO, (size_t)imagem->c, V1_LADO_BLOCO,
+@@ -911,7 +799,6 @@
+ 
+ liberar:
+     free(modos);
+-    free(candidatos);
+     free(opcoes);
+     return erro;
+ }
+--- a/src/formato_v1_s1.c
++++ b/src/formato_v1_s1.c
+@@ -0,0 +1,93 @@
++#include "formato_v1_s1.h"
++
++#include "volente_btv.h"
++
++#include <stdlib.h>
++
++static bool valido(const V1OpcoesMacrobloco *o, V1Modo modo) {
++    if (modo == V1_INTERPOLADO) return o->interpolado_valido;
++    if (modo == V1_COMPLETO) return o->completo_valido;
++    return modo == V1_DETALHADO_4X4 && o->detalhado_valido;
++}
++
++static uint64_t sse(const V1OpcoesMacrobloco *o, V1Modo modo) {
++    if (modo == V1_INTERPOLADO) return o->sse_interpolado;
++    if (modo == V1_COMPLETO) return o->sse_completo;
++    return o->sse_detalhado;
++}
++
++static uint32_t custo(const V1OpcoesMacrobloco *o, V1Modo modo) {
++    if (modo == V1_INTERPOLADO) return o->custo_interpolado;
++    if (modo == V1_COMPLETO) return o->custo_completo;
++    return o->custo_detalhado;
++}
++
++A1Erro v1_selecionar_s1(const V1OpcoesMacrobloco *opcoes, size_t quantidade,
++                        uint64_t folga_bits, V1Modo *modos_saida,
++                        uint64_t *bits_adicionais_saida) {
++    VolenteCandidato *promocoes = NULL;
++    bool *selecionadas = NULL;
++    V1Modo *modos_promovidos = NULL;
++    bool *promocao_gratuita = NULL;
++    uint64_t usados = 0U;
++    A1Erro erro = A1_OK;
++
++    if (opcoes == NULL || modos_saida == NULL || bits_adicionais_saida == NULL || quantidade == 0U ||
++        quantidade > SIZE_MAX / sizeof(*promocoes) ||
++        quantidade > SIZE_MAX / sizeof(*selecionadas) ||
++        quantidade > SIZE_MAX / sizeof(*modos_promovidos)) return A1_ERR_ARGUMENTO;
++    promocoes = calloc(quantidade, sizeof(*promocoes));
++    selecionadas = calloc(quantidade, sizeof(*selecionadas));
++    modos_promovidos = calloc(quantidade, sizeof(*modos_promovidos));
++    promocao_gratuita = calloc(quantidade, sizeof(*promocao_gratuita));
++    if (!promocoes || !selecionadas || !modos_promovidos || !promocao_gratuita) {
++        erro = A1_ERR_MEMORIA; goto fim;
++    }
++    for (size_t i = 0U; i < quantidade; ++i) {
++        V1Modo melhor = V1_UM_TOM;
++        uint64_t melhor_sse = opcoes[i].sse_uniforme;
++        uint32_t melhor_custo = opcoes[i].custo_uniforme;
++        modos_saida[i] = V1_UM_TOM;
++        for (V1Modo modo = V1_INTERPOLADO; modo <= V1_DETALHADO_4X4; modo++) {
++            uint64_t atual_sse;
++            uint32_t atual_custo;
++            if (!valido(&opcoes[i], modo)) continue;
++            atual_sse = sse(&opcoes[i], modo);
++            atual_custo = custo(&opcoes[i], modo);
++            if (atual_sse < melhor_sse ||
++                (atual_sse == melhor_sse && atual_sse < opcoes[i].sse_uniforme &&
++                 (melhor == V1_UM_TOM || atual_custo < melhor_custo ||
++                  (atual_custo == melhor_custo && modo < melhor)))) {
++                melhor = modo; melhor_sse = atual_sse; melhor_custo = atual_custo;
++            }
++        }
++        if (melhor == V1_UM_TOM) continue;
++        if (melhor_sse >= opcoes[i].sse_uniforme || melhor_custo < opcoes[i].custo_uniforme) {
++            erro = A1_ERR_ARGUMENTO; goto fim;
++        }
++        uint64_t ganho = opcoes[i].sse_uniforme - melhor_sse;
++        uint32_t extra = melhor_custo - opcoes[i].custo_uniforme;
++        if (ganho > INT64_MAX || ganho > UINT32_MAX) { erro = A1_ERR_ARGUMENTO; goto fim; }
++        modos_promovidos[i] = melhor;
++        if (extra == 0U) {
++            promocao_gratuita[i] = true;
++            continue;
++        }
++        promocoes[i] = (VolenteCandidato){i, (int64_t)ganho, extra};
++    }
++    for (size_t i = 0U; i < quantidade; ++i) {
++        if (promocao_gratuita[i]) modos_saida[i] = modos_promovidos[i];
++    }
++    erro = volente_selecionar_guloso(promocoes, quantidade, folga_bits, selecionadas) == VOLENTE_OK ?
++           A1_OK : A1_ERR_ARGUMENTO;
++    if (erro != A1_OK) goto fim;
++    for (size_t i = 0U; i < quantidade; ++i) if (selecionadas[i]) {
++        modos_saida[i] = modos_promovidos[i];
++        usados += promocoes[i].bits_adicionais;
++    }
++    if (usados > folga_bits) { erro = A1_ERR_INTERNO; goto fim; }
++    *bits_adicionais_saida = usados;
++fim:
++    free(promocao_gratuita); free(modos_promovidos); free(selecionadas); free(promocoes);
++    return erro;
++}
+--- a/src/formato_v1_s1.h
++++ b/src/formato_v1_s1.h
+@@ -0,0 +1,11 @@
++#ifndef FORMATO_V1_S1_H
++#define FORMATO_V1_S1_H
++
++#include "formato_v1.h"
++
++/* Selecao S1: uniforme como reserva e uma promocao por bloco. */
++A1Erro v1_selecionar_s1(const V1OpcoesMacrobloco *opcoes, size_t quantidade,
++                        uint64_t folga_bits, V1Modo *modos_saida,
++                        uint64_t *bits_adicionais_saida);
++
++#endif
+--- a/tests/test_v1_s1.c
++++ b/tests/test_v1_s1.c
+@@ -0,0 +1,59 @@
++#include "../src/formato_v1_s1.h"
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++static unsigned checks;
++#define CHECK(x) do { checks++; if (!(x)) { fprintf(stderr,"falha linha %d: %s\n",__LINE__,#x); exit(1); } } while(0)
++
++static V1OpcoesMacrobloco block(uint64_t usse, uint32_t ucost) {
++    V1OpcoesMacrobloco o; memset(&o,0,sizeof o); o.sse_uniforme=usse; o.custo_uniforme=ucost; return o;
++}
++static void detail(V1OpcoesMacrobloco *o,uint64_t sse,uint32_t cost) {
++    o->sse_detalhado=sse; o->custo_detalhado=cost; o->detalhado_valido=true;
++}
++
++static void zero_and_exact_budget(void) {
++    V1OpcoesMacrobloco o=block(1000,9); V1Modo mode=V1_DETALHADO_4X4; uint64_t bits=999;
++    detail(&o,800,20); CHECK(v1_selecionar_s1(&o,1,10,&mode,&bits)==A1_OK); CHECK(mode==V1_UM_TOM && bits==0);
++    CHECK(v1_selecionar_s1(&o,1,11,&mode,&bits)==A1_OK); CHECK(mode==V1_DETALHADO_4X4 && bits==11);
++}
++static void zero_gain_and_cheapest_equal_sse(void) {
++    V1OpcoesMacrobloco o=block(1000,9); V1Modo mode; uint64_t bits;
++    o.interpolado_valido=true; o.sse_interpolado=1000; o.custo_interpolado=60;
++    o.completo_valido=true; o.sse_completo=900; o.custo_completo=40;
++    detail(&o,900,30);
++    CHECK(v1_selecionar_s1(&o,1,21,&mode,&bits)==A1_OK);
++    CHECK(mode==V1_DETALHADO_4X4 && bits==21);
++}
++static void ratio_tie_and_continue_after_too_expensive(void) {
++    V1OpcoesMacrobloco o[2]={block(1000,9),block(1000,9)}; V1Modo m[2]; uint64_t bits;
++    detail(&o[0],980,15); /* ganho 20 / 6: melhor razão, mas não cabe */
++    detail(&o[1],990,13); /* ganho 10 / 4: cabe depois da primeira recusa */
++    CHECK(v1_selecionar_s1(o,2,4,m,&bits)==A1_OK); CHECK(bits==4);
++    CHECK(m[0]==V1_UM_TOM && m[1]==V1_DETALHADO_4X4);
++    detail(&o[0],980,15); detail(&o[1],980,15);
++    CHECK(v1_selecionar_s1(o,2,6,m,&bits)==A1_OK); CHECK(bits==6);
++    CHECK(m[0]==V1_DETALHADO_4X4 && m[1]==V1_UM_TOM);
++}
++static void distinct_uniform_costs(void) {
++    V1OpcoesMacrobloco o[2]={block(1000,11),block(1000,9)}; V1Modo m[2]; uint64_t bits;
++    detail(&o[0],900,20); /* marginal 9 */
++    detail(&o[1],900,20); /* marginal 11 */
++    CHECK(v1_selecionar_s1(o,2,9,m,&bits)==A1_OK); CHECK(bits==9);
++    CHECK(m[0]==V1_DETALHADO_4X4 && m[1]==V1_UM_TOM);
++}
++static void test_all_white_and_real_cost_escape(void) {
++    uint8_t white[64]; memset(white,255,sizeof white); V1OpcoesMacrobloco o; V1Modo mode; uint64_t bits;
++    CHECK(v1_analisar_macrobloco(white,8,255,&o)==A1_OK); CHECK(o.custo_uniforme==11 && o.sse_uniforme==0);
++    CHECK(v1_selecionar_s1(&o,1,UINT64_MAX,&mode,&bits)==A1_OK);
++    CHECK(mode==V1_UM_TOM && bits==0);
++}
++
++int main(void) {
++    zero_and_exact_budget(); zero_gain_and_cheapest_equal_sse();
++    ratio_tie_and_continue_after_too_expensive(); distinct_uniform_costs();
++    test_all_white_and_real_cost_escape();
++    printf("S1: %u verificacoes, 0 falhas\n",checks); return 0;
++}

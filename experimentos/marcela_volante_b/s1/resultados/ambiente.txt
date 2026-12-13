@@ -1,0 +1,13 @@
+Data local: 2026-12-12 (America/Fortaleza)
+Sistema: Linux x86_64, kernel 7.3.0-15-generic, Ubuntu
+CPU: Intel(R) Core(TM) Ultra 7 255H
+CPUs lógicas: 16
+Compilador: gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0
+Python: 3.14.8
+GNU patch: 2.8
+Medições de seleção/geração: clock() de CPU, dentro do encoder temporário com instrumentação
+Medição total de codificação: time.perf_counter() monotônico ao redor do encoder
+Repetições: 5 por versão nas 3 imagens prioritárias; 3 por versão nas demais 36
+Dispersão: mediana e desvio absoluto mediano (MAD) entre repetições; agregação entre imagens pela mediana
+Memória: não medida
+Limite: os tempos locais não estimam o tempo da máquina do laboratório.

@@ -66,3 +66,4 @@ __pycache__/
 
 # Patches experimentais auditáveis da frente VOLANTE são evidências versionáveis.
 !experimentos/marcela_volante_b/patches/*.patch
+!experimentos/marcela_volante_b/s1/patches/S1-guloso-binario.patch

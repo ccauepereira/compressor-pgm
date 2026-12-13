@@ -1,0 +1,14 @@
+{
+  "imagens": 39,
+  "macroblocos": 153600,
+  "registros_candidato": 614400,
+  "candidatos_estruturalmente_validos": 598964,
+  "candidatos_elegiveis_pelo_filtro_original": 311348,
+  "candidatos_com_ganho_que_entram_na_selecao": 152263,
+  "candidatos_excluidos_pelo_filtro": 287616,
+  "recontagens_sse": 598964,
+  "divergencias_sse": 0,
+  "blocos_com_mais_de_um_sse_elegivel": 0,
+  "blocos_com_mais_de_uma_promocao_na_fronteira_com_uniforme": 0,
+  "contraexemplos_exportados": 0
+}
