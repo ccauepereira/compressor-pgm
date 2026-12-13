@@ -13,6 +13,7 @@
 /*********************************************************/
 
 #include "formato_interno.h"
+#include "formato_v1.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -476,12 +477,15 @@ A1Erro formato_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida) {
     if (erro != A1_OK) {
         return erro;
     }
-    erro = formato_ler_cabecalho(&leitor, true, true, &cabecalho);
+    erro = formato_ler_cabecalho(&leitor, true, true, true, &cabecalho);
     if (erro != A1_OK) {
         return erro;
     }
     if (cabecalho.versao == V0_VERSAO) {
         return decodificar_payload_v0(&leitor, &cabecalho, imagem_saida);
+    }
+    if (cabecalho.versao == V1_VERSAO) {
+        return v1_decodificar_payload(&leitor, &cabecalho, imagem_saida);
     }
     return formato_decodificar_payload_a(&leitor, &cabecalho, imagem_saida);
 }

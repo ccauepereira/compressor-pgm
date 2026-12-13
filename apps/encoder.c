@@ -15,6 +15,7 @@
 #include "formato_a0.h"
 #include "formato_a1.h"
 #include "formato_v0.h"
+#include "formato_v1.h"
 #include "pgm.h"
 
 #include <stdbool.h>
@@ -26,12 +27,13 @@ typedef enum {
     MODO_ENCODER_A0 = 0,
     MODO_ENCODER_A1,
     MODO_ENCODER_A2,
-    MODO_ENCODER_V0
+    MODO_ENCODER_V0,
+    MODO_ENCODER_V1
 } ModoEncoder;
 
 static void imprimir_uso(const char *programa) {
     fprintf(stderr,
-            "Uso: %s <entrada.pgm> <saida.bin> [--formato a0|a1|v0] [--corte media|otimo] [--volente guloso]\n",
+            "Uso: %s <entrada.pgm> <saida.bin> [--formato a0|a1|v0|v1] [--corte media|otimo] [--volente guloso]\n",
             programa);
 }
 
@@ -44,6 +46,8 @@ static const char *rotulo_modo(ModoEncoder modo, bool usar_volente) {
         case MODO_ENCODER_V0:
             return usar_volente ? "V0 (VOLENTE BTV guloso)"
                                 : "V0 (Base B, um tom por macrobloco)";
+        case MODO_ENCODER_V1:
+            return "V1 (VOLENTE com mapas interpolado, completo e 4x4)";
         case MODO_ENCODER_A0:
         default:
             return "A0";
@@ -58,6 +62,8 @@ static const char *sufixo_temp_modo(ModoEncoder modo) {
             return "a2_enc_tmp";
         case MODO_ENCODER_V0:
             return "v0_enc_tmp";
+        case MODO_ENCODER_V1:
+            return "v1_enc_tmp";
         case MODO_ENCODER_A0:
         default:
             return "a0_enc_tmp";
@@ -102,8 +108,10 @@ int main(int argc, char **argv) {
                 modo = MODO_ENCODER_A1;
             } else if (strcmp(argv[i], "v0") == 0) {
                 modo = MODO_ENCODER_V0;
+            } else if (strcmp(argv[i], "v1") == 0) {
+                modo = MODO_ENCODER_V1;
             } else {
-                fprintf(stderr, "Erro: formato desconhecido '%s' (use a0, a1 ou v0).\n", argv[i]);
+                fprintf(stderr, "Erro: formato desconhecido '%s' (use a0, a1, v0 ou v1).\n", argv[i]);
                 imprimir_uso(argv[0]);
                 return 1;
             }
@@ -142,12 +150,12 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (modo == MODO_ENCODER_V0 && informou_corte) {
-        fprintf(stderr, "Erro: V0 nao aceita --corte.\n");
+    if ((modo == MODO_ENCODER_V0 || modo == MODO_ENCODER_V1) && informou_corte) {
+        fprintf(stderr, "Erro: V0 e V1 nao aceitam --corte.\n");
         return 1;
     }
-    if (usar_volente && modo != MODO_ENCODER_V0) {
-        fprintf(stderr, "Erro: --volente guloso requer --formato v0.\n");
+    if (usar_volente && modo != MODO_ENCODER_V0 && modo != MODO_ENCODER_V1) {
+        fprintf(stderr, "Erro: --volente guloso requer --formato v0 ou v1.\n");
         return 1;
     }
     if (usar_corte_otimo && modo != MODO_ENCODER_A1) {
@@ -211,6 +219,11 @@ int main(int argc, char **argv) {
                                       : v0_codificar_base(&imagem, arquivo_temp);
         if (erro_v0 != A1_OK) {
             mensagem_erro = a1_mensagem_erro(erro_v0);
+        }
+    } else if (modo == MODO_ENCODER_V1) {
+        A1Erro erro_v1 = v1_codificar_volente(&imagem, arquivo_temp);
+        if (erro_v1 != A1_OK) {
+            mensagem_erro = a1_mensagem_erro(erro_v1);
         }
     } else {
         erro_a0 = a0_codificar_imagem(&imagem, arquivo_temp);

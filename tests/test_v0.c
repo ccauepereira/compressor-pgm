@@ -361,7 +361,7 @@ static void testar_misto_e_erros(void) {
     dados[0] = 0xAAU;
     testar_erro(dados, valido, A1_ERR_ASSINATURA);
     dados[0] = 0xABU;
-    dados[1] = 0x82U;
+    dados[1] = 0xA2U; /* Versao 5 reservada; versao 4 pertence ao V1. */
     testar_erro(dados, valido, A1_ERR_VERSAO);
     const uint8_t codigos_invalidos[] = {0x60, 0x64, 0x66, 0x42, 0x22};
     for (size_t i = 0U; i < sizeof codigos_invalidos; i++) {

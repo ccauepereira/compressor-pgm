@@ -151,7 +151,8 @@ static void gravar_bloco_4x4(struct pgm *imagem,
 }
 
 A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
-                             bool aceitar_v0, CabecalhoA1 *cabecalho_saida) {
+                             bool aceitar_v0, bool aceitar_v1,
+                             CabecalhoA1 *cabecalho_saida) {
     uint8_t assinatura = 0U;
     uint32_t versao = 0U;
     uint32_t codigo_lado = 0U;
@@ -179,7 +180,8 @@ A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
         return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
     if (versao != A1_VERSAO && !(aceitar_a0 && versao == A0_VERSAO) &&
-        !(aceitar_v0 && versao == V0_VERSAO)) {
+        !(aceitar_v0 && versao == V0_VERSAO) &&
+        !(aceitar_v1 && versao == V1_VERSAO)) {
         return A1_ERR_VERSAO;
     }
 
@@ -196,7 +198,8 @@ A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
         return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
 
-    if (codigo_bloco != (versao == V0_VERSAO ? V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4)) {
+    if (codigo_bloco != ((versao == V0_VERSAO || versao == V1_VERSAO) ?
+                         V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4)) {
         return A1_ERR_BLOCO_NAO_SUPORTADO;
     }
     if (!codigo_para_lado(codigo_lado, &lado_imagem)) {
@@ -219,7 +222,8 @@ A1Erro formato_ler_cabecalho(LeitorBits *leitor, bool aceitar_a0,
 
     cabecalho_saida->versao = (unsigned int)versao;
     cabecalho_saida->lado_imagem = lado_imagem;
-    cabecalho_saida->lado_bloco = versao == V0_VERSAO ? V0_LADO_BLOCO : A1_LADO_BLOCO;
+    cabecalho_saida->lado_bloco = (versao == V0_VERSAO || versao == V1_VERSAO) ?
+                                  V0_LADO_BLOCO : A1_LADO_BLOCO;
     cabecalho_saida->maxval = maxval;
     cabecalho_saida->maxval_explicito = (flag_maxval != 0U);
     return A1_OK;
@@ -232,13 +236,16 @@ static A1Erro validar_cabecalho_escrita(const CabecalhoA1 *cabecalho,
     if (cabecalho == NULL) {
         return A1_ERR_ARGUMENTO;
     }
-    if (cabecalho->versao != A1_VERSAO && cabecalho->versao != V0_VERSAO) {
+    if (cabecalho->versao != A1_VERSAO && cabecalho->versao != V0_VERSAO &&
+        cabecalho->versao != V1_VERSAO) {
         return A1_ERR_VERSAO;
     }
     if (!lado_para_codigo(cabecalho->lado_imagem, &codigo_lado)) {
         return A1_ERR_DIMENSOES;
     }
-    if (cabecalho->lado_bloco != (cabecalho->versao == V0_VERSAO ? V0_LADO_BLOCO : A1_LADO_BLOCO)) {
+    if (cabecalho->lado_bloco != ((cabecalho->versao == V0_VERSAO ||
+                                   cabecalho->versao == V1_VERSAO) ?
+                                  V0_LADO_BLOCO : A1_LADO_BLOCO)) {
         return A1_ERR_BLOCO_NAO_SUPORTADO;
     }
     if (cabecalho->maxval == 0U || cabecalho->maxval > A1_MAXVAL_PADRAO) {
@@ -287,7 +294,9 @@ A1Erro formato_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cab
         return erro;
     }
 
-    codigo_bloco = cabecalho->versao == V0_VERSAO ? V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4;
+    codigo_bloco = (cabecalho->versao == V0_VERSAO ||
+                    cabecalho->versao == V1_VERSAO) ?
+                   V0_CODIGO_BLOCO_8X8 : A1_CODIGO_BLOCO_4X4;
     flag_maxval = cabecalho->maxval_explicito ? 1U : 0U;
 
     erro_bs = escrever_byte(escritor, (uint8_t)A1_ASSINATURA);
@@ -334,11 +343,11 @@ A1Erro a1_escrever_cabecalho(EscritorBits *escritor, const CabecalhoA1 *cabecalh
 }
 
 A1Erro a1_ler_cabecalho(LeitorBits *leitor, CabecalhoA1 *cabecalho_saida) {
-    return formato_ler_cabecalho(leitor, false, false, cabecalho_saida);
+    return formato_ler_cabecalho(leitor, false, false, false, cabecalho_saida);
 }
 
 A1Erro a1_ler_cabecalho_auto(LeitorBits *leitor, CabecalhoA1 *cabecalho_saida) {
-    return formato_ler_cabecalho(leitor, true, false, cabecalho_saida);
+    return formato_ler_cabecalho(leitor, true, false, false, cabecalho_saida);
 }
 
 A1Erro a1_validar_bloco(const BlocoA1 *bloco, unsigned int maxval) {
@@ -715,7 +724,7 @@ static A1Erro decodificar_imagem_interna(FILE *entrada,
         return formato_erro_leitura_bits(erro_bs, A1_ERR_CABECALHO_TRUNCADO);
     }
 
-    erro = formato_ler_cabecalho(&leitor, aceitar_a0, false, &cabecalho);
+    erro = formato_ler_cabecalho(&leitor, aceitar_a0, false, false, &cabecalho);
     if (erro != A1_OK) {
         return erro;
     }
