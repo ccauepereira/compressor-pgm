@@ -10,7 +10,7 @@ class Campos(Bits):
     def __init__(self, dados):
         super().__init__(dados)
         self.custos = dict.fromkeys(("bits_" + nome for nome in
-            ("cabecalho", "ancoras", "modos", "tons", "mapas", "geometria", "padding")), 0)
+            ("cabecalho", "ancoras", "modos", "tons", "mapas", "residuos", "geometria", "padding")), 0)
 
     def campo(self, nome, n):
         self.custos["bits_" + nome] += n
@@ -121,14 +121,14 @@ class Campos(Bits):
                 i = 0
                 while i < n:
                     tamanho = min(4, n - i) if grupos else 1
-                    mascara = self.campo("mapas", 1)
+                    mascara = self.campo("residuos", 1)
                     if grupos and mascara:
-                        mascara = self.campo("mapas", tamanho)
+                        mascara = self.campo("residuos", tamanho)
                     for _ in range(mascara.bit_count()):
                         ordem = 0
-                        while not self.campo("mapas", 1):
+                        while not self.campo("residuos", 1):
                             ordem += 1
-                        self.campo("mapas", ordem + 1)
+                        self.campo("residuos", ordem + 1)
                     i += tamanho
                 return ("residual_ambtc" if base else "residual"), []
             self.campo("geometria", 13)

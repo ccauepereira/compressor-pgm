@@ -135,6 +135,22 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(cabecalho(32) + demais))
         self.decodificar(empacotar(cabecalho(136) + "111" + campos(50) + "0001000010"))
 
+    def test_busca_por_custo_sem_sintaxe_adicional(self):
+        origem = self.d / "ajuste.pgm"
+        pixels = bytes((y*13 + x*x + 8*(y % 5 == 0)) % 256 for y in range(128) for x in range(128))
+        cab = b"P5\n128 128\n255\n"
+        origem.write_bytes(cab + pixels)
+        arquivo = self.d / "ajuste.bin"
+        p = run(["./encoder", origem, arquivo, "--preditivo=95", "--residuo-ajustado", "--estatisticas"],
+                capture_output=True, check=True)
+        medido = dict(c.split("=") for c in p.stdout.decode().split())
+        rec = self.d / "ajuste.rec"
+        run(["./decoder", arquivo, rec], check=True)
+        sse = sum((a-b)**2 for a, b in zip(pixels, rec.read_bytes()[len(cab):], strict=True))
+        self.assertEqual(sse, int(medido["sse_depois"]))
+        self.assertEqual(arquivo.read_bytes()[2], 95)
+        self.assertLessEqual(arquivo.stat().st_size, 2048)
+
     def test_encoder_varia_flags_e_reproduz(self):
         img = self.d / "teste.pgm"
         original = bytes((3*x + 9*y + 41 * (x % 17 == 3)) % 101

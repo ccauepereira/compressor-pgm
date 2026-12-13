@@ -29,6 +29,9 @@ VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
                                     bool usar_planos, bool usar_paletas, VolanteMedidaMista *medida);
 VolanteErro volante_codificar_preditivo(const struct pgm *imagem, FILE *saida,
                                         unsigned int flags, VolanteMedidaMista *medida);
+VolanteErro volante_codificar_preditivo_ajustado(const struct pgm *imagem, FILE *saida,
+                                                unsigned int flags, bool ajustar_residuo,
+                                                VolanteMedidaMista *medida);
 VolanteErro volante_ler_preditivo(LeitorBits *leitor, unsigned int maxval, unsigned int flags,
                                   uint8_t ancora, uint8_t *destino, size_t passo);
 VolanteErro volante_ler_misto(LeitorBits *leitor, unsigned int maxval,

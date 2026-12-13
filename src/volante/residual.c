@@ -101,10 +101,34 @@ static uint32_t medir(const uint8_t *pixels, size_t salto, const int64_t acumula
     return sse;
 }
 
-static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int limiar) {
+static uint32_t custo_lagrangiano(unsigned int coef, unsigned int q, int32_t passo,
+                                 unsigned int peso) {
+    int32_t erro = (int32_t)coef - (int32_t)q * passo;
+    return 4U * (uint32_t)(erro * erro) + peso * custo_coef((int32_t)q);
+}
+
+static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int criterio) {
     int32_t q = arredondar(coef, passo);
-    int32_t limite = (int32_t)limiar;
-    return q < -limite || q > limite ? q : 0;
+    if (criterio <= 2U) {
+        int32_t limite = (int32_t)criterio;
+        return q < -limite || q > limite ? q : 0;
+    }
+    /* Dentro de um intervalo de magnitudes com o mesmo tamanho de
+     * símbolo, basta testar a mais próxima do coeficiente original. */
+    unsigned int magnitude = (unsigned int)(coef < 0 ? -coef : coef);
+    unsigned int teto = (unsigned int)(q < 0 ? -q : q);
+    unsigned int peso = (unsigned int)(passo * passo) << (criterio - 3U);
+    unsigned int melhor = 0U;
+    uint32_t custo = custo_lagrangiano(magnitude, 0U, passo, peso);
+    for (unsigned int candidato = 1U; candidato < teto; candidato = 2U * candidato + 1U) {
+        uint32_t novo = custo_lagrangiano(magnitude, candidato, passo, peso);
+        if (novo < custo) {
+            custo = novo;
+            melhor = candidato;
+        }
+    }
+    if (custo_lagrangiano(magnitude, teto, passo, peso) < custo) melhor = teto;
+    return coef < 0 ? -(int32_t)melhor : (int32_t)melhor;
 }
 
 typedef struct {

@@ -59,6 +59,7 @@ typedef struct {
     uint8_t ancora;
     uint8_t flags;
     bool versao6;
+    bool ajustar_residuo;
     uint8_t paleta_tons[2][4];
     uint8_t paleta_indices[2][64];
     Alternativa *opcoes;
@@ -404,7 +405,8 @@ static void gerar_residuais(const uint8_t *pixels, size_t passo, unsigned int ma
                              unsigned int custo_uniforme, BlocoMisto *bloco,
                              Alternativa grade[CUSTO_MAXIMO + 1U]) {
     bool usar_mapa = (bloco->flags & VOLANTE_PRED_BASE_AMBTC) != 0U;
-    unsigned int maior_limiar = (bloco->flags & VOLANTE_PRED_ESPARSO) != 0U ? 2U : 0U;
+    bool esparso = (bloco->flags & VOLANTE_PRED_ESPARSO) != 0U;
+    unsigned int ultimo_criterio = bloco->ajustar_residuo ? 7U : esparso ? 2U : 0U;
     for (unsigned int base = 0U; base < (usar_mapa ? 2U : 1U); base++) {
         uint8_t previsao[64];
         unsigned int prefixo = custo_uniforme;
@@ -418,14 +420,15 @@ static void gerar_residuais(const uint8_t *pixels, size_t passo, unsigned int ma
         }
         prefixo += (unsigned int)usar_mapa + ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U);
         residual_transformar(pixels, passo, previsao, bloco->coeficientes[base]);
-        for (unsigned int l = 0U; l <= maior_limiar; l++) {
+        for (unsigned int l = 0U; l <= ultimo_criterio; l++) {
+            if (!esparso && (l == 1U || l == 2U)) continue;
             CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS];
             size_t n = residual_analisar(pixels, passo, previsao, maxval, l,
                                         bloco->flags, bloco->coeficientes[base], opcoes);
             for (size_t i = 0U; i < n; i++) {
                 CandidatoResidual r = opcoes[i];
                 if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
-                unsigned int grupo = VOLANTE_RES_PASSOS * (3U * base + l) + r.passo;
+                unsigned int grupo = VOLANTE_RES_PASSOS * (8U * base + l) + r.passo;
                 unsigned int codigo = ((64U * grupo + r.ultimo) << 3U) | MISTO_BORDA;
                 registrar(grade, prefixo + r.bits, r.sse, codigo);
             }
@@ -719,7 +722,7 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
         }
         if (!residual) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
         unsigned int grupo = parametros / 64U;
-        unsigned int base = grupo / (3U * VOLANTE_RES_PASSOS);
+        unsigned int base = grupo / (8U * VOLANTE_RES_PASSOS);
         if ((bloco->flags & VOLANTE_PRED_BASE_AMBTC) != 0U) {
             erro = escrever_bits(e, base, 1U);
             if (erro != BITSTREAM_OK) return erro;
@@ -728,7 +731,7 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
         else erro = predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
         if (erro != BITSTREAM_OK) return erro;
         return residual_escrever(e, bloco->coeficientes[base], grupo % VOLANTE_RES_PASSOS,
-                                  parametros % 64U, (grupo / VOLANTE_RES_PASSOS) % 3U, bloco->flags);
+                                  parametros % 64U, (grupo / VOLANTE_RES_PASSOS) % 8U, bloco->flags);
     }
     if (modo == MISTO_PALETA_16 || modo == MISTO_PALETA_64) {
         unsigned int p = modo - MISTO_PALETA_16;
@@ -769,7 +772,7 @@ static void calcular_ancoras(const struct pgm *imagem, uint8_t ancoras[VOLANTE_P
 }
 
 static VolanteErro codificar(const struct pgm *imagem, FILE *saida, bool usar_planos,
-                              bool usar_paletas, bool versao6, unsigned int flags,
+                              bool usar_paletas, bool versao6, unsigned int flags, bool ajustar_residuo,
                               VolanteMedidaMista *medida) {
     VolanteMedidaMista resultado;
     OrcamentoVolante orcamento;
@@ -803,6 +806,7 @@ static VolanteErro codificar(const struct pgm *imagem, FILE *saida, bool usar_pl
     for (size_t i = 0U; i < n; i++) {
         size_t y = (i / (lado / 8U)) * 8U, x = (i % (lado / 8U)) * 8U;
         blocos[i].versao6 = versao6;
+        blocos[i].ajustar_residuo = ajustar_residuo;
         blocos[i].flags = (uint8_t)flags;
         blocos[i].ancora = ancoras[(y / VOLANTE_PRED_LADO) * grade + x / VOLANTE_PRED_LADO];
         erro = gerar_bloco(imagem->pData + y * lado + x, lado, cabecalho.maxval,
@@ -840,14 +844,21 @@ liberar:
 
 VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
                                     bool usar_planos, bool usar_paletas, VolanteMedidaMista *medida) {
-    return codificar(imagem, saida, usar_planos, usar_paletas, false, 0U, medida);
+    return codificar(imagem, saida, usar_planos, usar_paletas, false, 0U, false, medida);
 }
 
 VolanteErro volante_codificar_preditivo(const struct pgm *imagem, FILE *saida,
                                         unsigned int flags, VolanteMedidaMista *medida) {
-    if (!predicao_flags_validas(flags))
+    return volante_codificar_preditivo_ajustado(imagem, saida, flags, false, medida);
+}
+
+VolanteErro volante_codificar_preditivo_ajustado(const struct pgm *imagem, FILE *saida,
+                                                unsigned int flags, bool ajustar_residuo,
+                                                VolanteMedidaMista *medida) {
+    if (!predicao_flags_validas(flags) ||
+        (ajustar_residuo && (flags & VOLANTE_PRED_RESIDUAL) == 0U))
         return VOLANTE_ERR_ARGUMENTO;
-    return codificar(imagem, saida, true, true, true, flags, medida);
+    return codificar(imagem, saida, true, true, true, flags, ajustar_residuo, medida);
 }
 
 static VolanteErro ler_tons(LeitorBits *leitor, uint8_t *tons, unsigned int n,

@@ -18,6 +18,7 @@ int main(void) {
     uint8_t macro[64] = {0};
     memset(&bloco, 0x5A, sizeof(bloco));
     bloco.versao6 = true;
+    bloco.ajustar_residuo = false;
     bloco.flags = 31U;
     bloco.ancora = 0U;
     if (gerar_bloco(macro, 8U, 255U, true, true, &bloco) != VOLANTE_OK) return 1;

@@ -63,7 +63,7 @@ def resumir(linhas, imagens_comuns):
             memoria_encoder_max_kib=max(r["encoder_rss_kib"] for r in rs),
             bits_por_campo={c: sum(r[c] for r in rs) for c in
                             ("bits_cabecalho", "bits_ancoras", "bits_modos", "bits_tons",
-                             "bits_mapas", "bits_geometria", "bits_padding")},
+                             "bits_mapas", "bits_residuos", "bits_geometria", "bits_padding")},
         )
     return resumo
 
@@ -101,7 +101,10 @@ def main():
         elif nome == "v6_corrigido":
             build, flags = a.atual, ["--preditivo=31"]
         else:
-            build, flags = a.atual, ["--preditivo=" + nome.removeprefix("v6_")]
+            variante_v6 = nome.removeprefix("v6_").removesuffix("a")
+            build, flags = a.atual, ["--preditivo=" + variante_v6]
+            if nome.endswith("a"):
+                flags.append("--residuo-ajustado")
         for imagem in sorted(a.imagens or entradas):
             img = a.dados / imagem
             binario, rec = pasta / img.with_suffix(".bin").name, pasta / imagem

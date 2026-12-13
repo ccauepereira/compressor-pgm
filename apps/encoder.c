@@ -23,7 +23,7 @@
 #include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..255 [--estatisticas]\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..255 [--residuo-ajustado] [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {
@@ -37,6 +37,7 @@ int main(int argc, char **argv) {
     bool otimizar_mapas = false;
     bool misto = false;
     bool preditivo = false;
+    bool ajustar_residuo = false;
     unsigned int recursos = 0U;
     bool usar_planos = false;
     bool usar_paletas = false;
@@ -72,6 +73,8 @@ int main(int argc, char **argv) {
                 return 1;
             }
             preditivo = true;
+        } else if (!ajustar_residuo && strcmp(argv[i], "--residuo-ajustado") == 0) {
+            ajustar_residuo = true;
         } else if (strcmp(argv[i], "--estatisticas") == 0 && !imprimir_estatisticas) {
             imprimir_estatisticas = true;
         } else {
@@ -79,7 +82,8 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    if (((misto || preditivo) && (usar_passarinho || otimizar_mapas)) || (misto && preditivo)) {
+    if (((misto || preditivo) && (usar_passarinho || otimizar_mapas)) || (misto && preditivo) ||
+        (ajustar_residuo && (!preditivo || !(recursos & VOLANTE_PRED_RESIDUAL)))) {
         imprimir_uso(argv[0]);
         return 1;
     }
@@ -123,7 +127,7 @@ int main(int argc, char **argv) {
     }
 
     if (preditivo) {
-        erro = volante_codificar_preditivo(&imagem, arquivo_temp, recursos, &medida);
+        erro = volante_codificar_preditivo_ajustado(&imagem, arquivo_temp, recursos, ajustar_residuo, &medida);
     } else if (misto) {
         erro = volante_codificar_misto(&imagem, arquivo_temp, usar_planos, usar_paletas, &medida);
     } else {

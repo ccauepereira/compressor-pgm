@@ -33,8 +33,8 @@ def lancar_paineis(dados, artefatos, saida, melhor, imagens, fonte):
     def leitor(caminho):
         return inspecionar(caminho)[:4]
     paineis.ler_modos = leitor
-    paineis.CORES.update(borda="#e8e95f", residual="#b1e3eb")
-    paineis.NOMES.update(borda="8x8 borda/faixa", residual="8x8 resíduo cosseno")
+    paineis.CORES.update(borda="#e8e95f", residual="#b1e3eb", residual_ambtc="#e5a9e7")
+    paineis.NOMES.update(borda="8x8 borda/faixa", residual="8x8 resíduo cosseno", residual_ambtc="8x8 AMBTC + resíduo")
     # O painel anterior espera dois subdiretórios com nomes específicos.
     argumentos = sys.argv
     try:
@@ -81,19 +81,20 @@ def main():
     p.add_argument("saida", type=Path)
     p.add_argument("--painel", type=Path, required=True, help="Diretório temporário para os links dos painéis")
     p.add_argument("--fonte", default="DejaVuSans.ttf")
+    p.add_argument("--referencia", default="misto")
     a = p.parse_args()
     a.saida.mkdir(exist_ok=True)
     a.painel.mkdir()
-    (a.painel / "referencia").symlink_to((a.lote_v5 / "misto").resolve(), target_is_directory=True)
+    (a.painel / "referencia").symlink_to((a.lote_v5 / a.referencia).resolve(), target_is_directory=True)
     (a.painel / a.melhor).symlink_to((a.lote_atual / a.melhor).resolve(), target_is_directory=True)
     resumo, regiões, linhas_painel = [], [], []
-    totais = {"misto": Counter(), a.melhor: Counter()}
+    totais = {a.referencia: Counter(), a.melhor: Counter()}
     with (a.lote_v5 / "comparacao.csv").open() as f:
-        csv_base = {r["imagem"]: r for r in csv.DictReader(f) if r["variante"] == "misto"}
+        csv_base = {r["imagem"]: r for r in csv.DictReader(f) if r["variante"] == a.referencia}
     with (a.lote_atual / "comparacao.csv").open() as f:
         csv_novo = {r["imagem"]: r for r in csv.DictReader(f) if r["variante"] == a.melhor}
-    for nome, csv_lote in (("misto", csv_base), (a.melhor, csv_novo)):
-        pasta = a.painel / ("referencia" if nome == "misto" else a.melhor)
+    for nome, csv_lote in ((a.referencia, csv_base), (a.melhor, csv_novo)):
+        pasta = a.painel / ("referencia" if nome == a.referencia else a.melhor)
         for img in sorted(a.dados.glob("*.pgm")):
             w, h, erro, medido = erros(img, pasta / img.name)
             binario = pasta / img.with_suffix(".bin").name
@@ -102,7 +103,7 @@ def main():
             resumo.append(dict(imagem=img.name, variante=nome, bytes=binario.stat().st_size,
                                **{k: v for k, v in medido.items() if k != "histograma"}))
             totais[nome].update(medido["histograma"])
-            linhas_painel.append(dict(registro, variante="referencia" if nome == "misto" else nome))
+            linhas_painel.append(dict(registro, variante="referencia" if nome == a.referencia else nome))
             custos = []
             _, _, _, modos, _ = inspecionar(binario, custos)
             sse_blocos = paineis.sse_blocos(erro, w)
