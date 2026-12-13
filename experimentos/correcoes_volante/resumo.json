@@ -1,0 +1,113 @@
+{
+  "referencia": {
+    "imagens": 39,
+    "psnr_medio": 31.896791506426997,
+    "sse_total": 608176079,
+    "bytes_totais": 1202812,
+    "bpp_max": 1.0,
+    "melhoras": 0,
+    "empates": 39,
+    "pioras": 0,
+    "trocas_preenchimento": 42,
+    "trocas_simples": 0,
+    "trocas_duplas": 0,
+    "economias": 0,
+    "limites_atingidos": 0,
+    "max_rodadas": 0,
+    "tempo_encoder_max_s": 0.7012485589984863,
+    "imagem_encoder_max": "7.2.01.pgm",
+    "tempo_busca_cpu_max_s": 0.0,
+    "imagem_busca_max": "4.1.01.pgm",
+    "melhor_delta": [
+      "4.1.01.pgm",
+      "0.0"
+    ],
+    "pior_delta": [
+      "4.1.01.pgm",
+      "0.0"
+    ]
+  },
+  "preenchimento": {
+    "imagens": 39,
+    "psnr_medio": 31.95636371636537,
+    "sse_total": 595537060,
+    "bytes_totais": 1202810,
+    "bpp_max": 1.0,
+    "melhoras": 10,
+    "empates": 29,
+    "pioras": 0,
+    "trocas_preenchimento": 1756,
+    "trocas_simples": 0,
+    "trocas_duplas": 0,
+    "economias": 0,
+    "limites_atingidos": 0,
+    "max_rodadas": 0,
+    "tempo_encoder_max_s": 0.5564791590004461,
+    "imagem_encoder_max": "7.2.01.pgm",
+    "tempo_busca_cpu_max_s": 0.0,
+    "imagem_busca_max": "4.1.01.pgm",
+    "melhor_delta": [
+      "ruler.512.pgm",
+      "2.319885249437089"
+    ],
+    "pior_delta": [
+      "4.1.01.pgm",
+      "0.0"
+    ]
+  },
+  "combinado": {
+    "imagens": 39,
+    "psnr_medio": 31.956403286644925,
+    "sse_total": 595536318,
+    "bytes_totais": 1202816,
+    "bpp_max": 1.0,
+    "melhoras": 12,
+    "empates": 27,
+    "pioras": 0,
+    "trocas_preenchimento": 1756,
+    "trocas_simples": 0,
+    "trocas_duplas": 6,
+    "economias": 0,
+    "limites_atingidos": 0,
+    "max_rodadas": 6,
+    "tempo_encoder_max_s": 0.5581609250002657,
+    "imagem_encoder_max": "7.2.01.pgm",
+    "tempo_busca_cpu_max_s": 0.005676,
+    "imagem_busca_max": "5.3.01.pgm",
+    "melhor_delta": [
+      "ruler.512.pgm",
+      "2.319885249437089"
+    ],
+    "pior_delta": [
+      "4.1.01.pgm",
+      "0.0"
+    ]
+  },
+  "agy_recalculado": {
+    "ref": {
+      "psnr_medio": 31.896791506426997,
+      "sse_total": 608176079,
+      "bytes_totais": 1202812
+    },
+    "fix_fill": {
+      "psnr_medio": 31.95636371636537,
+      "sse_total": 595537060,
+      "bytes_totais": 1202810
+    },
+    "passarinho": {
+      "psnr_medio": 31.956403286644925,
+      "sse_total": 595536318,
+      "bytes_totais": 1202816
+    },
+    "fix_fill_passarinho": {
+      "psnr_medio": 31.956403286644925,
+      "sse_total": 595536318,
+      "bytes_totais": 1202816
+    }
+  },
+  "bitstreams_iguais_agy": {
+    "referencia": 39,
+    "preenchimento": 39,
+    "combinado": 39
+  }
+}

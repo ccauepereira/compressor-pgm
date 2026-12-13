@@ -109,20 +109,23 @@ PASSARINHO é o apelido dado pela equipe à busca local por trocas aplicada às 
 
 Ative com `./encoder entrada.pgm saida-nova.bin --passarinho`. Use também
 `--estatisticas` para ver SSE previsto, bits antes do padding, contagem
-de trocas simples e duplas e tempo de CPU da busca. A chamada original
-continua gerando a referência. O mesmo decoder lê as duas saídas.
+de trocas do preenchimento, economias e trocas simples ou duplas do PASSARINHO,
+além do tempo de CPU da busca. A chamada sem flag usa o preenchimento marginal
+corrigido. O mesmo decoder lê a referência e as duas variantes medidas.
 
 Depois do lambda e dos ajustes atuais do VOLANTE, o PASSARINHO compara os
 custos e os erros das representações que o encoder já calculou, incluindo
 os quatro quadrantes AMBTC. Pode promover um bloco com a folga que sobrou
 ou baratear um bloco para financiar a promoção de outro. Por exemplo,
 liberar 32 bits custa 25 de SSE, e aplicar os 32 bits em outro bloco economiza
-60 de SSE. O custo total fica igual e o SSE cai 35. Cada troca aceita reduz
-o SSE e respeita o teto físico de 1 bpp.
+60 de SSE. O custo total fica igual e o SSE cai 35. A busca também aplica opções mais baratas com SSE igual ou menor antes
+de escolher os doadores. Todas as mudanças respeitam o teto físico de 1 bpp.
 
 A busca visita os blocos em ordem de leitura, usa no máximo um doador por
-promoção e pode parar antes do ótimo global. Os resultados antes/depois e
-as instruções de reprodução estão no [relatório PASSARINHO](experimentos/passarinho/README.md).
+promoção e pode parar antes do ótimo global. A CLI informa quando termina
+no teto de 32 rodadas sem uma rodada estável. Consulte a
+[comparação das correções](experimentos/correcoes_volante/README.md) e o
+[experimento anterior](experimentos/passarinho/README.md).
 
 ### Como fornecer as 39 imagens oficiais localmente
 
@@ -134,14 +137,9 @@ O diretório `dados/` não é versionado na entrega. Para reproduzir o benchmark
    # extraia os 39 arquivos .pgm oficiais em dados/oficiais/
    ```
 2. Execute `make benchmark` (ou indique outro diretório com `make benchmark BENCH_DIR=/caminho/das/imagens`).
-3. Alternativamente, use o script auxiliar em Python para avaliar, gerar o CSV e conferir todos os hashes SHA-256 contra o manifesto oficial:
-   ```sh
-   python3 scripts/avaliar_volante.py \
-     --dados dados/oficiais \
-     --saida build/benchmark \
-     --parametros volante \
-     --manifesto-bitstreams resultados/categoria_b/artefatos_v1_m01.sha256
-   ```
+3. Para conferir os SHA-256 da entrega V1+M01, compile o commit de referência
+   e execute a [comparação reproduzível](experimentos/correcoes_volante/README.md#reprodução).
+   O manifesto da entrega registra os artefatos daquele commit.
 
 Para demonstrar em uma única imagem fora de `dados/oficiais/`:
 
@@ -153,7 +151,7 @@ Quando as imagens não estiverem presentes no diretório esperado, `make demo` e
 
 ---
 
-## Resultados oficiais (Categoria B — 39 imagens)
+## Referência da entrega (Categoria B — 39 imagens)
 
 Os resultados validados da entrega estão em [resultados/categoria_b/resultados.csv](resultados/categoria_b/resultados.csv) (com metadados em [resultados/metadados.txt](resultados/metadados.txt) e manifesto dos 39 bitstreams e 39 reconstruções em [resultados/categoria_b/artefatos_v1_m01.sha256](resultados/categoria_b/artefatos_v1_m01.sha256)).
 
@@ -164,6 +162,11 @@ Os resultados validados da entrega estão em [resultados/categoria_b/resultados.
 | Taxa máxima física (`bpp`) | **1,000000 bpp** |
 | **PSNR médio exato (sobre SSE real)** | **31,896791506 dB** *(31,896792 dB)* |
 | PSNR médio a partir das 6 casas do CSV | 31,896791 dB |
+
+Com a revisão do VOLANTE, o preenchimento corrigido mediu **31,956364 dB**.
+Com o PASSARINHO corrigido também ativado, a média foi **31,956403 dB**.
+Cada configuração manteve os 39 arquivos em até 1 bpp.
+[Resultados por imagem](experimentos/correcoes_volante/comparacao.csv).
 
 ### Formato do CSV gerado
 
@@ -194,7 +197,11 @@ e a rotina de comparação. O pedido central foi “implemente uma busca local
 por trocas depois da seleção do VOLANTE, usando os candidatos e custos reais”.
 A validação comparou a referência, o decoder independente, um oráculo em
 casos pequenos e os pixels reconstruídos nas 39 imagens. A revisão humana e
-a auditoria independente do Agy estão pendentes.
+o parecer final sobre integração à entrega cabem à equipe. A auditoria inicial
+do Agy embasou a revisão DIV-003 e as economias B1/B2. Nesta revisão, o Codex
+adaptou a fila do patch e os testes sintéticos, recompilou as três versões e
+conferiu o lote e os bitstreams contra a auditoria. O conjunto revisado está
+disponível para a próxima auditoria do Agy.
 
 ## Pendências externas (laboratório e professor)
 
