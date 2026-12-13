@@ -17,3 +17,26 @@ os prefixos dos quadrantes V5. Um byte depois do cabeçalho habilita os
 recursos. Usa o orçamento físico inteiro de bytes. Continua expressando
 os candidatos AMBTC, planos e paletas existentes, mas a aceitação de
 outros modos e da predição espacial precisa ser confirmada com Daniel.
+
+## R · Resíduo espectral local
+
+Registrada depois do piloto T/B/M e antes de testar R. A borda de dois
+tons ajudou várias imagens mas conservou erro importante em textura e
+degradês. Acrescentar um candidato de centro tonal mais resíduo cosseno
+8×8 pode gastar menos que mapas de todas as posições. A operação de
+seleção permanece no VOLANTE, com AMBTC 4×4 e os demais candidatos na
+mesma fronteira. Nesse candidato em particular, a base é o modo de
+tom único do VOLANTE. Confirmar com Daniel se o candidato cabe no
+regulamento antes de recomendar sua adoção.
+
+Custo previsto: modo (3), subtipo se combinado com borda (1), centro
+tonal (8 literal ou código preditivo), índice de passo (3), comprimento
+espectral (6) e símbolos do resíduo. Zero custa 1 bit. Um valor não
+nulo tem sinal e magnitude com comprimento variável. Comparar a mesma
+bateria com e sem R. Risco de piorar texturas aleatórias ou bordas finas,
+de introduzir artefatos de frequência e de aumentar tempo e complexidade.
+A parte mais cara é testar passo e comprimento por macrobloco. O
+seletor deve comparar o SSE da reconstrução inteira com saturação,
+e a auditoria deve recalcular SSE a partir do arquivo. A hipótese
+é rejeitada para uma configuração se a qualidade média comparável
+não subir ou se o formato ultrapassar o teto.
