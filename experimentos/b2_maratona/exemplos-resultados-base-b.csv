@@ -1,0 +1,6 @@
+imagem,largura,altura,bytes,bpp,mse,psnr,parametros
+img01_Salt_Pepper.pgm,256,256,1154,0.140869,1269.4500,17.094647,formato=v0;estrategia=base-b
+img02_Salt_Pepper.pgm,256,256,1154,0.140869,1638.8892,15.985308,formato=v0;estrategia=base-b
+img03_Salt_Pepper.pgm,256,256,1154,0.140869,1322.5742,16.916603,formato=v0;estrategia=base-b
+img04_Salt_Pepper.pgm,512,512,4610,0.140686,1163.2396,17.474112,formato=v0;estrategia=base-b
+img05_Salt_Pepper.pgm,512,512,4610,0.140686,1251.5691,17.156255,formato=v0;estrategia=base-b

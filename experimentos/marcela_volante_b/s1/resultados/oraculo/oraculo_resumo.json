@@ -1,0 +1,52 @@
+{
+  "instancias_reais_exatas": 468,
+  "seletor_C_validado": true,
+  "seletor_C_correspondeu_a_guloso_em": 468,
+  "greedy_otimo": 462,
+  "greedy_subotimo": 6,
+  "gap_maximo": 88881,
+  "maior_contraexemplo_real": {
+    "imagem": "5.2.08.pgm",
+    "inicio_promocoes": 10,
+    "n_blocos": 10,
+    "fracao_orcamento": 0.25,
+    "orcamento_bits": 281,
+    "ganho_guloso": 1709511,
+    "ganho_otimo": 1798392,
+    "gap_absoluto": 88881,
+    "gap_relativo": 0.0494224840857833,
+    "ganho_seletor_C": 1709511,
+    "bits_seletor_C": 198,
+    "promocoes_gulosas": "10:0;15:0",
+    "promocoes_otimas": "15:0;19:0"
+  },
+  "contraexemplo_0_1": {
+    "capacidade": 10,
+    "itens": [
+      {
+        "index": 0,
+        "gain": 12,
+        "cost": 6
+      },
+      {
+        "index": 1,
+        "gain": 9,
+        "cost": 5
+      },
+      {
+        "index": 2,
+        "gain": 9,
+        "cost": 5
+      }
+    ],
+    "ganho_guloso": 12,
+    "indices_guloso": [
+      0
+    ],
+    "ganho_otimo": 18,
+    "indices_otimo": [
+      1,
+      2
+    ]
+  }
+}
