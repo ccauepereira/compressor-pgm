@@ -1,0 +1,34 @@
+{
+  "imagens": 39,
+  "melhoras": 12,
+  "empates": 27,
+  "pioras": 0,
+  "convergencias": 39,
+  "rodadas_maximas": 12,
+  "media_psnr_ref": 31.896791506426997,
+  "media_psnr_passarinho": 31.956403286644925,
+  "bytes_ref": 1202812,
+  "bytes_passarinho": 1202816,
+  "sse_ref": 608176079,
+  "sse_passarinho": 595536318,
+  "trocas_simples": 0,
+  "trocas_duplas": 175,
+  "bpp_ref": 1.0,
+  "bpp_passarinho": 1.0,
+  "tempo_encoder_ref_s": {
+    "imagem": "7.2.01.pgm",
+    "tempo_encoder_ref_s": 0.6594197539998277
+  },
+  "tempo_encoder_passarinho_s": {
+    "imagem": "7.2.01.pgm",
+    "tempo_encoder_passarinho_s": 0.6317125210007362
+  },
+  "tempo_busca_cpu_s": {
+    "imagem": "7.2.01.pgm",
+    "tempo_busca_cpu_s": 0.034189
+  },
+  "delta_psnr_db": {
+    "imagem": "ruler.512.pgm",
+    "delta_psnr_db": 2.319885249437089
+  }
+}

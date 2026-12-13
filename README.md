@@ -46,6 +46,7 @@ flowchart LR
 │   ├── formato/bitstream.h     # Fluxo contínuo de bits MSB-first
 │   ├── volante/
 │   │   ├── volante.h           # Orçamento, análise 8x8, seleção λ viável e codec
+│   │   ├── passarinho.h        # Busca local experimental e estatísticas
 │   │   ├── formato_volante.h   # Cabeçalho binário, serialização e proteção de arquivos
 │   │   └── interpolacao_mapa.h # Interpolação bilinear inteira de mapa 4x4 para 8x8
 │   └── avaliacao/metricas.h    # Cálculo de SSE, MSE, PSNR, bpp e CSV
@@ -77,7 +78,7 @@ Na raiz do repositório:
 
 ```sh
 make            # compila ./encoder, ./decoder e ./avaliador
-make check      # compila e executa todas as 7 suítes de teste em C
+make check      # compila e executa todas as 8 suítes de teste em C
 make demo       # demonstra o fluxo completo em 1 imagem PGM (saída em build/demo/)
 make benchmark  # avalia todas as imagens de dados/oficiais/ (saída em build/benchmark/)
 make clean      # remove executáveis, objetos e arquivos temporários de build/
@@ -101,6 +102,27 @@ Os programas **não sobrescrevem** arquivos de destino já existentes.
 ./avaliador caminho/imagem.pgm saidas/reconstruidas/imagem.pgm saidas/bitstreams/imagem.bin \
   --parametros volante --csv build/resultados.csv
 ```
+
+### PASSARINHO (experimental)
+
+PASSARINHO é o apelido dado pela equipe à busca local por trocas aplicada às escolhas do VOLANTE.
+
+Ative com `./encoder entrada.pgm saida-nova.bin --passarinho`. Use também
+`--estatisticas` para ver SSE previsto, bits antes do padding, contagem
+de trocas simples e duplas e tempo de CPU da busca. A chamada original
+continua gerando a referência. O mesmo decoder lê as duas saídas.
+
+Depois do lambda e dos ajustes atuais do VOLANTE, o PASSARINHO compara os
+custos e os erros das representações que o encoder já calculou, incluindo
+os quatro quadrantes AMBTC. Pode promover um bloco com a folga que sobrou
+ou baratear um bloco para financiar a promoção de outro. Por exemplo,
+liberar 32 bits custa 25 de SSE, e aplicar os 32 bits em outro bloco economiza
+60 de SSE. O custo total fica igual e o SSE cai 35. Cada troca aceita reduz
+o SSE e respeita o teto físico de 1 bpp.
+
+A busca visita os blocos em ordem de leitura, usa no máximo um doador por
+promoção e pode parar antes do ótimo global. Os resultados antes/depois e
+as instruções de reprodução estão no [relatório PASSARINHO](experimentos/passarinho/README.md).
 
 ### Como fornecer as 39 imagens oficiais localmente
 
@@ -166,6 +188,13 @@ imagem,largura,altura,bytes,bpp,mse,psnr,parametros
 ## Declaração de uso de IA
 
 A equipe utilizou assistentes de IA generativa (Antigravity/Gemini, ChatGPT e Codex) como apoio à organização modular, revisão de código, criação e execução de testes automatizados e documentação. Todas as decisões técnicas, validações nos dados oficiais e responsabilidade pelo código entregue são da equipe. Os registros detalhados estão em [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e na branch de desenvolvimento `trabalho-final`.
+
+Nesta versão experimental, o ChatGPT Codex implementou o PASSARINHO, os testes
+e a rotina de comparação. O pedido central foi “implemente uma busca local
+por trocas depois da seleção do VOLANTE, usando os candidatos e custos reais”.
+A validação comparou a referência, o decoder independente, um oráculo em
+casos pequenos e os pixels reconstruídos nas 39 imagens. A revisão humana e
+a auditoria independente do Agy estão pendentes.
 
 ## Pendências externas (laboratório e professor)
 
