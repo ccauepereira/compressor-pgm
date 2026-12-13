@@ -1,0 +1,25 @@
+{
+  "images": 39,
+  "hashes_ok": 39,
+  "dimensions": {
+    "256x256": 14,
+    "512x512": 22,
+    "1024x1024": 3
+  },
+  "e0_e1_bitstreams_identical": 39,
+  "e2_vs_e1": {
+    "regressions": 37,
+    "ties": 2,
+    "improvements": 0
+  },
+  "e3_equals_e1_stream_and_sse": 39,
+  "e3_selection_metadata_e1": 39,
+  "mean_psnr_db_recomputed": {
+    "E0": 31.896791506426997,
+    "E1": 31.896791506426997,
+    "E2": 29.172857313308775,
+    "E3": 31.896791506426997
+  },
+  "budget_or_reconstruction_failures": [],
+  "protection_semantics": "E3 selects externally between completed E1/E2 streams; it is not an in-encoder protected selector."
+}

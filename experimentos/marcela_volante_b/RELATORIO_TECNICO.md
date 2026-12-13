@@ -195,3 +195,221 @@ O script recusa diretório de resultados não vazio para evitar colisões com a 
 **Validação executada pelo Codex nesta cópia local:** aplicação dos patches de composição/M01, build e suíte `make check`, execução dos onze padrões por encoder/decoder, cálculo de SSE diretamente dos PGM reconstruídos, comparação byte a byte dos nove pares de bitstreams baseline/M01, leitura independente de bits/modos pelo utilitário C, execução ASan/UBSan, conferência dos hashes versionáveis e reprodução limpa sem os diretórios temporários antigos da Sessão 02B. A execução limpa mais recente terminou com `REGRESSION-M01: 11 casos, orçamento/reconstrução/modos validados; 9 bitstreams baseline idênticos.` Esses testes são atribuídos ao Codex, não ao ChatGPT.
 
 **Revisão humana:** aprovação de integração pela equipe, inclusive alinhamento com Ruan e responsáveis pelo V1, permanece pendente. A validação em imagens oficiais também permanece pendente.
+
+## 14. Sessão 04 — M2 e validação adversarial de Pareto
+
+### Estado e contribuição de equipe
+
+O estado inicial desta sessão estava limpo, na branch `experimento/marcela-volante-b`, no checkpoint `ebb71bd1df6b46e45e72ac12f7b9eb10496f4427`. O fetch foi executado; as referências consultadas foram `origin/trabalho-final=6c2976f1de9597294c47ce92d45234bc66d8cb71`, `origin/arquivos-bruno=debca2bf0541c91ab5484346e5830a82589aaa13` e `origin/experimento/mapa-parcial=da4f81386f9fbdc92e41eb064ed14e94f7239f6a`. A branch de arquivos Bruno traz artefatos de histograma e não afeta a hipótese M2. A branch de mapa parcial contém a bancada V0 experimental descrita adiante. Não foi identificada contribuição nova de Ruan sobre a mudança Pareto nas referências examinadas.
+
+### Quedas históricas de PSNR e disponibilidade de imagens
+
+Nos CSVs da maratona que comparam diretamente Base B e VOLENTE V0, não há queda de PSNR: 39 imagens oficiais e cinco exemplos. Há perdas em outra comparação histórica: os cenários simulados B–F da bancada `b_mapa_parcial` comparados com A (VOLENTE V0). Elas não medem M2/Pareto e os bytes desses cenários são previstos pelo modelo.
+
+Quedas registradas, com cenário comparado explicitado:
+
+| CSV | Imagem | Comparação | Δ PSNR |
+|---|---|---|---:|
+| `b_mapa_parcial/oficiais.csv` | `4.1.06` | E − A | −0,038501503 dB |
+| `b_mapa_parcial/oficiais.csv` | `4.2.03` | E − A | −0,038455565 dB |
+| `b_mapa_parcial/oficiais.csv` | `5.1.10` | E − A | −0,031543077 dB |
+| `b_mapa_parcial/oficiais.csv` | `5.2.10` | E − A | −0,024713078 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.1.01` | E − A | −0,010076888 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.1.05` | E − A | −0,022138851 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.1.06` | E − A | −0,025921504 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.1.07` | E − A | −0,010432527 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.1.10` | E − A | −0,016635737 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.2.01` | B − A | −0,000701152 dB |
+| `b_mapa_parcial/oficiais.csv` | `7.2.01` | F3 − A | −0,005450827 dB |
+| `b_mapa_parcial/oficiais.csv` | `ruler.512.pgm` | C − A | −0,359020319 dB |
+| `b_mapa_parcial/oficiais.csv` | `ruler.512.pgm` | E − A | −0,373841019 dB |
+| `b_mapa_parcial/oficiais.csv` | `ruler.512.pgm` | F1 − A | −0,222688593 dB |
+| `b_mapa_parcial/cascalho.csv` | `cascalho_128` | E − A | −0,022995713 dB |
+| `b_mapa_parcial/cascalho.csv` | `cascalho_256` | E − A | −0,029685057 dB |
+| `b_mapa_parcial/cascalho.csv` | `cascalho_512` | E − A | −0,039883132 dB |
+| `b_mapa_parcial/extras.csv` | `mosaico_1024.pgm` | E − A | −0,039325037 dB |
+
+As fontes locais consultadas indicam que os PGMs oficiais e extras vieram de pastas de Downloads em rodada anterior; nesta sessão não estão em `dados/` nem foram localizados como PGM/PPM/PBM sob `/home/marcelalpnts`. Os cinco exemplos com ruído já constavam como ausentes na rodada anterior. Não há referência textual recuperável ao nome da imagem de ponte nos documentos/CSVs locais examinados; portanto não atribuímos um nome por suposição. Sem os originais, não há experimento de imagens real nem reconstruções M2 para comparação visual nesta sessão.
+
+### Bancada e validação
+
+Os novos arquivos estão em `experimentos/marcela_volante_b/m2/`: contrato e validação independente (`bancada_m2.h/.c`), testes dirigidos (`testes_m2.c`), gerador determinístico (`piloto_m2.c`), resumo/verificador (`resumir_piloto.py`), reprodução (`rodar_piloto.sh`), README e CSV/JSON. Foram reutilizados o VOLENTE guloso de `src/volente_btv.c`, o seletor multiopção e estruturas de `experimentos/b_mapa_parcial/modelo.c`, o helper real `v1_selecionar_lambda_viavel` via composição temporária M01 e a enumeração de distribuições DIV-002 já registrada. Nenhum arquivo oficial foi editado.
+
+Cada opção conserva macrobloco, modo, custo inteiro em bits e SSE. A instância conserva cabeçalho, orçamento e número de blocos. `m2_validar` recompõe seleção, SSE, bits úteis, `ceil(bits/8)` bytes, padding, folga, bpp previsto e viabilidade sem aceitar os contadores do seletor como prova. O oráculo percorre uma opção de cada bloco, poda quando o custo parcial excede o orçamento, minimiza SSE e devolve seleção ótima. A enumeração é exponencial no pior caso; há limite de 20 milhões de visitas recursivas. Uma implementação independente em teste verifica o oráculo nas instâncias pequenas. Não há DP para grandes instâncias.
+
+O teste M2 terminou com **45 verificações, 0 falhas**, compilado com `-std=c11 -Wall -Wextra -pedantic -Werror`. Os testes cobrem orçamento sem folga e exatamente cheio, inviabilidade, empates/ganhos nulos, SSE ótimo zero, conjuntos dominados e não dominados, contraexemplo de mochila e multiopção, casos de quadrantes M01 e DIV-002. Nas matrizes de quadrantes 8×8 da M01, o oráculo de distribuição recupera para `maxval=255` a combinação de 251 detalhados + 5 uniformes, SSE 1.820.720, 16.376 bits úteis e 2.047 bytes; para `maxval=180`, 251 detalhados + 5 uniformes, SSE 907.200, 16.384 bits e 2.048 bytes. Na matriz DIV-002, a enumeração por contagens de modo (não por escolhas individuais dos 256 blocos) confirma as distribuições documentadas `(0,13,243)` e `(0,13,243)` para os dois casos; seus totais observados são, respectivamente, SSE 1.352.624 / 16.370 bits / 2.047 bytes e SSE 673.920 / 16.378 bits / 2.048 bytes. A enumeração verifica custo e reconstrução sem visitar `3^256` arranjos. A reprodução independente iniciou em diretório novo, recompôs M01 sem depender dos temporários da Sessão 02B, passou a suíte M01 e terminou com `REGRESSION-M01: 11 casos, orçamento/reconstrução/modos validados; 9 bitstreams baseline idênticos`; então compilou e passou a M2 e gerou os 9.000 registros. O caminho usado foi `/tmp/volante-m2-repro-20261212`.
+
+### Desenho justo e resultados do piloto
+
+O piloto determinístico usa seed `20261213`, 1.000 instâncias: Grupo A (duas opções por bloco) e Grupo B (quatro opções por bloco), 500 cada. Em ambos, os mesmos custos, SSEs e orçamento são analisados com conjunto original e Pareto. Cada grupo cobre cinco perfis, com 100 casos por perfil. O CSV possui 9.000 linhas porque registra múltiplos seletores/vistas por instância. A bancada não converte custos nem SSEs. O seletor multiopção recebe sua fronteira em ordem crescente de custo e SSE não crescente, limitação de sua estrutura existente.
+
+Todos os 500 resultados por método e vista foram viáveis e determinísticos. No Grupo A, V0 e multiopção foram ótimos em 500/500; o helper lambda puro em 400/500 (gap médio 3.225,6; máximo 28.000); e a simulação de reparos em 500/500. A vista Pareto é idêntica nesse grupo porque os dois candidatos permanecem.
+
+No Grupo B, resultados agregados (o gap é SSE do seletor menos SSE ótimo; bytes/bpp são previstos):
+
+| Vista / seletor | Ótimos (500) | Gap SSE médio / máximo | Bits ociosos médios | Tempo CPU médio (µs) | Modos U/I/C/D |
+|---|---:|---:|---:|---:|---|
+| Original / guloso multiopção | 385 | 982,348 / 51.459 | 32,458 | 0,888 | 1398/91/467/1268 |
+| Pareto / guloso multiopção | 355 | 1.102,156 / 31.920 | 26,508 | 0,988 | 1213/377/448/1186 |
+| Original / helper lambda M01 | 341 | 6.496,314 / 54.464 | 81,738 | 5,880 | 1705/89/177/1253 |
+| Pareto / helper lambda M01 | 287 | 9.677,848 / 72.231 | 80,234 | 7,654 | 1574/364/180/1106 |
+| Original / lambda + simulação de reparos | 374 | 1.076,462 / 51.459 | 32,098 | 10,982 | 1394/91/462/1277 |
+| Pareto / lambda + simulação de reparos | 233 | 16.491,174 / 154.887 | 25,952 | 14,934 | 1143/596/494/991 |
+| Original / oráculo exato | 500 | 0 / 0 | 29,280 | não cronometrado | 1297/75/294/1558 |
+| Pareto / oráculo exato | 500 | 0 / 0 | 23,276 | não cronometrado | 1038/605/322/1259 |
+
+Comparação Pareto menos original, mantendo cada mesma heurística e a instância: no guloso multiopção SSE subiu em 12 casos, caiu em 173 e igualou em 315; PSNR abstrato caiu em 12; o gap ao ótimo aumentou em 112. No helper, SSE subiu em 53, caiu em 115 e igualou em 332; gap aumentou em 178. Após reparos, SSE subiu em 137, caiu em 96 e igualou em 267; gap aumentou em 238. Nenhum método violou orçamento, mas mais bits ficaram ociosos em 30 casos no multiopção, 71 no helper e 55 após reparos. O aumento máximo de SSE foi respectivamente 31.920, 72.231 e 154.887; a maior queda de PSNR abstrato foi −0,6971 dB, −1,4426 dB e −3,62711 dB. Isso mostra piora de preenchimento/qualidade em alguns casos, apesar de ampliar opções.
+
+Exemplos verificáveis no CSV/JSON: instância 693, perfil heterogêneo, Pareto aumenta SSE do multiopção de 183.329 para 215.249 (+31.920), enquanto o ótimo permanece 183.329; bits úteis passam de 248 para 222, deixando 26 bits adicionais ociosos. No helper, a mesma instância vai a 255.560 (+72.231), com mais 58 bits ociosos. Instância 991, perfil intermediário, reparos com Pareto vai de SSE 118.668 para 273.555 (+154.887), queda simulada de 3,62711 dB, apesar de o ótimo Pareto ser 118.668. Em reparos contra helper dentro da vista Pareto, houve regressão em 150/500, melhora em 142 e igualdade em 208. Na vista original, regressões foram 11/500, melhoras 132 e igualdade 357.
+
+O oráculo exato não regrediu com Pareto: em 247/500 instâncias o SSE ótimo caiu; nas outras 253 igualou. Não se trata de prova de ganho em imagens reais, mas é uma propriedade esperada da expansão de conjunto viável. A heurística, ao contrário, pode mudar decisões anteriores por causa da ordem/razão e das trocas locais; portanto não se pode concluir que preservar mais alternativas melhora a saída de cada algoritmo.
+
+Os campos PSNR são calculados a partir do SSE abstrato com 64 pixels por bloco e pico 255, não são PSNR de imagem. Bpp/bytes são previstos e não houve bitstream M2. Tempo é `clock()` de seleção, uma rodada; memória não medida. “Reparos” é uma simulação da rotina de preenchimento e três rodadas de trocas locais, não encoder V1 completo. Os dados não representam integração de Pareto de Ruan.
+
+### Decisão e próximo experimento
+
+Com estes contraexemplos, recomenda-se **não aprovar a aplicação direta do filtro Pareto aos seletores heurísticos atuais**. Revisar o algoritmo de seleção/reparos ou adicionar uma proteção que compare com a solução de referência e impeça regressões; depois repetir a campanha em imagens reais e revisar com Ruan/equipe. O resultado favorável do oráculo deve ser preservado como evidência matemática da expansão do conjunto de opções, mas não mascara as regressões da heurística. A comparação isolada entre V1 original, V1+M01 e V1+M01+Pareto, com SSE/PSNR físico, bpp, modos, tempo, orçamento e reconstruções, fica pendente porque as imagens originais não estão disponíveis localmente. Nenhum filtro temporário foi aplicado ao encoder.
+
+Para a próxima campanha de 100 mil instâncias: fixar e registrar sementes independentes por grupo/perfil; gerar uma vez as instâncias e alimentar cada seletor com os mesmos dados; gravar hash/configuração do gerador; reportar contagens e distribuição de gaps (média, mediana, quantis, máximo), PSNR abstrato apenas rotulado como tal, orçamento/ociosidade, modos, tempo em múltiplas rodadas e memória medida com ferramenta declarada. Separar Grupo A e B, preservar todos os casos extremos em fixture e validar uma amostra por enumeração exata independente. Não iniciar a campanha antes da revisão do piloto e da confirmação do corpus real.
+
+### Alterações, IA e estado
+
+O Codex implementou apenas infraestrutura experimental M2, testes, scripts e documentação cumulativa/individual; revisou CSVs históricos e buscou imagens localmente. A reprodução limpa e os testes acima foram executados pelo Codex. A auditoria assistida pelo ChatGPT e suas 2.000 instâncias abstratas mencionadas na seção 13 continuam atribuídas somente ao registro anterior, sem harness/logs no repositório. A aprovação humana, validação oficial e alinhamento com Ruan permanecem pendentes. Nenhum `git add`, commit, push, merge, rebase ou alteração oficial foi feito nesta sessão.
+
+## 15. Complemento da Sessão 05 — corpus oficial e comparação E0–E3
+
+### Corpus e estado do projeto
+
+O ZIP localizado foi `~/Downloads/imagens_pgm.zip` (SHA-256 `828767e2f021f5f3b71c500ad157169d215f89f67a1597e525cacec09755dcc4`). A listagem continha uma entrada de diretório `/` e 39 arquivos; o diretório foi ignorado. Antes da extração, os nomes eram basenames `.pgm` sem caminhos internos. Os 39 hashes foram comparados ao manifesto de `experimentos/a0/entradas.sha256` e coincidiram; só então os arquivos foram extraídos. `sha256sum -c` confirmou 39/39. Todos são P5, `maxval=255`: 14 imagens 256×256, 22 de 512×512 e 3 de 1024×1024. `dados/oficiais/` permanece ignorado pelo Git.
+
+O estado inicial desta continuação manteve branch `experimento/marcela-volante-b`, HEAD `ebb71bd1df6b46e45e72ac12f7b9eb10496f4427` e as alterações M2 da seção anterior. `git fetch --all --prune` foi executado. As referências examinadas permaneceram `origin/trabalho-final=6c2976f1de9597294c47ce92d45234bc66d8cb71`, `origin/arquivos-bruno=debca2bf0541c91ab5484346e5830a82589aaa13` e `origin/experimento/mapa-parcial=da4f81386f9fbdc92e41eb064ed14e94f7239f6a`. Não houve troca de branch, merge, rebase, reset, clean, commit ou push. Nenhum fonte oficial foi alterado; o patch E2 só foi aplicado à cópia temporária.
+
+### Filtros e versões ensaiadas
+
+A inspeção do V1 recomposto encontrou dois cortes ligados ao SSE do modo detalhado que impediam candidatos não dominados de entrar na seleção: `v1_analisar_macrobloco` marcava interpolado/completo inválido se seu SSE fosse maior que o detalhado; e a montagem da lista de promoções repetia a exigência `SSE_candidato ≤ SSE_detalhado`. O critério `SSE_candidato < SSE_uniforme` continua correto porque o seguro tem custo inferior e domina uma opção que não melhora o erro.
+
+O patch temporário [M02-pareto-eligibility.patch](/home/marcelalpnts/Faculdade/Lab_Prog/Trabalho_Final/sensor-data/experimentos/marcela_volante_b/patches/M02-pareto-eligibility.patch) substitui esses cortes por comparação estrita de dominância `(custo total, SSE)` contra as outras opções válidas, incluindo o seguro. Só opções não dominadas permanecem elegíveis. Geração de candidatos, regra lambda, preenchimento/trocas, decoder e formato não foram simultaneamente alterados.
+
+- **E0:** V1 original, recomposto do commit-base.
+- **E1:** E0 com M01.
+- **E2:** E1 com o patch Pareto temporário acima.
+- **E3:** proteção **externa** que compara bitstreams E1/E2 já codificados e decodificados, verifica orçamento e copia o de menor SSE. Não implementa escolha protegida dentro do encoder.
+
+O experimento reproduzível está em `experimentos/marcela_volante_b/m2/reproduzir_oficiais.sh` e `rodar_oficiais.py`. Primeiro foram rodadas 11 prioritárias (ponte, ruler e imagens de perdas históricas); depois, as 39. A comparação mede SSE diretamente dos pixels do PGM original e da reconstrução, refaz MSE/PSNR com pico 255, confere dimensões/maxval, lê bytes/bits/modos do bitstream e verifica padding/orçamento. Reconstruções, bitstreams e painéis foram mantidos fora do Git em `/tmp/volante-oficiais-final-validacao-completa-20261212/`; os CSVs/JSON são os artefatos textuais reprodutíveis.
+
+### Resultado nas 39 imagens
+
+| Versão | PSNR médio (dB) | Bytes físicos médios | bpp médio | Tempo médio local (s) | Encode/decode ok | Violação 1 bpp | Modos totais U/I/C/D |
+|---|---:|---:|---:|---:|---:|---:|---|
+| E0 | 31,896792 | 30.841,33 | 0,976297 | 0,042950 | 39/39 | 0 | 81.461 / 245 / 2.984 / 68.910 |
+| E1 | 31,896792 | 30.841,33 | 0,976297 | 0,039974 | 39/39 | 0 | 81.461 / 245 / 2.984 / 68.910 |
+| E2 | 29,172857 | 30.844,92 | 0,976507 | 0,046878 | 39/39 | 0 | 39.302 / 59.630 / 3.545 / 51.123 |
+| E3 | 31,896792 | 30.841,33 | 0,976297 | não é encoder | 39/39 | 0 | 81.461 / 245 / 2.984 / 68.910 |
+
+E0 e E1 produziram hashes de bitstream iguais em **39/39**; nenhum dado do corpus foi alterado por M01. Em E2, houve **37 regressões, 2 empates e 0 melhorias** contra E1; a média de PSNR caiu **2,723934 dB**. Não houve SSE zero, então a média usa os 39 PSNRs finitos, sem tratamento especial de infinitos. Todas as codificações e decodificações passaram, dimensões e maxval foram preservados e não houve violação do teto. E2 mudou o tamanho físico em 31 imagens. Deixou mais bits ociosos em 6 imagens, menos em 31 e igual em 2; globalmente os bits ociosos somados foram 208.022 em E1 e 206.882 em E2. Isso não se converteu em ganho de qualidade.
+
+E3 escolheu E1 em **39/39** imagens. Assim, externamente manteve a qualidade/orçamento E1 e não incorporou nenhuma regressão E2; também não obteve ganho de E2, pois E2 não foi melhor em nenhuma imagem. O resultado é proteção por escolha entre dois fluxos completos, não evidência de que um guarda interno ao encoder seja correto ou barato.
+
+O contador independente de candidatos encontrou 445.364 opções válidas geradas no corpus. Pelo filtro E1, 152.263 ficaram elegíveis; a fronteira E2 reteve 431.388 opções não dominadas. E2 acrescentou 283.273 opções não dominadas que o corte por SSE detalhado excluía e removeu 4.148 opções que E1 ainda admitia, mas que eram dominadas por outra alternativa. A rotina de auditoria reavaliou a fronteira de custo/SSE independentemente em cada macrobloco das 39 imagens, sem divergências.
+
+O número de modos mudou fortemente: nos 153.600 macroblocos totais, E1 selecionou 81.461 uniformes, 245 interpolados, 2.984 completos e 68.910 detalhados; E2 selecionou 39.302, 59.630, 3.545 e 51.123. O tempo médio E2-E1 nesta rodada foi +0,006905 s por imagem (cerca de +17,3%). É uma amostra local única; ordem, cache e máquina afetam o valor. Não representa o tempo no laboratório.
+
+### Casos prioritários e imagens com perdas anteriores
+
+A imagem da ponte é **`5.2.10.pgm`**. E0/E1 obtiveram SSE 42.288.690, MSE 161,318550, PSNR 26,053961 dB, 32.766 bytes, 0,999938965 bpp, 262.128 bits úteis, padding zero e 16 bits de folga. Distribuição: 2.149 uniformes, 0 interpolados, 1 completo e 1.946 detalhados. E2 teve SSE 51.830.407, MSE 197,717312, PSNR 25,170357 dB (−0,883604 dB), 32.765 bytes, 0,999908447 bpp, 262.114 bits, 6 padding, 30 bits de folga. Modos: 951/1.699/7/1.439. Respeitou o teto, porém usou mais modo interpolado sem melhorar o erro.
+
+Em `ruler.512.pgm`, E0/E1 tiveram SSE 30.496.792, MSE 116,336029, PSNR 27,473661 dB, 32.768 bytes, 1 bpp, 262.138 bits, padding 6 e folga 6; modos 1.381/0/2.715/0. E2 teve SSE 63.055.419, MSE 240,537334, PSNR 24,318979 dB (−3,154683 dB), 32.768 bytes, 1 bpp, 262.140 bits, padding 4 e folga 4; modos 1.319/99/2.648/30.
+
+As imagens com quedas históricas listadas na seção 14 foram comparadas de novo, mas as quedas antigas não eram V1: eram cenários simulados B–F contra A (V0) na bancada de mapa parcial. E0/E1 agora coincidem. Na comparação nova E2−E1, os PSNRs foram: `4.1.06` −3,396848; `4.2.03` −1,136581; `5.1.10` −1,210136; `5.2.10` −0,883604; `7.1.01` −1,271686; `7.1.05` −0,719914; `7.1.06` −0,521811; `7.1.07` −0,893122; `7.1.10` −0,384101; `7.2.01` −1,772035; e `ruler.512.pgm` −3,154683 dB. Essas são regressões medidas da nova E2; não reatribuímos a ela os resultados históricos.
+
+A maior queda no corpus foi `4.1.03.pgm`: −6,276039 dB (SSE 1.180.199 → 5.006.787). E2 empatou em `5.1.13.pgm` e `gray21.512.pgm`; não houve melhoria.
+
+O painel solicitado da ponte está em [ponte_painel.png](/tmp/volante-oficiais-final-validacao-completa-20261212/prioritarias/ponte_painel.png); o recorte comum ampliado, escolhido pela soma de erros, está em [ponte_recortes.png](/tmp/volante-oficiais-final-validacao-completa-20261212/prioritarias/ponte_recortes.png). Os mapas absolutos de erro usam a escala fixa 0–255. Os 39 bitstreams/reconstruções permanecem preservados em `/tmp/volante-oficiais-final-validacao-completa-20261212/corpus_39/` e as prioridades em `.../prioritarias/`; nenhum raster original, reconstrução em massa ou executável foi adicionado ao repositório.
+
+### Retorno à bancada M2: instâncias 693 e 991
+
+O novo `inspecionar_instancias.c`, incluído em `rodar_piloto.sh`, recria as instâncias com seed `20261213` e grava cada opção por bloco, elegibilidade em ambas as vistas, escolhas dos seletores, custo e SSE em `resultados/instancias_693_991.csv`. A reprodução M2 limpa terminou com 45 verificações e 0 falhas, 9.000 linhas/1.000 instâncias e a inspeção dirigida. Os resultados antigos do piloto são preservados.
+
+- Instância 693 (heterogênea, orçamento 248 bits): o oráculo segue em SSE 183.329 com 248 bits em ambas as vistas. Na Pareto, o guloso multiopção sobe para 215.249 (gap 31.920, 222 bits, 26 ociosos); o helper lambda chega a 255.560 (gap 72.231, 190 bits, 58 ociosos). A simulação de reparos melhora um pouco o helper (253.781, 229 bits), mas fica 70.452 acima do ótimo. A lista detalhada mostra que os novos interpolados de menor custo mudam o caminho heurístico; isso não remove a solução ótima da fronteira.
+- Instância 991 (intermediária, orçamento 368 bits): multiopção, helper e oráculo retornam SSE 118.668 com 367 bits em ambas as vistas. Os reparos Pareto mudam o bloco 0 de uniforme (9 bits, SSE 34.535) para completo (91 bits, SSE 5.280), mas para financiar esse custo trocam quatro detalhados de 65 bits por interpolados de 43 bits nos blocos 2–5. SSEs desses quatro sobem de 7.948/7.574/3.305/11.286 para 27.431/84.963/43.899/57.962. O resultado final fica em 361 bits, SSE 273.555 (gap 154.887), com 7 bits ociosos. É uma substituição pós-lambda prejudicial observável: os reparos locais gastam muito SSE em quatro blocos para ganhar SSE em um bloco.
+
+### Conclusão e alinhamento
+
+O teste em imagens confirma o risco visto na M2 sintética: ampliar as alternativas não garante melhora da heurística. Para o E2 efetivamente testado, o balanço nas 39 imagens é totalmente desfavorável; recomendamos **rejeitar a integração dessa regra ao seletor atual ou revisar a estratégia de seleção/reparos**. A proteção E3 por comparação externa evitou regressões ao custo de não selecionar E2 nenhuma vez; não é implementação embarcada. A aprovação de Ruan/equipe permanece pendente. Não houve envio de mensagem. A campanha definitiva de 100 mil casos não foi executada.
+
+**Resumo não enviado para Cauê e Ruan:** o arquivo `experimentos/marcela_volante_b/m2/resumo_para_caue_ruan.md` reúne a decisão e os números principais. Nenhuma comunicação externa foi feita.
+
+## 16. Sessão 06 — campanha M2 de 100 mil instâncias e auditoria final
+
+### Preservação e auditoria independente do corpus
+
+No início desta sessão, a branch continuava experimento/marcela-volante-b no checkpoint ebb71bd1df6b46e45e72ac12f7b9eb10496f4427. git fetch --all --prune foi executado. As alterações M2 anteriores foram preservadas. A campanha e a auditoria foram feitas em arquivos experimentais; nenhum fonte oficial recebeu alteração. Não houve staging, commit, push, merge, rebase, reset ou clean.
+
+O script independente m2/auditar_oficiais.py recalculou SHA-256, SSE, MSE, PSNR, dimensões, maxval, tamanho dos bitstreams, padding e orçamento diretamente nos arquivos do corpus e nas reconstruções em /tmp. Confirmou 39/39 hashes; 14 imagens 256×256, 22 de 512×512 e 3 de 1024×1024; zero falhas de reconstrução/orçamento; E0/E1 idênticos byte a byte em 39/39; E2 com 37 regressões, 2 empates e nenhuma melhora; E3 igual ao fluxo E1 em 39/39. PSNR recalculado médio: E0/E1/E3 31,8967915064 dB e E2 29,1728573133 dB. Nenhum SSE foi zero. Resultado em m2/resultados/oficiais_auditoria_independente.json.
+
+E3 é proteção externa: compara bitstreams completos, verifica reconstruções e copia o de menor SSE viável. Não é um guarda dentro do encoder nem um seletor protegido implementado no V1. Nas 39 imagens, escolheu E1 sempre porque E2 nunca melhorou.
+
+### Bancada e equivalência dos candidatos
+
+O seletor multiopção constrói uma cadeia com custo crescente e SSE estritamente decrescente, descartando opções dominadas no adaptador; o helper lambda M01 recebe a lista de opções. Para a campanha, cada vista original/Pareto foi reduzida uma vez a uma fronteira canônica estritamente não dominada por custo total e SSE. O mesmo objeto, custos, SSEs e orçamento foram então entregues a cada seletor e ao oráculo da vista. A comparação entre vistas usa a mesma instância e o mesmo orçamento. A canonização comum remove opções redundantes sem alterar o ótimo.
+
+O adaptador V0 roda no grupo binário, com duas opções por bloco. O helper chama a implementação C real v1_selecionar_lambda_viavel da composição M01, usando valores abstratos. O oráculo enumera uma opção por macrobloco, poda ramos acima do orçamento e tem teto de 20 milhões de visitas. A enumeração independente dos testes continua passando. Nesta campanha de 4–6 macroblocos e até quatro opções, concluíram 200.000 avaliações exatas (duas vistas de cada uma das 100.000 instâncias); zero ficou sem solução do oráculo. As duas vistas não são contadas como duas instâncias independentes.
+
+lambda_reparos_simulado reproduz a ordenação de promoções, preenchimento de folgas e três rodadas de substituições locais do V1+M01 sobre opções abstratas. Não chama v1_codificar, não reconstrói blocos e não mede candidatos reais, bitstreams físicos ou tempo do encoder. Assim, testa adversarialmente regras do seletor, não PSNR de imagem. Foram adicionados snapshots das etapas; os testes M2 passaram com 55 verificações e zero falhas.
+
+### Campanha e resultados agregados
+
+Foram gerados 100.000 IDs distintos (0–99.999), 50.000 por grupo. O SSE seguro do primeiro macrobloco é 20000 + ID, assinatura injetiva. Seed 20261213; gerador LCG de 32 bits: estado = estado*1664525 + 1013904223, usando estado >> 8. Há cinco perfis, com 10.000 instâncias por grupo/perfil: apertado, intermediário, abundante, heterogêneo e empates. A tem duas opções; B até quatro. Cada instância foi gerada uma vez; original/Pareto mantêm custo, SSE e orçamento correspondentes.
+
+O resumo contém 90 linhas por perfil/vista/seletor, cada uma baseada em 10.000 IDs, e não linhas repetidas contadas como novas entradas. As comparações Pareto/original são pareadas sobre 50.000 IDs do grupo B por seletor. A execução concluiu 200.000/200.000 chamadas exatas, sem falhas do oráculo, do seletor ou violações de orçamento. Os histogramas de gaps absolutos/relativos constam do CSV; gap relativo infinito e SSE ótimo zero têm contadores separados. Ambos ocorreram zero vezes.
+
+| Grupo B / vista | Ótimos | Gap SSE médio / máximo | Bits ociosos médios | bpp previsto | Tempo médio (µs) |
+|---|---:|---:|---:|---:|---:|
+| Multiopção original | 80,386% | 677,6 / 64.805 | 29,48 | 0,749862 | 0,706 |
+| Multiopção Pareto | 73,894% | 805,3 / 45.365 | 22,38 | 0,772752 | 0,814 |
+| Helper lambda original | 67,582% | 5.564,4 / 105.382 | 69,45 | 0,625721 | 8,695 |
+| Helper lambda Pareto | 58,640% | 8.620,3 / 105.382 | 66,50 | 0,635209 | 11,693 |
+| Reparos simulados original | 78,166% | 893,0 / 69.113 | 29,41 | 0,750066 | 15,540 |
+| Reparos simulados Pareto | 49,602% | 11.033,5 / 173.071 | 21,99 | 0,774312 | 21,451 |
+| Oráculo original | 100% | 0 / 0 | 26,38 | 0,758934 | 1,357 |
+| Oráculo Pareto | 100% | 0 / 0 | 19,49 | 0,781227 | 3,936 |
+
+No Grupo A, V0, multiopção e reparos foram ótimos em 100%; helper lambda puro em 79,998%, gap médio 2.320,5 e máximo 64.951. Os tempos são clock() de seleção abstrata em C, na máquina local; não estimam tempo no laboratório. Memória não foi medida.
+
+| Seletor no grupo B | Pareto melhora | Empata | Pareto piora |
+|---|---:|---:|---:|
+| Multiopção | 18.193 (36,386%) | 30.811 (61,622%) | 996 (1,992%) |
+| Helper lambda | 11.618 (23,236%) | 34.337 (68,674%) | 4.045 (8,090%) |
+| Lambda + reparos simulados | 13.184 (26,368%) | 26.368 (52,736%) | 10.448 (20,896%) |
+
+Preservar mais pontos traz ganhos em algumas instâncias, mas também regressões. O ótimo matemático permaneceu ótimo em ambas as vistas. A taxa ótima dos reparos caiu de 78,166% para 49,602% e o maior gap subiu de 69.113 para 173.071. Menos bits ociosos e mais bpp em Pareto não significaram menor SSE.
+
+### Localização das perdas
+
+Snapshots por etapa agregam as duas vistas do Grupo B: 100.000 avaliações seletor-vista, correspondentes a 50.000 instâncias distintas.
+
+| Etapa | Gap médio ao ótimo | Delta SSE médio ante a etapa anterior | Casos com SSE pior |
+|---|---:|---:|---:|
+| Helper lambda | 7.092,4 | — | — |
+| Após preenchimento guloso | 36.826,2 | −29.733,8 | 38.947 |
+| Após troca local 1 | 5.963,3 | +30.862,9 | 0 |
+| Após troca local 2 | 5.963,3 | 0 | 0 |
+| Após troca local 3 | 5.963,3 | 0 | 0 |
+
+Delta positivo significa queda no SSE. O preenchimento aceita uma alternativa mais barata para substituir a atual sem exigir melhora do SSE daquele bloco; por isso foi a maior origem medida de perda. A primeira rodada local recuperou a perda líquida média e não piorou nos snapshots. As rodadas 2 e 3 não mudaram o gap médio, o que não prova que nenhum modo tenha mudado.
+
+Propostas para um estudo futuro, sem implementação nesta sessão: impedir que o preenchimento aumente o SSE total; avaliar trocas pelo delta SSE total da solução viável; manter o resultado lambda como incumbente e publicar reparo apenas se não regredir; e impedir que candidatos novos mudem a rota sem benefício de SSE sob o mesmo orçamento. A evidência das imagens oficiais (E2 pior em 37/39) sustenta rejeitar Pareto direto no seletor atual. O resultado favorável do oráculo permanece: expandir candidatos não remove o ótimo, mas não garante comportamento melhor da heurística.
+
+### Arquivos, reprodução e limitações
+
+A campanha determinística guarda resumos/histogramas, contraexemplos completos para os até 40 piores casos por seletor e código suficiente para regenerar todos os IDs; não guarda 100.000 linhas redundantes. Os CSVs são campanha_100k_resumo.csv, campanha_100k_pareto_vs_original.csv, campanha_100k_etapas.csv e campanha_100k_contraexemplos.csv, acompanhados de campanha_100k_resumo.json e manifesto SHA-256. Comandos:
+
+    bash experimentos/marcela_volante_b/m2/rodar_campanha_100k.sh /tmp/volante-m2-100k-repro
+    python3 experimentos/marcela_volante_b/m2/resumir_campanha_100k.py /tmp/volante-m2-100k-repro/resultados
+    python3 experimentos/marcela_volante_b/m2/auditar_oficiais.py <csv> <diretorio-de-artefatos> dados/oficiais
+
+O gerador cobre 4–6 blocos sintéticos, não a escala das imagens. Os tempos são locais e de seleção; memória não medida. Validação humana e aprovação da equipe permanecem pendentes. Nenhum fonte oficial foi alterado.
+
+A decisão continua sendo rejeitar a integração direta de Pareto ao seletor V1 atual, preservar M01 e estudar as regras de preenchimento/troca com garantia explícita de não regressão. Não houve integração oficial.
+
+A reprodução dirigida adicional de 693/991 executou novamente o piloto em /tmp/volante-m2-piloto-auditoria-20261212, sem substituir o CSV histórico no repositório. As métricas permaneceram iguais às já registradas: 693 Pareto multi/helper/reparos em SSE 215.249/255.560/253.781 contra ótimo 183.329; 991 reparos Pareto em 273.555 contra ótimo 118.668, enquanto multi/helper permanecem em 118.668. O novo CSV dirigido tem 384 linhas de dados (mais cabeçalho).
