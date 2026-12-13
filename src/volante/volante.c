@@ -281,7 +281,7 @@ static VolanteErro analisar_detalhado_4x4(const uint8_t pixels[64], unsigned int
     return VOLANTE_OK;
 }
 
-VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels_origem,
+VolanteErro volante_gerar_macrobloco_com_mapas(const uint8_t *pixels_origem,
                                         size_t passo_linha,
                                         unsigned int maxval,
                                         VolanteOpcoesMacrobloco *opcoes_saida, bool otimizar_mapas) {
@@ -372,13 +372,20 @@ VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels_origem,
         return VOLANTE_ERR_INTERNO;
     }
     opcoes.detalhado_valido = true;
-    if (opcoes.interpolado_valido && opcoes.sse_interpolado > opcoes.sse_detalhado) {
-        opcoes.interpolado_valido = false;
-    }
-    if (opcoes.completo_valido && opcoes.sse_completo > opcoes.sse_detalhado) {
-        opcoes.completo_valido = false;
-    }
     *opcoes_saida = opcoes;
+    return VOLANTE_OK;
+}
+
+VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels, size_t passo_linha,
+                                                 unsigned int maxval, VolanteOpcoesMacrobloco *opcoes,
+                                                 bool otimizar_mapas) {
+    VolanteErro erro = volante_gerar_macrobloco_com_mapas(pixels, passo_linha, maxval,
+                                                          opcoes, otimizar_mapas);
+    if (erro != VOLANTE_OK) return erro;
+    /* Preserva a política da referência V4. V5/V6 comparam as opções
+     * viáveis na sua própria fronteira, com os custos reais do formato. */
+    if (opcoes->sse_interpolado > opcoes->sse_detalhado) opcoes->interpolado_valido = false;
+    if (opcoes->sse_completo > opcoes->sse_detalhado) opcoes->completo_valido = false;
     return VOLANTE_OK;
 }
 

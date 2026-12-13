@@ -404,7 +404,7 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
                                 bool planos, bool paletas, BlocoMisto *bloco) {
     Alternativa grade[CUSTO_MAXIMO + 1U];
     uint32_t melhor = UINT32_MAX;
-    VolanteErro erro = volante_analisar_macrobloco_com_mapas(pixels, passo, maxval,
+    VolanteErro erro = volante_gerar_macrobloco_com_mapas(pixels, passo, maxval,
                                                               &bloco->v4, true);
     if (erro != VOLANTE_OK) return erro;
     for (unsigned int i = 0U; i <= CUSTO_MAXIMO; i++) grade[i].sse = UINT32_MAX;

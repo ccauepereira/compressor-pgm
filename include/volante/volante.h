@@ -58,6 +58,11 @@ VolanteErro volante_analisar_macrobloco(const uint8_t *pixels,
                                         unsigned int maxval,
                                         VolanteOpcoesMacrobloco *opcoes_saida);
 
+/* Gera candidatos válidos. A seleção é feita pelo formato que os utiliza. */
+VolanteErro volante_gerar_macrobloco_com_mapas(const uint8_t *pixels, size_t passo_linha,
+                                              unsigned int maxval, VolanteOpcoesMacrobloco *opcoes,
+                                              bool otimizar_mapas);
+
 VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels, size_t passo_linha,
                                                   unsigned int maxval,
                                                   VolanteOpcoesMacrobloco *opcoes,
