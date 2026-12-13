@@ -2,11 +2,9 @@
 """Lote de taxa e distorção com encoder, decoder e avaliador reais."""
 import argparse
 import csv
-import hashlib
 import json
 import math
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path

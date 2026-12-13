@@ -23,7 +23,7 @@
 #include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..15 [--estatisticas]\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..31 [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {

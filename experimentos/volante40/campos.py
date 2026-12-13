@@ -125,7 +125,7 @@ class Campos(Bits):
                 "plano8", "paleta16", "paleta64", "borda")[modo], []
 
 
-def inspecionar(caminho):
+def inspecionar(caminho, por_bloco=None):
     bits = Campos(caminho.read_bytes())
     assinatura = bits.campo("cabecalho", 8)
     versao = bits.campo("cabecalho", 3)
@@ -137,8 +137,12 @@ def inspecionar(caminho):
     flags = bits.campo("cabecalho", 8) if versao == 6 else 0
     if flags & 1:
         bits.campo("ancoras", (lado // 32)**2 * 8)
-    modos = [(bits.v4() if versao == 4 else bits.v5() if versao == 5 else bits.v6(flags))
-             for _ in range((lado // 8)**2)]
+    modos = []
+    for _ in range((lado // 8)**2):
+        inicio = bits.pos
+        modos.append(bits.v4() if versao == 4 else bits.v5() if versao == 5 else bits.v6(flags))
+        if por_bloco is not None:
+            por_bloco.append(bits.pos - inicio)
     padding = bits.texto[bits.pos:]
     assert len(padding) <= 7 and "1" not in padding
     bits.custos["bits_padding"] = len(padding)

@@ -432,12 +432,16 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
         if ((bloco->flags & VOLANTE_PRED_RESIDUAL) != 0U) {
             CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS];
             unsigned int prefixo = custo_uniforme + ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U);
-            residual_analisar(pixels, passo, v4->uniforme.tom, maxval, bloco->coeficientes, opcoes);
-            for (size_t i = 0U; i < sizeof(opcoes) / sizeof(*opcoes); i++) {
-                CandidatoResidual r = opcoes[i];
-                if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
-                unsigned int codigo = ((64U * r.passo + r.ultimo) << 3U) | MISTO_BORDA;
-                registrar(grade, prefixo + r.bits, r.sse, codigo);
+            unsigned int maior_limiar = (bloco->flags & VOLANTE_PRED_ESPARSO) != 0U ? 2U : 0U;
+            for (unsigned int l = 0U; l <= maior_limiar; l++) {
+                residual_analisar(pixels, passo, v4->uniforme.tom, maxval, l, bloco->coeficientes, opcoes);
+                for (size_t i = 0U; i < sizeof(opcoes) / sizeof(*opcoes); i++) {
+                    CandidatoResidual r = opcoes[i];
+                    if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
+                    unsigned int codigo = ((64U * (VOLANTE_RES_PASSOS * l + r.passo) +
+                                             r.ultimo) << 3U) | MISTO_BORDA;
+                    registrar(grade, prefixo + r.bits, r.sse, codigo);
+                }
             }
         }
         if (paletas) {
@@ -687,7 +691,8 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
         if (!residual) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
         erro = predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
         if (erro != BITSTREAM_OK) return erro;
-        return residual_escrever(e, bloco->coeficientes, parametros / 64U, parametros % 64U);
+        return residual_escrever(e, bloco->coeficientes, (parametros / 64U) % VOLANTE_RES_PASSOS,
+                                  parametros % 64U, parametros / (64U * VOLANTE_RES_PASSOS));
     }
     if (modo == MISTO_PALETA_16 || modo == MISTO_PALETA_64) {
         unsigned int p = modo - MISTO_PALETA_16;
@@ -804,7 +809,8 @@ VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
 
 VolanteErro volante_codificar_preditivo(const struct pgm *imagem, FILE *saida,
                                         unsigned int flags, VolanteMedidaMista *medida) {
-    if (flags > VOLANTE_PRED_TODOS) return VOLANTE_ERR_ARGUMENTO;
+    if (flags > VOLANTE_PRED_TODOS || (flags & VOLANTE_PRED_ESPARSO && !(flags & VOLANTE_PRED_RESIDUAL)))
+        return VOLANTE_ERR_ARGUMENTO;
     return codificar(imagem, saida, true, true, true, flags, medida);
 }
 

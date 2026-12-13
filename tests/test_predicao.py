@@ -115,7 +115,7 @@ class PredicaoTest(unittest.TestCase):
                          for y in range(128) for x in range(128))
         cab = b"P5\n128 128\n100\n"
         img.write_bytes(cab + original)
-        for flags in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15):
+        for flags in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15, 24, 30, 31):
             with self.subTest(flags=flags):
                 arquivos = [self.d / f"{flags}-{i}.bin" for i in range(2)]
                 for arq in arquivos:

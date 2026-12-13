@@ -28,9 +28,9 @@ typedef struct {
 } CandidatoResidual;
 
 void residual_analisar(const uint8_t *pixels, size_t salto, uint8_t centro, unsigned int maxval,
-                       int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]);
+                       unsigned int limiar, int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]);
 BitstreamErro residual_escrever(EscritorBits *e, const int16_t coef[64], unsigned int passo,
-                                unsigned int ultimo);
+                                unsigned int ultimo, unsigned int limiar);
 VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, uint8_t centro,
                           uint8_t *destino, size_t salto);
 

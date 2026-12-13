@@ -100,17 +100,23 @@ static uint32_t medir(const uint8_t *pixels, size_t salto, const int64_t acumula
     return sse;
 }
 
+static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int limiar) {
+    int32_t q = arredondar(coef, passo);
+    int32_t limite = (int32_t)limiar;
+    return q < -limite || q > limite ? q : 0;
+}
+
 void residual_analisar(const uint8_t *pixels, size_t salto, uint8_t centro, unsigned int maxval,
-                       int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]) {
+                       unsigned int limiar, int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]) {
     static const uint8_t truncamentos[] = {3U, 6U, 10U, 15U, 21U, 28U, 36U, 45U, 55U, 63U};
-    transformar(pixels, salto, centro, coef);
+    if (limiar == 0U) transformar(pixels, salto, centro, coef);
     for (unsigned int q = 0U; q < VOLANTE_RES_PASSOS; q++) {
         int64_t acumulados[64] = {0};
         int32_t passo = 1 << q;
         unsigned int ultimo = 0U, custo_ultimo = 9U, custo = 9U, i = 1U;
         for (unsigned int t = 0U; t < VOLANTE_RES_TRUNCAMENTOS; t++) {
             for (; i <= truncamentos[t]; i++) {
-                int32_t quantizado = arredondar(coef[i], passo);
+                int32_t quantizado = quantizar_coef(coef[i], passo, limiar);
                 adicionar(acumulados, i, quantizado * passo);
                 custo += custo_coef(quantizado);
                 if (quantizado != 0) {
@@ -137,11 +143,11 @@ static BitstreamErro escrever_coef(EscritorBits *e, int32_t coef) {
 }
 
 BitstreamErro residual_escrever(EscritorBits *e, const int16_t coef[64], unsigned int passo,
-                                unsigned int ultimo) {
+                                unsigned int ultimo, unsigned int limiar) {
     BitstreamErro erro = escrever_bits(e, passo, 3U);
     if (erro == BITSTREAM_OK) erro = escrever_bits(e, ultimo, 6U);
     for (unsigned int i = 1U; i <= ultimo && erro == BITSTREAM_OK; i++) {
-        erro = escrever_coef(e, arredondar(coef[i], 1 << passo));
+        erro = escrever_coef(e, quantizar_coef(coef[i], 1 << passo, limiar));
     }
     return erro;
 }
