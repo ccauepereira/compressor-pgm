@@ -1,0 +1,10 @@
+test_encoder_determinista_com_imagens_pequenas (__main__.TestMisto.test_encoder_determinista_com_imagens_pequenas) ... ok
+test_planos_paletas_e_escape (__main__.TestMisto.test_planos_paletas_e_escape) ... ok
+test_teto_exato_e_um_bit_acima (__main__.TestMisto.test_teto_exato_e_um_bit_acima) ... ok
+test_todos_modos_quadrantes (__main__.TestMisto.test_todos_modos_quadrantes) ... ok
+test_truncamento_padding_maxval_e_mapa_invalido (__main__.TestMisto.test_truncamento_padding_maxval_e_mapa_invalido) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.460s
+
+OK

@@ -1,0 +1,3 @@
+MAPA_TESTE;mapa=3333;custo_api=17;custo_serializado=17;esperado=17
+MAPA_TESTE;mapa=00FF;custo_api=9;custo_serializado=9;esperado=9
+ORACULO_CORTES;amostras_reais=1280;cortes_enumerados=11081;validacoes_classes_vs_enum=11081;fronteiras_h1=2920;fronteiras_h1t=6426

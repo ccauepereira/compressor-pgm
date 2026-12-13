@@ -1,0 +1,81 @@
+make: Entering directory '/tmp/ambtc-s11.nNu14v'
+mkdir -p build
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c apps/encoder.c -o build/encoder.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/interpolacao_mapa.c -o build/interpolacao_mapa.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/formato_volante.c -o build/formato_volante.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/volante.c -o build/volante.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/passarinho.c -o build/passarinho.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/misto.c -o build/misto.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/predicao.c -o build/predicao.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/volante/residual.c -o build/residual.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/formato/bitstream.c -o build/bitstream.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/imagem/pgm.c -o build/pgm.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/ambtc/ambtc.c -o build/ambtc.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c apps/decoder.c -o build/decoder.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c apps/avaliador.c -o build/avaliador.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c src/avaliacao/metricas.c -o build/metricas.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_bitstream.c -o build/test_bitstream.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_pgm.c -o build/test_pgm.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_ambtc.c -o build/test_ambtc.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_volante.c -o build/test_volante.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_volante_lambda.c -o build/test_volante_lambda.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_metricas.c -o build/test_metricas.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_maxval.c -o build/test_maxval.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 -Iinclude -c tests/test_passarinho.c -o build/test_passarinho.o
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/encoder.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o encoder
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/decoder.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o decoder
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/avaliador.o build/metricas.o build/pgm.o -o avaliador -lm
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_bitstream.o build/bitstream.o -o build/test_bitstream
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_pgm.o build/pgm.o -o build/test_pgm
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_ambtc.o build/ambtc.o -o build/test_ambtc
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_volante.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_volante
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_volante_lambda.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_volante_lambda
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_maxval.o build/metricas.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_maxval -lm
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_passarinho.o build/interpolacao_mapa.o build/formato_volante.o build/volante.o build/passarinho.o build/misto.o build/predicao.o build/residual.o build/bitstream.o build/pgm.o build/ambtc.o -o build/test_passarinho
+./build/test_bitstream
+TESTE;MODULO=BITSTREAM;VERIFICACOES=202;FALHAS=0
+./build/test_pgm
+TESTE;MODULO=PGM;VERIFICACOES=109;FALHAS=0;ARQUIVOS=0
+./build/test_ambtc
+TESTE;MODULO=AMBTC;VERIFICACOES=119;FALHAS=0
+./build/test_volante
+gcc -Wall -Wextra -Werror -pedantic -O2 -std=c11 build/test_metricas.o build/metricas.o build/pgm.o -o build/test_metricas -lm
+TESTE;MODULO=VOLANTE;VERIFICACOES=193;FALHAS=0
+./build/test_volante_lambda
+TESTE;MODULO=VOLANTE_LAMBDA;VERIFICACOES=1369;FALHAS=0
+./build/test_maxval
+./build/test_passarinho
+Oraculo: 489/512 otimos; LCG32 semente 0x50534731
+TESTE;MODULO=PASSARINHO;VERIFICACOES=50749;FALHAS=0
+./build/test_metricas
+sintetica_128_mv1_teto_atingido;lado=128;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv1_teto_abaixo;lado=128;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv2_teto_atingido;lado=128;maxval=2;min=0;max=2;maxval_atingido=sim;cabecalho=3B;bytes=2042;psnr_pico255=62.2336;psnr_pico_maxval=20.1234
+sintetica_128_mv2_teto_abaixo;lado=128;maxval=2;min=0;max=1;maxval_atingido=nao;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv15_teto_atingido;lado=128;maxval=15;min=0;max=15;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=43.5783;psnr_pico_maxval=18.9693
+sintetica_128_mv15_teto_abaixo;lado=128;maxval=15;min=0;max=14;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=44.1671;psnr_pico_maxval=19.5581
+sintetica_128_mv100_teto_atingido;lado=128;maxval=100;min=0;max=100;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=27.3377;psnr_pico_maxval=19.2069
+sintetica_128_mv100_teto_abaixo;lado=128;maxval=100;min=0;max=99;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=27.4248;psnr_pico_maxval=19.2940
+sintetica_128_mv180_teto_atingido;lado=128;maxval=180;min=0;max=180;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=22.2384;psnr_pico_maxval=19.2130
+sintetica_128_mv180_teto_abaixo;lado=128;maxval=180;min=0;max=179;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=22.2767;psnr_pico_maxval=19.2513
+sintetica_128_mv254_teto_atingido;lado=128;maxval=254;min=0;max=254;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=19.2390;psnr_pico_maxval=19.2049
+sintetica_128_mv254_teto_abaixo;lado=128;maxval=254;min=0;max=253;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=19.2740;psnr_pico_maxval=19.2399
+sintetica_128_mv255_teto_atingido;lado=128;maxval=255;min=0;max=255;maxval_atingido=sim;cabecalho=2B;bytes=2045;psnr_pico255=19.1806;psnr_pico_maxval=19.1806
+sintetica_128_mv255_teto_abaixo;lado=128;maxval=255;min=0;max=254;maxval_atingido=nao;cabecalho=2B;bytes=2045;psnr_pico255=19.2390;psnr_pico_maxval=19.2390
+sintetica_256_mv1_teto_atingido;lado=256;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv1_teto_abaixo;lado=256;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv2_teto_atingido;lado=256;maxval=2;min=0;max=2;maxval_atingido=sim;cabecalho=3B;bytes=6920;psnr_pico255=72.8912;psnr_pico_maxval=30.7810
+sintetica_256_mv2_teto_abaixo;lado=256;maxval=2;min=0;max=1;maxval_atingido=nao;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv15_teto_atingido;lado=256;maxval=15;min=0;max=15;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=49.7121;psnr_pico_maxval=25.1031
+sintetica_256_mv15_teto_abaixo;lado=256;maxval=15;min=0;max=14;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=50.2824;psnr_pico_maxval=25.6734
+sintetica_256_mv100_teto_atingido;lado=256;maxval=100;min=0;max=100;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=33.8584;psnr_pico_maxval=25.7276
+sintetica_256_mv100_teto_abaixo;lado=256;maxval=100;min=0;max=99;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=33.9441;psnr_pico_maxval=25.8133
+sintetica_256_mv180_teto_atingido;lado=256;maxval=180;min=0;max=180;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=28.7686;psnr_pico_maxval=25.7432
+sintetica_256_mv180_teto_abaixo;lado=256;maxval=180;min=0;max=179;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=28.8157;psnr_pico_maxval=25.7904
+sintetica_256_mv254_teto_atingido;lado=256;maxval=254;min=0;max=254;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=25.7626;psnr_pico_maxval=25.7285
+sintetica_256_mv254_teto_abaixo;lado=256;maxval=254;min=0;max=253;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=25.8063;psnr_pico_maxval=25.7722
+sintetica_256_mv255_teto_atingido;lado=256;maxval=255;min=0;max=255;maxval_atingido=sim;cabecalho=2B;bytes=8187;psnr_pico255=25.7145;psnr_pico_maxval=25.7145
+sintetica_256_mv255_teto_abaixo;lado=256;maxval=255;min=0;max=254;maxval_atingido=nao;cabecalho=2B;bytes=8187;psnr_pico255=25.7626;psnr_pico_maxval=25.7626
+TESTE;MODULO=MAXVAL;VERIFICACOES=434;FALHAS=0;ARQUIVOS=0
+TESTE;MODULO=METRICAS;VERIFICACOES=135;FALHAS=0
+make: Leaving directory '/tmp/ambtc-s11.nNu14v'

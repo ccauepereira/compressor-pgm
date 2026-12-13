@@ -1,0 +1,1 @@
+PASS: limite_dual com AddressSanitizer e UndefinedBehaviorSanitizer (LeakSanitizer desativado)

@@ -1,0 +1,6 @@
+imagem,quadrantes_amostrados,pontos_frente_h1,pontos_frente_h1t,quadrantes_mais_baratos_h1,quadrantes_mais_baratos_h1t,quadrantes_com_J_local_menor_h1,quadrantes_com_J_local_menor_h1t,mediana_bits_economizados_h1,mediana_delta_sse_h1,mediana_bits_economizados_h1t,mediana_delta_sse_h1t
+5.2.10.pgm,256,593,1295,196,252,98,170,5.0,724.5,11.0,5771.5
+4.2.03.pgm,256,734,1349,233,255,156,195,5,795,11,2604
+5.1.10.pgm,256,651,1502,206,256,83,130,5.0,2061.0,13.0,15057.5
+house.pgm,256,672,1451,223,249,62,74,5,20857,15,40088
+ruler.512.pgm,256,256,784,0,170,0,0,0,0,10.0,198400.0

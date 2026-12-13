@@ -1,0 +1,12 @@
+test_borda_deterministica_e_flags (__main__.PredicaoTest.test_borda_deterministica_e_flags) ... ok
+test_busca_por_custo_sem_sintaxe_adicional (__main__.PredicaoTest.test_busca_por_custo_sem_sintaxe_adicional) ... ok
+test_encoder_varia_flags_e_reproduz (__main__.PredicaoTest.test_encoder_varia_flags_e_reproduz) ... ok
+test_residuo_com_base_ambtc_passos_e_grupos (__main__.PredicaoTest.test_residuo_com_base_ambtc_passos_e_grupos) ... ok
+test_residuo_frequencia_horizontal (__main__.PredicaoTest.test_residuo_frequencia_horizontal) ... ok
+test_teto_exato_excedente_e_padding (__main__.PredicaoTest.test_teto_exato_excedente_e_padding) ... ok
+test_tons_residuais_e_mapas_em_grupos (__main__.PredicaoTest.test_tons_residuais_e_mapas_em_grupos) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.322s
+
+OK
