@@ -1,0 +1,19 @@
+{
+  "imagens_finitas": 37,
+  "bits_fisicos_totais": 9306112,
+  "bits_por_campo": {
+    "bits_cabecalho": 888,
+    "bits_ancoras": 72704,
+    "bits_modos": 564505,
+    "bits_tons": 1464338,
+    "bits_mapas": 979350,
+    "bits_residuos": 5425158,
+    "bits_geometria": 799167,
+    "bits_padding": 2
+  },
+  "macroblocos": 145408,
+  "macroblocos_residuais": 82578,
+  "quadrantes_ambtc": 4610,
+  "sse_total": 240661237,
+  "media_psnr": 36.56666440296956
+}

@@ -1,0 +1,30 @@
+--- a/include/volante/residual.h
++++ b/include/volante/residual.h
+@@ -18,7 +18,7 @@
+ #include "volante/predicao.h"
+ 
+ #define VOLANTE_RES_PASSOS 8U
+-#define VOLANTE_RES_TRUNCAMENTOS 10U
++#define VOLANTE_RES_TRUNCAMENTOS 63U
+ 
+ typedef struct {
+     uint16_t bits;
+--- a/src/volante/residual.c
++++ b/src/volante/residual.c
+@@ -166,7 +166,6 @@
+                           unsigned int maxval, unsigned int limiar, unsigned int flags,
+                           const int16_t coef[64],
+                           CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]) {
+-    static const uint8_t truncamentos[] = {3U, 6U, 10U, 15U, 21U, 28U, 36U, 45U, 55U, 63U};
+     unsigned int passos = flags & VOLANTE_PRED_PASSOS_INTERMEDIARIOS ? VOLANTE_RES_PASSOS : 6U;
+     bool testar_grupos = (flags & VOLANTE_PRED_COMPACTAR_RESIDUO) != 0U;
+     for (unsigned int q = 0U; q < passos; q++) {
+@@ -175,7 +174,7 @@
+         int32_t passo = passo_quantizacao(q);
+         unsigned int ultimo = 0U, custo_ultimo = 0U, custo = 0U, i = 1U;
+         for (unsigned int t = 0U; t < VOLANTE_RES_TRUNCAMENTOS; t++) {
+-            for (; i <= truncamentos[t]; i++) {
++            for (; i <= t + 1U; i++) {
+                 int32_t quantizado = quantizar_coef(coef[i], passo, limiar);
+                 quantizados[i] = quantizado;
+                 adicionar(acumulados, i, quantizado * passo);

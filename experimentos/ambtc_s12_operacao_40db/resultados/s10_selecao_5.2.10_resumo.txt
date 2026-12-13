@@ -1,0 +1,9 @@
+lambda_final=471996
+teto_macroblocos=260072
+bits_macroblocos=260072
+sse=20702133
+macroblocos=4096
+soma_bits=260072
+soma_sse=20702133
+quadrantes_emitidos=252
+quadrantes_rd_selecionados=21

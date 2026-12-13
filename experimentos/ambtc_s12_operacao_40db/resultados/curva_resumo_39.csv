@@ -1,0 +1,6 @@
+bpp_mirado,natureza,imagens,finitas,media_psnr_finita,sse_agregado,status_na_taxa_1
+0.75,simulada; sem bitstream,39,37,34.755061864,347824702,não comparado
+1.00,simulada; sem bitstream,39,37,36.566664403,240661237,igual às métricas reais
+1.25,simulada; sem bitstream,39,37,37.987385518,176147982,não comparado
+1.50,simulada; sem bitstream,39,37,39.179136261,132858549,não comparado
+2.00,simulada; sem bitstream,39,37,41.283960226,78604150,não comparado
