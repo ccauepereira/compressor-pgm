@@ -19,8 +19,9 @@ OBJETOS_FORMATOS = $(BUILD_DIR)/formato_a0.o $(BUILD_DIR)/formato_a1.o \
 OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
 	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_a0 $(BUILD_DIR)/test_a1 \
 	$(BUILD_DIR)/test_a2 $(BUILD_DIR)/test_v0 $(BUILD_DIR)/test_v1 \
-	$(BUILD_DIR)/test_volente_btv $(BUILD_DIR)/test_metricas \
-	$(BUILD_DIR)/test_reconstrucao_v0 $(BUILD_DIR)/test_maxval
+	$(BUILD_DIR)/test_v1_lambda $(BUILD_DIR)/test_volente_btv \
+	$(BUILD_DIR)/test_metricas $(BUILD_DIR)/test_reconstrucao_v0 \
+	$(BUILD_DIR)/test_maxval
 OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_FORMATOS) \
 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
@@ -34,8 +35,8 @@ IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*
 
 .PHONY: all check demo benchmark clean help \
 	check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 \
-	check-v0 check-v1 check-volente check-metricas check-reconstrucao \
-	check-maxval check-python validar-imagens \
+	check-v0 check-v1 check-v1-lambda check-volente check-metricas \
+	check-reconstrucao check-maxval check-python validar-imagens \
 	bancada-mapa-parcial check-mapa-parcial
 
 # ---------------------------------------------------------------------------
@@ -79,7 +80,7 @@ $(BUILD_DIR)/ambtc.o: include/ambtc.h
 $(BUILD_DIR)/formato_a0.o: include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/formato_a1.o: src/formato_interno.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/formato_v0.o: src/formato_interno.h include/formato_v0.h include/formato_v1.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
-$(BUILD_DIR)/formato_v1.o: src/formato_interno.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+$(BUILD_DIR)/formato_v1.o: src/formato_interno.h src/formato_v1_lambda.h include/formato_v1.h include/interpolacao_mapa.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/interpolacao_mapa.o: include/interpolacao_mapa.h
 $(BUILD_DIR)/volente_btv.o: include/volente_btv.h
 $(BUILD_DIR)/metricas.o: include/metricas.h include/pgm.h
@@ -101,6 +102,7 @@ $(BUILD_DIR)/test_a1.o: include/formato_a1.h include/formato_a0.h include/ambtc.
 $(BUILD_DIR)/test_a2.o: include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_v0.o: include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_v1.o: include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
+$(BUILD_DIR)/test_v1_lambda.o: src/formato_v1_lambda.h src/formato_interno.h include/formato_v1.h include/formato_v0.h include/interpolacao_mapa.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_volente_btv.o: include/volente_btv.h include/formato_v0.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
 $(BUILD_DIR)/test_metricas.o: include/metricas.h include/pgm.h
 $(BUILD_DIR)/test_reconstrucao_v0.o: include/metricas.h include/formato_v0.h include/volente_btv.h include/formato_a1.h include/formato_a0.h include/ambtc.h include/bitstream.h include/pgm.h
@@ -151,6 +153,9 @@ $(BUILD_DIR)/test_v0: $(BUILD_DIR)/test_v0.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
 $(BUILD_DIR)/test_v1: $(BUILD_DIR)/test_v1.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@
 
+$(BUILD_DIR)/test_v1_lambda: $(BUILD_DIR)/test_v1_lambda.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
+	$(CC) $(CFLAGS) $^ -o $@
+
 $(BUILD_DIR)/test_volente_btv: $(BUILD_DIR)/test_volente_btv.o $(OBJETOS_FORMATOS) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@
 
@@ -187,6 +192,9 @@ check-v0: $(PROGRAMAS) $(BUILD_DIR)/test_v0
 check-v1: $(PROGRAMAS) $(BUILD_DIR)/test_v1
 	./$(BUILD_DIR)/test_v1
 
+check-v1-lambda: $(PROGRAMAS) $(BUILD_DIR)/test_v1_lambda
+	./$(BUILD_DIR)/test_v1_lambda
+
 check-volente: $(PROGRAMAS) $(BUILD_DIR)/test_volente_btv
 	./$(BUILD_DIR)/test_volente_btv
 
@@ -200,7 +208,7 @@ check-maxval: $(BUILD_DIR)/test_maxval
 	./$<
 
 check: check-bitstream check-pgm check-ambtc check-a0 check-a1 check-a2 \
-	check-v0 check-v1 check-volente check-metricas check-reconstrucao check-maxval
+	check-v0 check-v1 check-v1-lambda check-volente check-metricas check-reconstrucao check-maxval
 
 # ---------------------------------------------------------------------------
 # Demonstração e avaliação em lote do conjunto oficial

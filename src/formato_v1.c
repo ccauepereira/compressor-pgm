@@ -13,6 +13,7 @@
 /*********************************************************/
 
 #include "formato_v1.h"
+#include "formato_v1_lambda.h"
 
 #include "formato_interno.h"
 #include "interpolacao_mapa.h"
@@ -610,6 +611,9 @@ static uint64_t selecionar_por_lambda(const V1OpcoesMacrobloco *opcoes,
             if (!valido) {
                 continue;
             }
+            if (sse_por_modo(&opcoes[i], modo) >= opcoes[i].sse_uniforme) {
+                continue;
+            }
             ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
             custo = custo_por_modo(&opcoes[i], modo) - opcoes[i].custo_uniforme;
             score = (double)ganho - lambda * (double)custo;
@@ -626,6 +630,97 @@ static uint64_t selecionar_por_lambda(const V1OpcoesMacrobloco *opcoes,
         }
     }
     return bits_usados;
+}
+
+A1Erro v1_selecionar_lambda_viavel(const V1OpcoesMacrobloco *opcoes,
+                                  size_t quantidade, uint64_t folga_bits,
+                                  V1Modo *modos, uint64_t *bits_saida,
+                                  double *lambda_saida) {
+    V1Modo *modos_viaveis;
+    double inferior = 0.0;
+    double superior = 0.0;
+    uint64_t bits_viaveis;
+
+    if (opcoes == NULL || modos == NULL || bits_saida == NULL ||
+        quantidade == 0U || quantidade > SIZE_MAX / sizeof(*modos_viaveis)) {
+        return A1_ERR_ARGUMENTO;
+    }
+    modos_viaveis = malloc(quantidade * sizeof(*modos_viaveis));
+    if (modos_viaveis == NULL) {
+        return A1_ERR_MEMORIA;
+    }
+
+    for (size_t i = 0U; i < quantidade; i++) {
+        for (V1Modo modo = V1_INTERPOLADO; modo <= V1_DETALHADO_4X4; modo++) {
+            bool valido = modo == V1_INTERPOLADO ? opcoes[i].interpolado_valido :
+                          modo == V1_COMPLETO ? opcoes[i].completo_valido :
+                          opcoes[i].detalhado_valido;
+            uint32_t custo_total;
+            uint32_t custo_adicional;
+            uint64_t ganho;
+            double razao;
+
+            if (!valido || sse_por_modo(&opcoes[i], modo) >= opcoes[i].sse_uniforme) {
+                continue;
+            }
+            custo_total = custo_por_modo(&opcoes[i], modo);
+            if (custo_total < opcoes[i].custo_uniforme) {
+                free(modos_viaveis);
+                return A1_ERR_INTERNO;
+            }
+            custo_adicional = custo_total - opcoes[i].custo_uniforme;
+            ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
+            if (custo_adicional == 0U) {
+                continue;
+            }
+            razao = (double)ganho / (double)custo_adicional;
+            if (razao > superior) {
+                superior = razao;
+            }
+        }
+    }
+
+    /* O ganho SSE de um macrobloco é limitado por 64*255^2. Somar 1.0 torna
+     * o limite estritamente maior que a maior razão sem arredondar ao empate. */
+    superior += 1.0;
+    bits_viaveis = selecionar_por_lambda(opcoes, quantidade, superior, modos);
+    for (unsigned int rodada = 0U; bits_viaveis > folga_bits && rodada < 64U; rodada++) {
+        superior = superior * 2.0 + 1.0;
+        bits_viaveis = selecionar_por_lambda(opcoes, quantidade, superior, modos);
+    }
+    if (bits_viaveis > folga_bits) {
+        free(modos_viaveis);
+        return A1_ERR_INTERNO;
+    }
+    memcpy(modos_viaveis, modos, quantidade * sizeof(*modos_viaveis));
+
+    for (unsigned int rodada = 0U; rodada < 64U; rodada++) {
+        double meio = inferior + (superior - inferior) / 2.0;
+        uint64_t usado;
+
+        if (meio <= inferior || meio >= superior) {
+            break;
+        }
+        usado = selecionar_por_lambda(opcoes, quantidade, meio, modos);
+        if (usado > folga_bits) {
+            inferior = meio;
+        } else {
+            superior = meio;
+            bits_viaveis = usado;
+            memcpy(modos_viaveis, modos, quantidade * sizeof(*modos_viaveis));
+        }
+    }
+
+    memcpy(modos, modos_viaveis, quantidade * sizeof(*modos));
+    free(modos_viaveis);
+    if (bits_viaveis > folga_bits) {
+        return A1_ERR_INTERNO;
+    }
+    *bits_saida = bits_viaveis;
+    if (lambda_saida != NULL) {
+        *lambda_saida = superior;
+    }
+    return A1_OK;
 }
 
 A1Erro v1_codificar_volente(const struct pgm *imagem, FILE *saida) {
@@ -713,39 +808,13 @@ A1Erro v1_codificar_volente(const struct pgm *imagem, FILE *saida) {
         orcamento.bits_base += extras_uniformes;
         orcamento.folga_bits -= extras_uniformes;
     }
-    /* A penalizacao lambda escolhe um unico modo por bloco e aproxima a
-     * solucao de selecao global, evitando que muitos modos baratos expulsem
-     * todos os modos detalhados. */
-    {
-        double inferior = 0.0;
-        double superior = 1.0;
-        for (size_t i = 0U; i < quantidade; i++) {
-            for (V1Modo modo = V1_INTERPOLADO; modo <= V1_DETALHADO_4X4; modo++) {
-                bool valido = modo == V1_INTERPOLADO ? opcoes[i].interpolado_valido :
-                              modo == V1_COMPLETO ? opcoes[i].completo_valido :
-                              opcoes[i].detalhado_valido;
-                uint32_t custo;
-                uint64_t ganho;
-                if (!valido) {
-                    continue;
-                }
-                custo = custo_por_modo(&opcoes[i], modo) - opcoes[i].custo_uniforme;
-                ganho = opcoes[i].sse_uniforme - sse_por_modo(&opcoes[i], modo);
-                if (custo != 0U && (double)ganho / (double)custo > superior) {
-                    superior = (double)ganho / (double)custo;
-                }
-            }
-        }
-        for (unsigned int rodada = 0U; rodada < 64U; rodada++) {
-            double meio = (inferior + superior) / 2.0;
-            uint64_t usado = selecionar_por_lambda(opcoes, quantidade, meio, modos);
-            if (usado > orcamento.folga_bits) {
-                inferior = meio;
-            } else {
-                superior = meio;
-            }
-        }
-        bits_usados = selecionar_por_lambda(opcoes, quantidade, superior, modos);
+    /* A busca começa e permanece com um limite superior cuja seleção cabe
+     * na folga, inclusive quando a penalização encontra razões empatadas. */
+    erro = v1_selecionar_lambda_viavel(opcoes, quantidade, orcamento.folga_bits,
+                                       modos, &bits_usados, NULL);
+    if (erro != A1_OK || bits_usados > orcamento.folga_bits) {
+        erro = A1_ERR_INTERNO;
+        goto liberar;
     }
 
     /* Preenche sobras com candidatos em ordem de ganho por bit. */
