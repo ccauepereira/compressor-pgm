@@ -40,3 +40,17 @@ seletor deve comparar o SSE da reconstrução inteira com saturação,
 e a auditoria deve recalcular SSE a partir do arquivo. A hipótese
 é rejeitada para uma configuração se a qualidade média comparável
 não subir ou se o formato ultrapassar o teto.
+
+## E · Resíduo esparso
+
+Registrada depois de comprovar o resíduo no piloto e antes de testar E.
+A truncagem em zigue-zague elimina todas as frequências depois de um
+ponto. Dentro da faixa mantida, pode ainda custar caro registrar um
+coeficiente pequeno. A extensão compara as opções originais com duas
+variantes que zeram magnitudes quantizadas até 1 ou 2. O decoder já
+sabe ler zeros, portanto não recebe um campo por bloco para o limiar.
+O bit de configuração do experimento ocupa o byte de flags existente.
+Essa busca pode economizar bits em texturas, mas o seletor pode
+combinar os candidatos de forma pior e o tempo pode subir. Comparar
+isoladamente contra a mesma combinação sem E, com os mesmos PGMs e
+os mesmos parâmetros físicos.
