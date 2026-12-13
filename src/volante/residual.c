@@ -271,6 +271,9 @@ static BitstreamErro ler_comprimento(LeitorBits *l, uint32_t *n, bool grupos) {
 
 VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, const uint8_t previsao[64],
                           uint8_t *destino, size_t salto, unsigned int flags) {
+    if (l == NULL || previsao == NULL || destino == NULL || maxval == 0U || maxval > 255U ||
+        salto < 8U || salto > (SIZE_MAX - 7U) / 7U || !predicao_flags_validas(flags))
+        return VOLANTE_ERR_ARGUMENTO;
     uint32_t q, ultimo, grupos = 0U;
     BitstreamErro erro = ler_bits(l, 3U, &q);
     if (erro == BITSTREAM_OK && (flags & VOLANTE_PRED_COMPACTAR_RESIDUO) != 0U) {

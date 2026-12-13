@@ -436,6 +436,8 @@ static void gerar_residuais(const uint8_t *pixels, size_t passo, unsigned int ma
 static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int maxval,
                                 bool planos, bool paletas, BlocoMisto *bloco) {
     Alternativa grade[CUSTO_MAXIMO + 1U];
+    bloco->quantidade = 0U;
+    bloco->opcoes = NULL;
     uint32_t melhor = UINT32_MAX;
     VolanteErro erro = volante_gerar_macrobloco_com_mapas(pixels, passo, maxval,
                                                               &bloco->v4, true);

@@ -1,6 +1,7 @@
 /* Chamadas diretas de biblioteca, sem depender de arquivos malformados. */
 #include "volante/misto.h"
 #include "volante/predicao.h"
+#include "volante/residual.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -43,6 +44,11 @@ int main(void) {
     struct pgm imagem = {0};
     if (volante_decodificar_payload(&l, &c, &imagem) != VOLANTE_ERR_DIMENSOES ||
         imagem.pData != NULL || l.bits_lidos != 0U) falhas++;
+    if (predicao_ler_borda(&l, 0U, 0U, false, pixels, 8U) != VOLANTE_ERR_ARGUMENTO ||
+        predicao_ler_borda(&l, 255U, 0U, false, pixels, 4U) != VOLANTE_ERR_ARGUMENTO ||
+        residual_ler(&l, 256U, pixels, pixels, 8U, 8U) != VOLANTE_ERR_ARGUMENTO ||
+        residual_ler(&l, 255U, pixels, pixels, 4U, 8U) != VOLANTE_ERR_ARGUMENTO ||
+        l.bits_lidos != 0U) falhas++;
     fclose(f);
     printf("Leitores V5/V6, argumentos inválidos: %d falhas\n", falhas);
     return falhas != 0;

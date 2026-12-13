@@ -271,6 +271,9 @@ BordaVolante predicao_analisar_borda(const uint8_t *pixels, size_t passo) {
 
 VolanteErro predicao_ler_borda(LeitorBits *l, unsigned int maxval, uint8_t ancora, bool tons,
                                uint8_t *destino, size_t passo) {
+    if (l == NULL || destino == NULL || maxval == 0U || maxval > 255U ||
+        passo < 8U || passo > (SIZE_MAX - 7U) / 7U || (tons && ancora > maxval))
+        return VOLANTE_ERR_ARGUMENTO;
     uint32_t d, inicio, fim;
     uint8_t t[2];
     BitstreamErro erro = ler_bits(l, 3U, &d);
