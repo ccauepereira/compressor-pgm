@@ -14,6 +14,13 @@
 
 #include "volante/predicao.h"
 
+bool predicao_flags_validas(unsigned int flags) {
+    unsigned int extensoes = VOLANTE_PRED_ESPARSO | VOLANTE_PRED_BASE_AMBTC |
+                             VOLANTE_PRED_PASSOS_INTERMEDIARIOS | VOLANTE_PRED_COMPACTAR_RESIDUO;
+    return flags <= VOLANTE_PRED_TODOS &&
+           ((flags & extensoes) == 0U || (flags & VOLANTE_PRED_RESIDUAL) != 0U);
+}
+
 typedef struct {
     unsigned int codigo, bits;
 } Campo;

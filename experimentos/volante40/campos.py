@@ -104,17 +104,33 @@ class Campos(Bits):
                 raise ValueError("borda ou residual sem sinalização")
             residual = self.campo("modos", 1) if flags & 2 and flags & 8 else bool(flags & 8)
             if residual:
-                self.ton(pred)
+                base = self.campo("modos", 1) if flags & 32 else 0
+                self.tons(2 if base else 1, pred, True)
+                if base:
+                    self.mapa(16, mapas)
                 self.campo("geometria", 3)
-                n = self.campo("geometria", 6)
-                for _ in range(n):
-                    if not self.campo("mapas", 1):
-                        continue
-                    ordem = 0
-                    while not self.campo("mapas", 1):
-                        ordem += 1
-                    self.campo("mapas", ordem + 1)
-                return "residual", []
+                grupos = self.campo("modos", 1) if flags & 128 else 0
+                if not grupos:
+                    n = self.campo("geometria", 6)
+                elif not self.campo("geometria", 1):
+                    n = 1 + self.campo("geometria", 3)
+                elif not self.campo("geometria", 1):
+                    n = 9 + self.campo("geometria", 4)
+                else:
+                    n = self.campo("geometria", 6)
+                i = 0
+                while i < n:
+                    tamanho = min(4, n - i) if grupos else 1
+                    mascara = self.campo("mapas", 1)
+                    if grupos and mascara:
+                        mascara = self.campo("mapas", tamanho)
+                    for _ in range(mascara.bit_count()):
+                        ordem = 0
+                        while not self.campo("mapas", 1):
+                            ordem += 1
+                        self.campo("mapas", ordem + 1)
+                    i += tamanho
+                return ("residual_ambtc" if base else "residual"), []
             self.campo("geometria", 13)
         self.tons((1, 2, 2, 0, 3, 4, 4, 2)[modo], pred, modo not in (4, 7))
         if modo in (1, 2):

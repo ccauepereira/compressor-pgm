@@ -46,12 +46,13 @@ static uint8_t reconstruir_pixel(int64_t acumulado, unsigned int centro, unsigne
     return (uint8_t)((unsigned int)p > maxval ? maxval : (unsigned int)p);
 }
 
-static void transformar(const uint8_t *pixels, size_t salto, uint8_t centro, int16_t coef[64]) {
+void residual_transformar(const uint8_t *pixels, size_t salto, const uint8_t previsao[64],
+                           int16_t coef[64]) {
     int32_t linhas[8][8] = {{0}};
     for (unsigned int y = 0U; y < 8U; y++) {
         for (unsigned int u = 0U; u < 8U; u++) {
             for (unsigned int x = 0U; x < 8U; x++) {
-                linhas[y][u] += ((int32_t)pixels[y * salto + x] - centro) * base[u][x];
+                linhas[y][u] += ((int32_t)pixels[y * salto + x] - previsao[y * 8U + x]) * base[u][x];
             }
         }
     }
@@ -88,12 +89,12 @@ static unsigned int custo_coef(int32_t coef) {
 }
 
 static uint32_t medir(const uint8_t *pixels, size_t salto, const int64_t acumulados[64],
-                       uint8_t centro, unsigned int maxval) {
+                       const uint8_t previsao[64], unsigned int maxval) {
     uint32_t sse = 0U;
     for (unsigned int y = 0U; y < 8U; y++) {
         for (unsigned int x = 0U; x < 8U; x++) {
             int32_t d = (int32_t)pixels[y * salto + x] -
-                reconstruir_pixel(acumulados[y * 8U + x], centro, maxval);
+                reconstruir_pixel(acumulados[y * 8U + x], previsao[y * 8U + x], maxval);
             sse += (uint32_t)(d * d);
         }
     }
@@ -106,17 +107,53 @@ static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int limiar) 
     return q < -limite || q > limite ? q : 0;
 }
 
-void residual_analisar(const uint8_t *pixels, size_t salto, uint8_t centro, unsigned int maxval,
-                       unsigned int limiar, int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]) {
+typedef struct {
+    unsigned int bits;
+    bool grupos;
+} CustoFluxo;
+
+static int32_t passo_quantizacao(unsigned int q) {
+    static const int32_t passos[VOLANTE_RES_PASSOS] = {1, 2, 4, 8, 16, 32, 12, 24};
+    return passos[q];
+}
+
+static unsigned int custo_comprimento(unsigned int n) {
+    if (n <= 8U) return 4U;
+    return n <= 24U ? 6U : 8U;
+}
+
+static CustoFluxo escolher_fluxo(const int32_t coef[64], unsigned int n,
+                                 unsigned int simbolos, bool testar_grupos) {
+    if (!testar_grupos) return (CustoFluxo){6U + simbolos, false};
+    unsigned int bits = custo_comprimento(n);
+    for (unsigned int i = 1U; i <= n; i += 4U) {
+        unsigned int fim = n - i < 4U ? n + 1U : i + 4U;
+        unsigned int custo = 0U;
+        for (unsigned int j = i; j < fim; j++) {
+            if (coef[j] != 0) custo += custo_coef(coef[j]) - 1U;
+        }
+        bits += 1U + (custo != 0U ? fim - i + custo : 0U);
+    }
+    if (bits < 6U + simbolos) return (CustoFluxo){1U + bits, true};
+    return (CustoFluxo){7U + simbolos, false};
+}
+
+size_t residual_analisar(const uint8_t *pixels, size_t salto, const uint8_t previsao[64],
+                          unsigned int maxval, unsigned int limiar, unsigned int flags,
+                          const int16_t coef[64],
+                          CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]) {
     static const uint8_t truncamentos[] = {3U, 6U, 10U, 15U, 21U, 28U, 36U, 45U, 55U, 63U};
-    if (limiar == 0U) transformar(pixels, salto, centro, coef);
-    for (unsigned int q = 0U; q < VOLANTE_RES_PASSOS; q++) {
+    unsigned int passos = flags & VOLANTE_PRED_PASSOS_INTERMEDIARIOS ? VOLANTE_RES_PASSOS : 6U;
+    bool testar_grupos = (flags & VOLANTE_PRED_COMPACTAR_RESIDUO) != 0U;
+    for (unsigned int q = 0U; q < passos; q++) {
         int64_t acumulados[64] = {0};
-        int32_t passo = 1 << q;
-        unsigned int ultimo = 0U, custo_ultimo = 9U, custo = 9U, i = 1U;
+        int32_t quantizados[64];
+        int32_t passo = passo_quantizacao(q);
+        unsigned int ultimo = 0U, custo_ultimo = 0U, custo = 0U, i = 1U;
         for (unsigned int t = 0U; t < VOLANTE_RES_TRUNCAMENTOS; t++) {
             for (; i <= truncamentos[t]; i++) {
                 int32_t quantizado = quantizar_coef(coef[i], passo, limiar);
+                quantizados[i] = quantizado;
                 adicionar(acumulados, i, quantizado * passo);
                 custo += custo_coef(quantizado);
                 if (quantizado != 0) {
@@ -124,39 +161,78 @@ void residual_analisar(const uint8_t *pixels, size_t salto, uint8_t centro, unsi
                     custo_ultimo = custo;
                 }
             }
-            uint32_t sse = medir(pixels, salto, acumulados, centro, maxval);
+            CustoFluxo fluxo = escolher_fluxo(quantizados, ultimo, custo_ultimo, testar_grupos);
+            uint32_t sse = medir(pixels, salto, acumulados, previsao, maxval);
             opcoes[q * VOLANTE_RES_TRUNCAMENTOS + t] =
-                (CandidatoResidual){(uint16_t)custo_ultimo, (uint8_t)q, (uint8_t)ultimo, sse};
+                (CandidatoResidual){(uint16_t)(3U + fluxo.bits), (uint8_t)q, (uint8_t)ultimo, sse};
         }
     }
+    return passos * VOLANTE_RES_TRUNCAMENTOS;
 }
 
-static BitstreamErro escrever_coef(EscritorBits *e, int32_t coef) {
-    BitstreamErro erro = escrever_bits(e, coef != 0, 1U);
-    if (erro != BITSTREAM_OK || coef == 0) return erro;
+static BitstreamErro escrever_magnitude(EscritorBits *e, int32_t coef) {
     unsigned int ordem = ordem_coef(coef);
     unsigned int magnitude = (unsigned int)(coef < 0 ? -coef : coef);
+    BitstreamErro erro = BITSTREAM_OK;
     if (ordem > 0U) erro = escrever_bits(e, 0U, ordem);
     if (erro == BITSTREAM_OK) erro = escrever_bits(e, magnitude, ordem + 1U);
     if (erro == BITSTREAM_OK) erro = escrever_bits(e, coef < 0, 1U);
     return erro;
 }
 
+static BitstreamErro escrever_blocos(EscritorBits *e, const int32_t quantizados[64], unsigned int n) {
+    for (unsigned int i = 1U; i <= n; i += 4U) {
+        unsigned int fim = n - i < 4U ? n + 1U : i + 4U;
+        unsigned int mascara = 0U;
+        for (unsigned int j = i; j < fim; j++) {
+            mascara = (mascara << 1U) | (quantizados[j] != 0);
+        }
+        BitstreamErro erro = escrever_bits(e, mascara != 0U, 1U);
+        if (erro != BITSTREAM_OK) return erro;
+        if (mascara == 0U) continue;
+        erro = escrever_bits(e, mascara, fim - i);
+        if (erro != BITSTREAM_OK) return erro;
+        for (unsigned int j = i; j < fim; j++) {
+            if (quantizados[j] == 0) continue;
+            erro = escrever_magnitude(e, quantizados[j]);
+            if (erro != BITSTREAM_OK) return erro;
+        }
+    }
+    return BITSTREAM_OK;
+}
+
+static BitstreamErro escrever_comprimento(EscritorBits *e, unsigned int n, bool grupos) {
+    if (!grupos) return escrever_bits(e, n, 6U);
+    if (n <= 8U) return escrever_bits(e, n - 1U, 4U);
+    if (n <= 24U) return escrever_bits(e, 32U + n - 9U, 6U);
+    return escrever_bits(e, 192U + n, 8U);
+}
+
 BitstreamErro residual_escrever(EscritorBits *e, const int16_t coef[64], unsigned int passo,
-                                unsigned int ultimo, unsigned int limiar) {
+                                unsigned int ultimo, unsigned int limiar, unsigned int flags) {
+    int32_t quantizados[64];
+    unsigned int simbolos = 0U;
+    for (unsigned int i = 1U; i <= ultimo; i++) {
+        quantizados[i] = quantizar_coef(coef[i], passo_quantizacao(passo), limiar);
+        simbolos += custo_coef(quantizados[i]);
+    }
+    bool testar_grupos = (flags & VOLANTE_PRED_COMPACTAR_RESIDUO) != 0U;
+    CustoFluxo fluxo = escolher_fluxo(quantizados, ultimo, simbolos, testar_grupos);
     BitstreamErro erro = escrever_bits(e, passo, 3U);
-    if (erro == BITSTREAM_OK) erro = escrever_bits(e, ultimo, 6U);
+    if (erro == BITSTREAM_OK && testar_grupos) erro = escrever_bits(e, fluxo.grupos, 1U);
+    if (erro == BITSTREAM_OK) erro = escrever_comprimento(e, ultimo, fluxo.grupos);
+    if (erro != BITSTREAM_OK) return erro;
+    if (fluxo.grupos) return escrever_blocos(e, quantizados, ultimo);
     for (unsigned int i = 1U; i <= ultimo && erro == BITSTREAM_OK; i++) {
-        erro = escrever_coef(e, quantizar_coef(coef[i], 1 << passo, limiar));
+        erro = escrever_bits(e, quantizados[i] != 0, 1U);
+        if (erro == BITSTREAM_OK && quantizados[i] != 0) erro = escrever_magnitude(e, quantizados[i]);
     }
     return erro;
 }
 
-static BitstreamErro ler_coef(LeitorBits *l, int32_t *coef) {
+static BitstreamErro ler_magnitude(LeitorBits *l, int32_t *coef) {
     uint32_t bit, resto = 0U;
-    BitstreamErro erro = ler_bits(l, 1U, &bit);
-    *coef = 0;
-    if (erro != BITSTREAM_OK || bit == 0U) return erro;
+    BitstreamErro erro;
     unsigned int ordem = 0U;
     do {
         erro = ler_bits(l, 1U, &bit);
@@ -175,26 +251,62 @@ static BitstreamErro ler_coef(LeitorBits *l, int32_t *coef) {
     return erro;
 }
 
-VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, uint8_t centro,
-                          uint8_t *destino, size_t salto) {
-    uint32_t q, ultimo;
+static BitstreamErro ler_comprimento(LeitorBits *l, uint32_t *n, bool grupos) {
+    if (!grupos) return ler_bits(l, 6U, n);
+    uint32_t bit;
+    BitstreamErro erro = ler_bits(l, 1U, &bit);
+    if (erro != BITSTREAM_OK) return erro;
+    if (bit == 0U) {
+        erro = ler_bits(l, 3U, n);
+        if (erro == BITSTREAM_OK) *n += 1U;
+        return erro;
+    }
+    erro = ler_bits(l, 1U, &bit);
+    if (erro != BITSTREAM_OK) return erro;
+    erro = ler_bits(l, bit == 0U ? 4U : 6U, n);
+    if (erro == BITSTREAM_OK && bit == 0U) *n += 9U;
+    if (erro == BITSTREAM_OK && bit != 0U && *n < 25U) return BITSTREAM_ERR_VALOR_INVALIDO;
+    return erro;
+}
+
+VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, const uint8_t previsao[64],
+                          uint8_t *destino, size_t salto, unsigned int flags) {
+    uint32_t q, ultimo, grupos = 0U;
     BitstreamErro erro = ler_bits(l, 3U, &q);
-    if (erro == BITSTREAM_OK) erro = ler_bits(l, 6U, &ultimo);
+    if (erro == BITSTREAM_OK && (flags & VOLANTE_PRED_COMPACTAR_RESIDUO) != 0U) {
+        erro = ler_bits(l, 1U, &grupos);
+    }
+    if (erro == BITSTREAM_OK) erro = ler_comprimento(l, &ultimo, grupos != 0U);
+    if (erro == BITSTREAM_ERR_VALOR_INVALIDO) return VOLANTE_ERR_MAPA_NAO_CANONICO;
     if (erro != BITSTREAM_OK) return volante_erro_leitura_bits(erro, VOLANTE_ERR_PAYLOAD_TRUNCADO);
-    if (q >= VOLANTE_RES_PASSOS || ultimo == 0U) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+    if ((q >= 6U && !(flags & VOLANTE_PRED_PASSOS_INTERMEDIARIOS)) || ultimo == 0U)
+        return VOLANTE_ERR_MAPA_NAO_CANONICO;
     int64_t acumulados[64] = {0};
-    for (unsigned int i = 1U; i <= ultimo; i++) {
-        int32_t coef;
-        erro = ler_coef(l, &coef);
-        if (erro == BITSTREAM_ERR_VALOR_INVALIDO) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+    for (unsigned int i = 1U; i <= ultimo;) {
+        unsigned int faltam = ultimo - i + 1U;
+        unsigned int n = grupos ? (faltam < 4U ? faltam : 4U) : 1U;
+        uint32_t mascara;
+        erro = ler_bits(l, 1U, &mascara);
+        if (erro == BITSTREAM_OK && grupos != 0U && mascara != 0U) {
+            erro = ler_bits(l, n, &mascara);
+            if (erro == BITSTREAM_OK && mascara == 0U) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+        }
         if (erro != BITSTREAM_OK) return volante_erro_leitura_bits(erro, VOLANTE_ERR_PAYLOAD_TRUNCADO);
-        coef *= 1 << q;
-        if (coef < -2048 || coef > 2048 || (i == ultimo && coef == 0)) return VOLANTE_ERR_MAPA_NAO_CANONICO;
-        adicionar(acumulados, i, coef);
+        for (unsigned int p = n; p > 0U; p--, i++) {
+            int32_t coef = 0;
+            if ((mascara >> (p - 1U)) & 1U) {
+                erro = ler_magnitude(l, &coef);
+                if (erro == BITSTREAM_ERR_VALOR_INVALIDO) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+                if (erro != BITSTREAM_OK) return volante_erro_leitura_bits(erro, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+            }
+            coef *= passo_quantizacao(q);
+            if (coef < -2048 || coef > 2048 || (i == ultimo && coef == 0)) return VOLANTE_ERR_MAPA_NAO_CANONICO;
+            adicionar(acumulados, i, coef);
+        }
     }
     for (unsigned int y = 0U; y < 8U; y++) {
         for (unsigned int x = 0U; x < 8U; x++) {
-            destino[y * salto + x] = reconstruir_pixel(acumulados[y * 8U + x], centro, maxval);
+            destino[y * salto + x] = reconstruir_pixel(acumulados[y * 8U + x], previsao[y * 8U + x], maxval);
         }
     }
     return VOLANTE_OK;

@@ -109,13 +109,39 @@ class PredicaoTest(unittest.TestCase):
         # Com ambos os recursos, 1 escolhe o resíduo.
         self.decodificar(empacotar(cabecalho(10) + "1111" + transformado[3:] + demais), esperado)
 
+    def test_residuo_com_base_ambtc_passos_e_grupos(self):
+        demais = ("000" + campos(0)) * 255
+        prefixo_pgm = b"P5\n128 128\n255\n"
+
+        def conferir(flags, primeiro, previsor, amplitude):
+            pesos = (126, 106, 71, 25, -25, -71, -106, -126)
+            esperado = bytes(
+                previsor(y) + ((pesos[x] * 91 * amplitude + 32768) // 65536
+                               if pesos[x] >= 0 else -((-pesos[x] * 91 * amplitude + 32768) // 65536))
+                if x < 8 and y < 8 else 0
+                for y in range(128) for x in range(128))
+            self.decodificar(empacotar(cabecalho(flags) + primeiro + demais), prefixo_pgm + esperado)
+
+        # AMBTC 8x8 com mapa reduzido 0x00FF. A faixa alta começa em y=4.
+        # magnitude = 64 codificada em Exp-Golomb positivo, seguida de sinal zero.
+        mag64 = "0000001000000" + "0"
+        conferir(40, "1111" + campos(20, 100, 0, 255) + "0000000011" + mag64,
+                 lambda y: 20 if y < 4 else 100, 64)
+        # q=6 => passo 12, um único coeficiente de magnitude 1 e sinal zero.
+        conferir(72, "111" + campos(50) + "110000001110", lambda y: 50, 12)
+        # Fluxo por grupos: q=0, grupos=1, comprimento curto de 1,
+        # grupo ocupado e máscara 1.
+        conferir(136, "111" + campos(50) + "0001000011" + mag64, lambda y: 50, 64)
+        self.decodificar(empacotar(cabecalho(32) + demais))
+        self.decodificar(empacotar(cabecalho(136) + "111" + campos(50) + "0001000010"))
+
     def test_encoder_varia_flags_e_reproduz(self):
         img = self.d / "teste.pgm"
         original = bytes((3*x + 9*y + 41 * (x % 17 == 3)) % 101
                          for y in range(128) for x in range(128))
         cab = b"P5\n128 128\n100\n"
         img.write_bytes(cab + original)
-        for flags in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15, 24, 30, 31):
+        for flags in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 14, 15, 24, 30, 31, 63, 95, 159, 255):
             with self.subTest(flags=flags):
                 arquivos = [self.d / f"{flags}-{i}.bin" for i in range(2)]
                 for arq in arquivos:

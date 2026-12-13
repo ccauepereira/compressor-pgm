@@ -17,7 +17,7 @@
 
 #include "volante/predicao.h"
 
-#define VOLANTE_RES_PASSOS 6U
+#define VOLANTE_RES_PASSOS 8U
 #define VOLANTE_RES_TRUNCAMENTOS 10U
 
 typedef struct {
@@ -27,11 +27,15 @@ typedef struct {
     uint32_t sse;
 } CandidatoResidual;
 
-void residual_analisar(const uint8_t *pixels, size_t salto, uint8_t centro, unsigned int maxval,
-                       unsigned int limiar, int16_t coef[64], CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]);
+void residual_transformar(const uint8_t *pixels, size_t salto, const uint8_t previsao[64],
+                           int16_t coef[64]);
+size_t residual_analisar(const uint8_t *pixels, size_t salto, const uint8_t previsao[64],
+                          unsigned int maxval, unsigned int limiar, unsigned int flags,
+                          const int16_t coef[64],
+                          CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS]);
 BitstreamErro residual_escrever(EscritorBits *e, const int16_t coef[64], unsigned int passo,
-                                unsigned int ultimo, unsigned int limiar);
-VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, uint8_t centro,
-                          uint8_t *destino, size_t salto);
+                                unsigned int ultimo, unsigned int limiar, unsigned int flags);
+VolanteErro residual_ler(LeitorBits *l, unsigned int maxval, const uint8_t previsao[64],
+                          uint8_t *destino, size_t salto, unsigned int flags);
 
 #endif

@@ -789,7 +789,7 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
         if (grade == 0U || grade > VOLANTE_PRED_MAX_ANCORAS / grade) return VOLANTE_ERR_DIMENSOES;
         BitstreamErro bs = ler_byte(leitor, &flags);
         if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
-        if (flags > VOLANTE_PRED_TODOS || (flags & VOLANTE_PRED_ESPARSO && !(flags & VOLANTE_PRED_RESIDUAL)))
+        if (!predicao_flags_validas(flags))
             return VOLANTE_ERR_MAPA_NAO_CANONICO;
         if ((flags & VOLANTE_PRED_TONS) != 0U) {
             for (size_t i = 0U; i < grade * grade; i++) {

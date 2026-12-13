@@ -55,7 +55,7 @@ typedef struct {
     uint8_t custos[4][QUAD_TOTAL];
     uint8_t plano[4];
     BordaVolante borda;
-    int16_t coeficientes[64];
+    int16_t coeficientes[2][64];
     uint8_t ancora;
     uint8_t flags;
     bool versao6;
@@ -400,6 +400,39 @@ static unsigned int custo_binario(const BlocoMisto *bloco, const MacroblocoVolan
                             reduzido ? 16U : 64U, mapas_compactos(bloco));
 }
 
+static void gerar_residuais(const uint8_t *pixels, size_t passo, unsigned int maxval,
+                             unsigned int custo_uniforme, BlocoMisto *bloco,
+                             Alternativa grade[CUSTO_MAXIMO + 1U]) {
+    bool usar_mapa = (bloco->flags & VOLANTE_PRED_BASE_AMBTC) != 0U;
+    unsigned int maior_limiar = (bloco->flags & VOLANTE_PRED_ESPARSO) != 0U ? 2U : 0U;
+    for (unsigned int base = 0U; base < (usar_mapa ? 2U : 1U); base++) {
+        uint8_t previsao[64];
+        unsigned int prefixo = custo_uniforme;
+        if (base != 0U) {
+            if (!bloco->v4.interpolado_valido) break;
+            if (volante_reconstruir_macrobloco(&bloco->v4.interpolado, previsao, 8U) != VOLANTE_OK)
+                continue;
+            prefixo = custo_binario(bloco, &bloco->v4.interpolado, true);
+        } else {
+            memset(previsao, bloco->v4.uniforme.tom, sizeof(previsao));
+        }
+        prefixo += (unsigned int)usar_mapa + ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U);
+        residual_transformar(pixels, passo, previsao, bloco->coeficientes[base]);
+        for (unsigned int l = 0U; l <= maior_limiar; l++) {
+            CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS];
+            size_t n = residual_analisar(pixels, passo, previsao, maxval, l,
+                                        bloco->flags, bloco->coeficientes[base], opcoes);
+            for (size_t i = 0U; i < n; i++) {
+                CandidatoResidual r = opcoes[i];
+                if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
+                unsigned int grupo = VOLANTE_RES_PASSOS * (3U * base + l) + r.passo;
+                unsigned int codigo = ((64U * grupo + r.ultimo) << 3U) | MISTO_BORDA;
+                registrar(grade, prefixo + r.bits, r.sse, codigo);
+            }
+        }
+    }
+}
+
 static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int maxval,
                                 bool planos, bool paletas, BlocoMisto *bloco) {
     Alternativa grade[CUSTO_MAXIMO + 1U];
@@ -431,19 +464,7 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
                       bloco->borda.sse, MISTO_BORDA);
         }
         if ((bloco->flags & VOLANTE_PRED_RESIDUAL) != 0U) {
-            CandidatoResidual opcoes[VOLANTE_RES_PASSOS * VOLANTE_RES_TRUNCAMENTOS];
-            unsigned int prefixo = custo_uniforme + ((bloco->flags & VOLANTE_PRED_BORDAS) != 0U);
-            unsigned int maior_limiar = (bloco->flags & VOLANTE_PRED_ESPARSO) != 0U ? 2U : 0U;
-            for (unsigned int l = 0U; l <= maior_limiar; l++) {
-                residual_analisar(pixels, passo, v4->uniforme.tom, maxval, l, bloco->coeficientes, opcoes);
-                for (size_t i = 0U; i < sizeof(opcoes) / sizeof(*opcoes); i++) {
-                    CandidatoResidual r = opcoes[i];
-                    if (r.ultimo == 0U || prefixo + r.bits > CUSTO_MAXIMO) continue;
-                    unsigned int codigo = ((64U * (VOLANTE_RES_PASSOS * l + r.passo) +
-                                             r.ultimo) << 3U) | MISTO_BORDA;
-                    registrar(grade, prefixo + r.bits, r.sse, codigo);
-                }
-            }
+            gerar_residuais(pixels, passo, maxval, custo_uniforme, bloco, grade);
         }
         if (paletas) {
             for (unsigned int p = 0U; p < 2U; p++) {
@@ -660,6 +681,17 @@ static VolanteErro escrever_misto(EscritorBits *escritor, const BlocoMisto *bloc
     return VOLANTE_OK;
 }
 
+static BitstreamErro escrever_binario_pred(EscritorBits *e, const BlocoMisto *bloco,
+                                             bool reduzido) {
+    const MacroblocoVolante *mb = reduzido ? &bloco->v4.interpolado : &bloco->v4.completo;
+    uint8_t tons[2] = {mb->tom_baixo, mb->tom_alto};
+    BitstreamErro erro = predicao_escrever_tons(e, tons, 2U, bloco->ancora,
+                                                tons_preditivos(bloco), true);
+    if (erro != BITSTREAM_OK) return erro;
+    return predicao_escrever_mapa(e, reduzido ? mb->mapa_reduzido : mb->mapa_completo,
+                                 reduzido ? 16U : 64U, mapas_compactos(bloco));
+}
+
 static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco) {
     unsigned int codigo = bloco->opcoes[bloco->escolhida].codigo;
     unsigned int modo = codigo & 7U;
@@ -671,13 +703,7 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
         return predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
     }
     if (modo == MISTO_INTERPOLADO || modo == MISTO_COMPLETO) {
-        bool reduzido = modo == MISTO_INTERPOLADO;
-        const MacroblocoVolante *mb = reduzido ? &bloco->v4.interpolado : &bloco->v4.completo;
-        uint8_t tons[2] = {mb->tom_baixo, mb->tom_alto};
-        erro = predicao_escrever_tons(e, tons, 2U, ancora, pred, true);
-        if (erro != BITSTREAM_OK) return erro;
-        return predicao_escrever_mapa(e, reduzido ? mb->mapa_reduzido : mb->mapa_completo,
-                                     reduzido ? 16U : 64U, mapas);
+        return escrever_binario_pred(e, bloco, modo == MISTO_INTERPOLADO);
     }
     if (modo == MISTO_PLANO) {
         return predicao_escrever_tons(e, bloco->plano, 3U, ancora, pred, false);
@@ -690,10 +716,17 @@ static BitstreamErro escrever_predicao(EscritorBits *e, const BlocoMisto *bloco)
             if (erro != BITSTREAM_OK) return erro;
         }
         if (!residual) return predicao_escrever_borda(e, &bloco->borda, ancora, pred);
-        erro = predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
+        unsigned int grupo = parametros / 64U;
+        unsigned int base = grupo / (3U * VOLANTE_RES_PASSOS);
+        if ((bloco->flags & VOLANTE_PRED_BASE_AMBTC) != 0U) {
+            erro = escrever_bits(e, base, 1U);
+            if (erro != BITSTREAM_OK) return erro;
+        }
+        if (base != 0U) erro = escrever_binario_pred(e, bloco, true);
+        else erro = predicao_escrever_tons(e, &bloco->v4.uniforme.tom, 1U, ancora, pred, true);
         if (erro != BITSTREAM_OK) return erro;
-        return residual_escrever(e, bloco->coeficientes, (parametros / 64U) % VOLANTE_RES_PASSOS,
-                                  parametros % 64U, parametros / (64U * VOLANTE_RES_PASSOS));
+        return residual_escrever(e, bloco->coeficientes[base], grupo % VOLANTE_RES_PASSOS,
+                                  parametros % 64U, (grupo / VOLANTE_RES_PASSOS) % 3U, bloco->flags);
     }
     if (modo == MISTO_PALETA_16 || modo == MISTO_PALETA_64) {
         unsigned int p = modo - MISTO_PALETA_16;
@@ -810,7 +843,7 @@ VolanteErro volante_codificar_misto(const struct pgm *imagem, FILE *saida,
 
 VolanteErro volante_codificar_preditivo(const struct pgm *imagem, FILE *saida,
                                         unsigned int flags, VolanteMedidaMista *medida) {
-    if (flags > VOLANTE_PRED_TODOS || (flags & VOLANTE_PRED_ESPARSO && !(flags & VOLANTE_PRED_RESIDUAL)))
+    if (!predicao_flags_validas(flags))
         return VOLANTE_ERR_ARGUMENTO;
     return codificar(imagem, saida, true, true, true, flags, medida);
 }
@@ -917,11 +950,31 @@ VolanteErro volante_ler_misto(LeitorBits *leitor, unsigned int maxval,
     return VOLANTE_OK;
 }
 
+static VolanteErro ler_binario_pred(LeitorBits *l, unsigned int maxval, unsigned int flags,
+                                    uint8_t ancora, bool reduzido, uint8_t *destino, size_t passo) {
+    uint8_t tons[2];
+    VolanteErro erro = predicao_ler_tons(l, tons, 2U, ancora,
+        (flags & VOLANTE_PRED_TONS) != 0U, true, maxval, false);
+    if (erro != VOLANTE_OK) return erro;
+    uint64_t mapa;
+    BitstreamErro bs = predicao_ler_mapa(l, &mapa, reduzido ? 16U : 64U,
+                                          (flags & VOLANTE_PRED_MAPAS) != 0U);
+    if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+    if (tons[0] == tons[1] || mapa == 0U || mapa == (reduzido ? UINT16_MAX : UINT64_MAX)) {
+        return VOLANTE_ERR_MAPA_NAO_CANONICO;
+    }
+    MacroblocoVolante bloco = {
+        .modo = reduzido ? VOLANTE_INTERPOLADO : VOLANTE_COMPLETO,
+        .tom_baixo = tons[0], .tom_alto = tons[1], .mapa_reduzido = (uint16_t)mapa,
+        .mapa_completo = mapa
+    };
+    return volante_reconstruir_macrobloco(&bloco, destino, passo);
+}
+
 VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned int flags,
                                   uint8_t ancora, uint8_t *destino, size_t passo) {
     if (!argumentos_leitura_validos(l, maxval, destino, passo) ||
-        flags > VOLANTE_PRED_TODOS || (flags & VOLANTE_PRED_TONS && ancora > maxval) ||
-        (flags & VOLANTE_PRED_ESPARSO && !(flags & VOLANTE_PRED_RESIDUAL)))
+        !predicao_flags_validas(flags) || (flags & VOLANTE_PRED_TONS && ancora > maxval))
         return VOLANTE_ERR_ARGUMENTO;
     uint32_t modo;
     BitstreamErro bs = ler_bits(l, 3U, &modo);
@@ -940,9 +993,19 @@ VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned i
             if (!borda) return VOLANTE_ERR_MAPA_NAO_CANONICO;
             return predicao_ler_borda(l, maxval, ancora, pred, destino, passo);
         }
-        erro = predicao_ler_tons(l, t, 1U, ancora, pred, true, maxval, false);
+        uint32_t base = 0U;
+        uint8_t previsao[64];
+        if ((flags & VOLANTE_PRED_BASE_AMBTC) != 0U) {
+            bs = ler_bits(l, 1U, &base);
+            if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        }
+        if (base != 0U) erro = ler_binario_pred(l, maxval, flags, ancora, true, previsao, 8U);
+        else {
+            erro = predicao_ler_tons(l, t, 1U, ancora, pred, true, maxval, false);
+            if (erro == VOLANTE_OK) memset(previsao, t[0], sizeof(previsao));
+        }
         if (erro != VOLANTE_OK) return erro;
-        return residual_ler(l, maxval, t[0], destino, passo);
+        return residual_ler(l, maxval, previsao, destino, passo, flags);
     }
     if (modo == MISTO_QUADRANTES) {
         for (unsigned int q = 0U; q < 4U; q++) {
@@ -975,25 +1038,11 @@ VolanteErro volante_ler_preditivo(LeitorBits *l, unsigned int maxval, unsigned i
                 destino[y * passo + x] = pixel_paleta(t, indices, reduzida, x, y);
         return VOLANTE_OK;
     }
-    MacroblocoVolante bloco = {0};
-    erro = predicao_ler_tons(l, t, modo == MISTO_UNIFORME ? 1U : 2U, ancora, pred, true, maxval, false);
-    if (erro != VOLANTE_OK) return erro;
-    if (modo == MISTO_UNIFORME) {
-        bloco.tom = t[0];
-        bloco.modo = VOLANTE_UM_TOM;
-    } else {
-        uint64_t mapa;
-        bool reduzido = modo == MISTO_INTERPOLADO;
-        bs = predicao_ler_mapa(l, &mapa, reduzido ? 16U : 64U, mapas);
-        if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
-        if (t[0] == t[1] || mapa == 0U || mapa == (reduzido ? UINT16_MAX : UINT64_MAX)) {
-            return VOLANTE_ERR_MAPA_NAO_CANONICO;
-        }
-        bloco.modo = reduzido ? VOLANTE_INTERPOLADO : VOLANTE_COMPLETO;
-        bloco.tom_baixo = t[0];
-        bloco.tom_alto = t[1];
-        bloco.mapa_reduzido = (uint16_t)mapa;
-        bloco.mapa_completo = mapa;
+    if (modo != MISTO_UNIFORME) {
+        return ler_binario_pred(l, maxval, flags, ancora, modo == MISTO_INTERPOLADO, destino, passo);
     }
+    erro = predicao_ler_tons(l, t, 1U, ancora, pred, true, maxval, false);
+    if (erro != VOLANTE_OK) return erro;
+    MacroblocoVolante bloco = {.modo = VOLANTE_UM_TOM, .tom = t[0]};
     return volante_reconstruir_macrobloco(&bloco, destino, passo);
 }

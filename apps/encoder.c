@@ -23,7 +23,7 @@
 #include <string.h>
 
 static void imprimir_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..31 [--estatisticas]\n", programa);
+    fprintf(stderr, "Uso: %s <entrada.pgm> <saida.bin> [--passarinho] [--mapas] [--estatisticas] | [--misto | --misto-sem-planos | --misto-sem-paletas] [--estatisticas] | --preditivo=0..255 [--estatisticas]\n", programa);
 }
 
 int main(int argc, char **argv) {
@@ -62,12 +62,12 @@ int main(int argc, char **argv) {
             usar_paletas = strcmp(argv[i], "--misto") == 0;
         } else if (!preditivo && strncmp(argv[i], "--preditivo=", 12U) == 0) {
             const char *opcao = argv[i] + 12;
-            if (strlen(opcao) < 1U || strlen(opcao) > 2U || strspn(opcao, "0123456789") != strlen(opcao)) {
+            if (strlen(opcao) < 1U || strlen(opcao) > 3U || strspn(opcao, "0123456789") != strlen(opcao)) {
                 imprimir_uso(argv[0]);
                 return 1;
             }
             recursos = (unsigned int)strtoul(opcao, NULL, 10);
-            if (recursos > VOLANTE_PRED_TODOS) {
+            if (!predicao_flags_validas(recursos)) {
                 imprimir_uso(argv[0]);
                 return 1;
             }

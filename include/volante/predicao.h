@@ -23,7 +23,10 @@
 #define VOLANTE_PRED_MAPAS 4U
 #define VOLANTE_PRED_RESIDUAL 8U
 #define VOLANTE_PRED_ESPARSO 16U
-#define VOLANTE_PRED_TODOS 31U
+#define VOLANTE_PRED_BASE_AMBTC 32U
+#define VOLANTE_PRED_PASSOS_INTERMEDIARIOS 64U
+#define VOLANTE_PRED_COMPACTAR_RESIDUO 128U
+#define VOLANTE_PRED_TODOS 255U
 #define VOLANTE_PRED_LADO 32U
 #define VOLANTE_PRED_MAX_ANCORAS 1024U
 
@@ -32,6 +35,8 @@ typedef struct {
     uint8_t direcao, inicio, fim;
     uint32_t sse;
 } BordaVolante;
+
+bool predicao_flags_validas(unsigned int flags);
 
 unsigned int predicao_custo_tons(const uint8_t *tons, unsigned int n, uint8_t ancora,
                                bool predizer, bool ordenados);
