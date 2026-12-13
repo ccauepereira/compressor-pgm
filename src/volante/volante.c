@@ -143,6 +143,109 @@ static void mapa_completo_por_media(const uint8_t pixels[64], uint8_t mapa[64]) 
     }
 }
 
+/* Para um mapa binário livre basta testar os cortes entre tons distintos.
+ * As somas prefixadas dão o SSE de cada corte sem reconstruir 64 vezes. */
+static bool otimizar_mapa_completo(const uint8_t pixels[64], MacroblocoVolante *bloco,
+                                  uint64_t *sse) {
+    unsigned int hist[256] = {0};
+    uint64_t soma = 0U, quadrados = 0U, parcial = 0U;
+    unsigned int n = 0U, corte = 0U;
+    bool melhorou = false;
+
+    for (size_t i = 0U; i < 64U; i++) {
+        unsigned int p = pixels[i];
+        hist[p]++;
+        soma += p;
+        quadrados += p * p;
+    }
+    for (unsigned int t = 0U; t < 255U; t++) {
+        uint64_t baixo, alto, erro;
+        if (hist[t] == 0U) continue;
+        n += hist[t];
+        parcial += t * hist[t];
+        if (n == 64U) break;
+        baixo = (parcial + n / 2U) / n;
+        alto = (soma - parcial + (64U - n) / 2U) / (64U - n);
+        erro = quadrados + n * baixo * baixo + (64U - n) * alto * alto -
+               2U * (baixo * parcial + alto * (soma - parcial));
+        if (erro >= *sse) continue;
+        *sse = erro;
+        corte = t;
+        bloco->tom_baixo = (uint8_t)baixo;
+        bloco->tom_alto = (uint8_t)alto;
+        melhorou = true;
+    }
+    if (melhorou) {
+        uint8_t mapa[64];
+        for (size_t i = 0U; i < 64U; i++) mapa[i] = pixels[i] > corte;
+        bloco->modo = VOLANTE_COMPLETO;
+        bloco->mapa_completo = empacotar_mapa64(mapa);
+    }
+    return melhorou;
+}
+
+static bool avaliar_mapa_reduzido(const uint8_t pixels[64], unsigned int maxval,
+                                  const uint8_t reduzido[16], MacroblocoVolante *bloco,
+                                  uint64_t *sse) {
+    uint8_t mapa[64], baixo, alto;
+    uint64_t original, erro;
+    uint16_t codigo = empacotar_mapa16(reduzido);
+
+    mapa_interpolar_4x4_para_8x8(reduzido, mapa);
+    original = empacotar_mapa64(mapa);
+    if (!calcular_tons_e_normalizar(mapa, pixels, maxval, &baixo, &alto)) return false;
+    erro = sse_mapa(pixels, mapa, baixo, alto);
+    if (erro >= *sse) return false;
+    if (empacotar_mapa64(mapa) != original) codigo = (uint16_t)~codigo;
+    *sse = erro;
+    bloco->modo = VOLANTE_INTERPOLADO;
+    bloco->tom_baixo = baixo;
+    bloco->tom_alto = alto;
+    bloco->mapa_reduzido = codigo;
+    bloco->mapa_completo = empacotar_mapa64(mapa);
+    return true;
+}
+
+static void otimizar_mapa_reduzido(const uint8_t pixels[64], unsigned int maxval,
+                                   uint8_t reduzido[16], VolanteOpcoesMacrobloco *op) {
+    uint64_t melhor_sse = op->interpolado_valido ? op->sse_interpolado : op->sse_uniforme;
+    unsigned int soma = 0U;
+    if (op->sse_uniforme == 0U) return;
+    for (size_t i = 0U; i < 64U; i++) soma += pixels[i];
+
+    /* A segunda semente usa as posições mais próximas dos nós bilineares. */
+    for (size_t y = 0U; y < 4U; y++) {
+        for (size_t x = 0U; x < 4U; x++) {
+            reduzido[y * 4U + x] = 64U * pixels[((7U * y + 1U) / 3U) * 8U +
+                                                (7U * x + 1U) / 3U] >= soma;
+        }
+    }
+    if (avaliar_mapa_reduzido(pixels, maxval, reduzido, &op->interpolado, &melhor_sse)) {
+        op->interpolado_valido = true;
+    } else if (op->interpolado_valido) {
+        for (size_t i = 0U; i < 16U; i++) {
+            reduzido[i] = (op->interpolado.mapa_reduzido >> (15U - i)) & 1U;
+        }
+    }
+    for (unsigned int rodada = 0U; rodada < 2U; rodada++) {
+        bool mudou = false;
+        for (size_t i = 0U; i < 16U; i++) {
+            reduzido[i] ^= 1U;
+            if (avaliar_mapa_reduzido(pixels, maxval, reduzido, &op->interpolado, &melhor_sse)) {
+                mudou = true;
+                op->interpolado_valido = true;
+            } else {
+                reduzido[i] ^= 1U;
+            }
+        }
+        if (!mudou) break;
+    }
+    if (op->interpolado_valido) {
+        op->sse_interpolado = melhor_sse;
+        op->custo_interpolado = VOLANTE_BITS_INTERPOLADO;
+    }
+}
+
 static VolanteErro analisar_detalhado_4x4(const uint8_t pixels[64], unsigned int maxval,
                                           MacroblocoVolante *bloco, uint64_t *sse_saida,
                                           uint32_t *custo_saida) {
@@ -178,10 +281,10 @@ static VolanteErro analisar_detalhado_4x4(const uint8_t pixels[64], unsigned int
     return VOLANTE_OK;
 }
 
-VolanteErro volante_analisar_macrobloco(const uint8_t *pixels_origem,
+VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels_origem,
                                         size_t passo_linha,
                                         unsigned int maxval,
-                                        VolanteOpcoesMacrobloco *opcoes_saida) {
+                                        VolanteOpcoesMacrobloco *opcoes_saida, bool otimizar_mapas) {
     uint8_t pixels[64];
     uint8_t mapa[64];
     uint8_t reduzido[16];
@@ -252,6 +355,16 @@ VolanteErro volante_analisar_macrobloco(const uint8_t *pixels_origem,
         opcoes.completo_valido = true;
     }
 
+    if (otimizar_mapas) {
+        uint64_t sse = opcoes.completo_valido ? opcoes.sse_completo : opcoes.sse_uniforme;
+        if (otimizar_mapa_completo(pixels, &opcoes.completo, &sse)) {
+            opcoes.sse_completo = sse;
+            opcoes.custo_completo = VOLANTE_BITS_COMPLETO;
+            opcoes.completo_valido = true;
+        }
+        otimizar_mapa_reduzido(pixels, maxval, reduzido, &opcoes);
+    }
+
     opcoes.detalhado.modo = VOLANTE_DETALHADO_4X4;
     if (analisar_detalhado_4x4(pixels, maxval, &opcoes.detalhado,
                                &opcoes.sse_detalhado,
@@ -267,6 +380,11 @@ VolanteErro volante_analisar_macrobloco(const uint8_t *pixels_origem,
     }
     *opcoes_saida = opcoes;
     return VOLANTE_OK;
+}
+
+VolanteErro volante_analisar_macrobloco(const uint8_t *pixels, size_t passo_linha,
+                                        unsigned int maxval, VolanteOpcoesMacrobloco *opcoes) {
+    return volante_analisar_macrobloco_com_mapas(pixels, passo_linha, maxval, opcoes, false);
 }
 
 VolanteErro volante_calcular_orcamento(size_t lado, bool maxval_explicito,
@@ -689,6 +807,12 @@ VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida) {
 VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE *saida,
                                                   bool usar_passarinho,
                                                   VolanteEstatisticas *estatisticas) {
+    return volante_codificar_com_mapas(imagem, saida, usar_passarinho, false, estatisticas);
+}
+
+VolanteErro volante_codificar_com_mapas(const struct pgm *imagem, FILE *saida,
+                                        bool usar_passarinho, bool otimizar_mapas,
+                                        VolanteEstatisticas *estatisticas) {
     OrcamentoVolante orcamento;
     VolanteOpcoesMacrobloco *opcoes = NULL;
     VolanteModo *modos = NULL;
@@ -729,10 +853,10 @@ VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE
     for (size_t y = 0U; y < (size_t)imagem->c; y += 8U) {
         for (size_t x = 0U; x < (size_t)imagem->c; x += 8U) {
             size_t indice = (y / 8U) * ((size_t)imagem->c / 8U) + x / 8U;
-            erro = volante_analisar_macrobloco(imagem->pData + y * (size_t)imagem->c + x,
+            erro = volante_analisar_macrobloco_com_mapas(imagem->pData + y * (size_t)imagem->c + x,
                                                (size_t)imagem->c,
                                                (unsigned int)imagem->mv,
-                                               &opcoes[indice]);
+                                               &opcoes[indice], otimizar_mapas);
             if (erro != VOLANTE_OK) {
                 goto liberar;
             }

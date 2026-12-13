@@ -58,6 +58,11 @@ VolanteErro volante_analisar_macrobloco(const uint8_t *pixels,
                                         unsigned int maxval,
                                         VolanteOpcoesMacrobloco *opcoes_saida);
 
+VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels, size_t passo_linha,
+                                                  unsigned int maxval,
+                                                  VolanteOpcoesMacrobloco *opcoes,
+                                                  bool otimizar_mapas);
+
 VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opcoes,
                                              size_t quantidade,
                                              uint64_t folga_bits,
@@ -80,6 +85,10 @@ VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida);
 VolanteErro volante_codificar_imagem_experimental(const struct pgm *imagem, FILE *saida,
                                                   bool usar_passarinho,
                                                   VolanteEstatisticas *estatisticas);
+
+VolanteErro volante_codificar_com_mapas(const struct pgm *imagem, FILE *saida,
+                                        bool usar_passarinho, bool otimizar_mapas,
+                                        VolanteEstatisticas *estatisticas);
 
 VolanteErro volante_decodificar_imagem(FILE *entrada, struct pgm *imagem_saida);
 
