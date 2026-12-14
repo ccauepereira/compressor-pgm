@@ -16,29 +16,44 @@
 
 void mapa_interpolar_4x4_para_8x8(const uint8_t reduzido[MAPA_REDUZIDO_BITS],
                                   uint8_t completo[MAPA_COMPLETO_BITS]) {
-    for (unsigned int y = 0U; y < MAPA_COMPLETO_LADO; y++) {
-        unsigned int py = y * (MAPA_REDUZIDO_LADO - 1U);
-        unsigned int y0 = py / (MAPA_COMPLETO_LADO - 1U);
-        unsigned int ry = py % (MAPA_COMPLETO_LADO - 1U);
-        unsigned int y1 = y0 == MAPA_REDUZIDO_LADO - 1U ? y0 : y0 + 1U;
+    enum {
+        ESCALA_INTERPOLACAO = MAPA_COMPLETO_LADO - 1U,
+        DENOMINADOR_INTERPOLACAO = ESCALA_INTERPOLACAO * ESCALA_INTERPOLACAO
+    };
 
-        for (unsigned int x = 0U; x < MAPA_COMPLETO_LADO; x++) {
-            unsigned int px = x * (MAPA_REDUZIDO_LADO - 1U);
-            unsigned int x0 = px / (MAPA_COMPLETO_LADO - 1U);
-            unsigned int rx = px % (MAPA_COMPLETO_LADO - 1U);
-            unsigned int x1 = x0 == MAPA_REDUZIDO_LADO - 1U ? x0 : x0 + 1U;
-            unsigned int c00 = reduzido[y0 * MAPA_REDUZIDO_LADO + x0] != 0U;
-            unsigned int c10 = reduzido[y0 * MAPA_REDUZIDO_LADO + x1] != 0U;
-            unsigned int c01 = reduzido[y1 * MAPA_REDUZIDO_LADO + x0] != 0U;
-            unsigned int c11 = reduzido[y1 * MAPA_REDUZIDO_LADO + x1] != 0U;
-            unsigned int numerador =
-                (7U - rx) * (7U - ry) * c00 +
-                rx * (7U - ry) * c10 +
-                (7U - rx) * ry * c01 +
-                rx * ry * c11;
+    for (unsigned int linha_8x8 = 0U; linha_8x8 < MAPA_COMPLETO_LADO; linha_8x8++) {
+        unsigned int posicao_y_escalada = linha_8x8 * (MAPA_REDUZIDO_LADO - 1U);
+        unsigned int linha_superior_4x4 = posicao_y_escalada / ESCALA_INTERPOLACAO;
+        unsigned int fracao_y = posicao_y_escalada % ESCALA_INTERPOLACAO;
+        unsigned int linha_inferior_4x4 =
+            linha_superior_4x4 == MAPA_REDUZIDO_LADO - 1U
+                ? linha_superior_4x4
+                : linha_superior_4x4 + 1U;
 
-            completo[y * MAPA_COMPLETO_LADO + x] =
-                (uint8_t)(2U * numerador >= 49U ? 1U : 0U);
+        for (unsigned int coluna_8x8 = 0U; coluna_8x8 < MAPA_COMPLETO_LADO; coluna_8x8++) {
+            unsigned int posicao_x_escalada = coluna_8x8 * (MAPA_REDUZIDO_LADO - 1U);
+            unsigned int coluna_esquerda_4x4 = posicao_x_escalada / ESCALA_INTERPOLACAO;
+            unsigned int fracao_x = posicao_x_escalada % ESCALA_INTERPOLACAO;
+            unsigned int coluna_direita_4x4 =
+                coluna_esquerda_4x4 == MAPA_REDUZIDO_LADO - 1U
+                    ? coluna_esquerda_4x4
+                    : coluna_esquerda_4x4 + 1U;
+            unsigned int canto_superior_esquerdo =
+                reduzido[linha_superior_4x4 * MAPA_REDUZIDO_LADO + coluna_esquerda_4x4] != 0U;
+            unsigned int canto_superior_direito =
+                reduzido[linha_superior_4x4 * MAPA_REDUZIDO_LADO + coluna_direita_4x4] != 0U;
+            unsigned int canto_inferior_esquerdo =
+                reduzido[linha_inferior_4x4 * MAPA_REDUZIDO_LADO + coluna_esquerda_4x4] != 0U;
+            unsigned int canto_inferior_direito =
+                reduzido[linha_inferior_4x4 * MAPA_REDUZIDO_LADO + coluna_direita_4x4] != 0U;
+            unsigned int numerador_interpolado =
+                (ESCALA_INTERPOLACAO - fracao_x) * (ESCALA_INTERPOLACAO - fracao_y) * canto_superior_esquerdo +
+                fracao_x * (ESCALA_INTERPOLACAO - fracao_y) * canto_superior_direito +
+                (ESCALA_INTERPOLACAO - fracao_x) * fracao_y * canto_inferior_esquerdo +
+                fracao_x * fracao_y * canto_inferior_direito;
+
+            completo[linha_8x8 * MAPA_COMPLETO_LADO + coluna_8x8] =
+                (uint8_t)(2U * numerador_interpolado >= DENOMINADOR_INTERPOLACAO ? 1U : 0U);
         }
     }
 }
