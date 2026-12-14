@@ -35,17 +35,17 @@ static uint16_t mascara_bit_posicao_4x4(size_t indice) {
 }
 
 static void ordenar_pixels_bloco_4x4(uint8_t ordenado[AMBTC_PIXELS_BLOCO_4X4]) {
-    size_t i;
+    size_t indice;
 
-    for (i = 1U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
-        uint8_t chave = ordenado[i];
-        size_t j = i;
+    for (indice = 1U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
+        uint8_t chave = ordenado[indice];
+        size_t posicao = indice;
 
-        while (j > 0U && ordenado[j - 1U] > chave) {
-            ordenado[j] = ordenado[j - 1U];
-            j--;
+        while (posicao > 0U && ordenado[posicao - 1U] > chave) {
+            ordenado[posicao] = ordenado[posicao - 1U];
+            posicao--;
         }
-        ordenado[j] = chave;
+        ordenado[posicao] = chave;
     }
 }
 
@@ -53,9 +53,9 @@ static uint32_t calcular_sse_grupo(uint32_t soma,
                                    uint32_t soma_quadrados,
                                    uint32_t quantidade,
                                    uint8_t tom) {
-    uint32_t c = (uint32_t)tom;
-    uint32_t termo_positivo = soma_quadrados + (quantidade * c * c);
-    uint32_t termo_cruzado = 2U * c * soma;
+    uint32_t tom_do_grupo = (uint32_t)tom;
+    uint32_t termo_positivo = soma_quadrados + (quantidade * tom_do_grupo * tom_do_grupo);
+    uint32_t termo_cruzado = 2U * tom_do_grupo * soma;
 
     return termo_positivo - termo_cruzado;
 }
@@ -74,12 +74,12 @@ AmbtcErro ambtc_calcular_sse_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4
         uint8_t bit = 0U;
         int32_t original = (int32_t)pixels[indice];
         int32_t reconstruido;
-        int32_t dif;
+        int32_t diferenca;
 
         ambtc_obter_bit_mapa_4x4(bloco->mapa, indice, &bit);
         reconstruido = (bit != 0U) ? (int32_t)bloco->tom_alto : (int32_t)bloco->tom_baixo;
-        dif = original - reconstruido;
-        sse += (uint32_t)(dif * dif);
+        diferenca = original - reconstruido;
+        sse += (uint32_t)(diferenca * diferenca);
     }
 
     *sse_saida = sse;
@@ -136,32 +136,32 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
     BlocoAMBTC4x4 melhor_bloco = {0U, 0U, 0U};
     uint32_t melhor_sse = 0U;
     uint32_t soma_total = 0U;
-    uint32_t soma_quad_total = 0U;
+    uint32_t soma_quadrados_total = 0U;
     uint32_t soma_baixo = 0U;
-    uint32_t soma_quad_baixo = 0U;
+    uint32_t soma_quadrados_baixos = 0U;
     uint8_t melhor_tom_alto = 0U;
     uint8_t melhor_tom_baixo = 0U;
     uint8_t melhor_limiar = 0U;
     int encontrou_corte_melhor = 0;
-    int uniforme = 1;
-    size_t i;
+    int bloco_uniforme = 1;
+    size_t indice;
     AmbtcErro erro;
 
     if (pixels == NULL || bloco_saida == NULL) {
         return AMBTC_ERR_ARGUMENTO;
     }
 
-    for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
-        uint32_t valor = (uint32_t)pixels[i];
-        if (pixels[i] != pixels[0]) {
-            uniforme = 0;
+    for (indice = 0U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
+        uint32_t valor = (uint32_t)pixels[indice];
+        if (pixels[indice] != pixels[0]) {
+            bloco_uniforme = 0;
         }
-        ordenado[i] = pixels[i];
+        ordenado[indice] = pixels[indice];
         soma_total += valor;
-        soma_quad_total += valor * valor;
+        soma_quadrados_total += valor * valor;
     }
 
-    if (uniforme != 0) {
+    if (bloco_uniforme != 0) {
         bloco_saida->tom_alto = pixels[0];
         bloco_saida->tom_baixo = pixels[0];
         bloco_saida->mapa = 0xFFFFU;
@@ -179,27 +179,27 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
 
     ordenar_pixels_bloco_4x4(ordenado);
 
-    for (i = 1U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
-        uint32_t anterior = (uint32_t)ordenado[i - 1U];
+    for (indice = 1U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
+        uint32_t anterior = (uint32_t)ordenado[indice - 1U];
         soma_baixo += anterior;
-        soma_quad_baixo += anterior * anterior;
+        soma_quadrados_baixos += anterior * anterior;
 
-        if (ordenado[i - 1U] < ordenado[i]) {
-            uint32_t qtd_baixo = (uint32_t)i;
-            uint32_t qtd_alto = AMBTC_PIXELS_BLOCO_4X4 - qtd_baixo;
+        if (ordenado[indice - 1U] < ordenado[indice]) {
+            uint32_t quantidade_baixa = (uint32_t)indice;
+            uint32_t quantidade_alta = AMBTC_PIXELS_BLOCO_4X4 - quantidade_baixa;
             uint32_t soma_alto = soma_total - soma_baixo;
-            uint32_t soma_quad_alto = soma_quad_total - soma_quad_baixo;
-            uint8_t tom_baixo = arredondar_media_inteira(soma_baixo, qtd_baixo);
-            uint8_t tom_alto = arredondar_media_inteira(soma_alto, qtd_alto);
+            uint32_t soma_quadrados_altos = soma_quadrados_total - soma_quadrados_baixos;
+            uint8_t tom_baixo = arredondar_media_inteira(soma_baixo, quantidade_baixa);
+            uint8_t tom_alto = arredondar_media_inteira(soma_alto, quantidade_alta);
             uint32_t sse_candidato =
-                calcular_sse_grupo(soma_baixo, soma_quad_baixo, qtd_baixo, tom_baixo) +
-                calcular_sse_grupo(soma_alto, soma_quad_alto, qtd_alto, tom_alto);
+                calcular_sse_grupo(soma_baixo, soma_quadrados_baixos, quantidade_baixa, tom_baixo) +
+                calcular_sse_grupo(soma_alto, soma_quadrados_altos, quantidade_alta, tom_alto);
 
             if (sse_candidato < melhor_sse) {
                 melhor_sse = sse_candidato;
                 melhor_tom_alto = tom_alto;
                 melhor_tom_baixo = tom_baixo;
-                melhor_limiar = ordenado[i];
+                melhor_limiar = ordenado[indice];
                 encontrou_corte_melhor = 1;
             }
         }
@@ -208,9 +208,9 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
     if (encontrou_corte_melhor != 0) {
         uint16_t mapa = 0U;
 
-        for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
-            if (pixels[i] >= melhor_limiar) {
-                mapa = (uint16_t)(mapa | mascara_bit_posicao_4x4(i));
+        for (indice = 0U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
+            if (pixels[indice] >= melhor_limiar) {
+                mapa = (uint16_t)(mapa | mascara_bit_posicao_4x4(indice));
             }
         }
 
