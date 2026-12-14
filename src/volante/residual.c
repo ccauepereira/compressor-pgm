@@ -32,15 +32,18 @@ static const uint8_t zigzag[64] = {
     58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63
 };
 
-static int32_t arredondar(int64_t n, int32_t divisor) {
-    if (n < 0) return -(int32_t)((-n + divisor / 2) / divisor);
-    return (int32_t)((n + divisor / 2) / divisor);
+static int32_t arredondar(int64_t valor_ponderado, int32_t divisor) {
+    if (valor_ponderado < 0) return -(int32_t)((-valor_ponderado + divisor / 2) / divisor);
+    return (int32_t)((valor_ponderado + divisor / 2) / divisor);
 }
 
-static uint8_t reconstruir_pixel(int64_t acumulado, unsigned int centro, unsigned int maxval) {
-    int32_t p = (int32_t)centro + arredondar(acumulado, 65536);
-    if (p < 0) return 0U;
-    return (uint8_t)((unsigned int)p > maxval ? maxval : (unsigned int)p);
+static uint8_t reconstruir_pixel(int64_t acumulado_coeficientes, unsigned int pixel_base,
+                                unsigned int maxval) {
+    int32_t pixel_reconstruido = (int32_t)pixel_base + arredondar(acumulado_coeficientes, 65536);
+    if (pixel_reconstruido < 0) return 0U;
+    return (uint8_t)((unsigned int)pixel_reconstruido > maxval
+                         ? maxval
+                         : (unsigned int)pixel_reconstruido);
 }
 
 void residual_transformar(const uint8_t *pixels, size_t salto, const uint8_t previsao[64],
@@ -71,18 +74,18 @@ static void adicionar(int64_t acumulados[64], unsigned int i, int32_t coef) {
     }
 }
 
-static unsigned int ordem_coef(int32_t coef) {
-    unsigned int magnitude = (unsigned int)(coef < 0 ? -coef : coef);
-    unsigned int ordem = 0U;
+static unsigned int ordem_coef(int32_t coeficiente) {
+    unsigned int magnitude = (unsigned int)(coeficiente < 0 ? -coeficiente : coeficiente);
+    unsigned int ordem_magnitude = 0U;
     while (magnitude > 1U) {
         magnitude >>= 1U;
-        ordem++;
+        ordem_magnitude++;
     }
-    return ordem;
+    return ordem_magnitude;
 }
 
-static unsigned int custo_coef(int32_t coef) {
-    return coef == 0 ? 1U : 3U + 2U * ordem_coef(coef);
+static unsigned int custo_coef(int32_t coeficiente) {
+    return coeficiente == 0 ? 1U : 3U + 2U * ordem_coef(coeficiente);
 }
 
 static uint32_t medir(const uint8_t *pixels, size_t salto, const int64_t acumulados[64],
@@ -98,10 +101,12 @@ static uint32_t medir(const uint8_t *pixels, size_t salto, const int64_t acumula
     return sse;
 }
 
-static uint32_t custo_lagrangiano(unsigned int coef, unsigned int q, int32_t passo,
-                                 unsigned int peso) {
-    int32_t erro = (int32_t)coef - (int32_t)q * passo;
-    return 4U * (uint32_t)(erro * erro) + peso * custo_coef((int32_t)q);
+static uint32_t custo_lagrangiano(unsigned int magnitude_coeficiente, unsigned int indice_quantizado,
+                                  int32_t passo, unsigned int peso) {
+    int32_t erro_quantizacao = (int32_t)magnitude_coeficiente -
+                               (int32_t)indice_quantizado * passo;
+    return 4U * (uint32_t)(erro_quantizacao * erro_quantizacao) +
+           peso * custo_coef((int32_t)indice_quantizado);
 }
 
 static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int criterio) {
@@ -128,13 +133,13 @@ static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int criterio
 }
 
 typedef struct {
-    unsigned int bits;
+    unsigned int quantidade_bits;
     bool grupos;
 } CustoFluxo;
 
-static int32_t passo_quantizacao(unsigned int q) {
+static int32_t passo_quantizacao(unsigned int indice_passo) {
     static const int32_t passos[VOLANTE_RES_PASSOS] = {1, 2, 4, 8, 16, 32, 12, 24};
-    return passos[q];
+    return passos[indice_passo];
 }
 
 static unsigned int custo_comprimento(unsigned int n) {
@@ -148,16 +153,16 @@ static CustoFluxo escolher_fluxo(const int32_t coef[64], unsigned int n,
 
     unsigned int literal = 6U + simbolos - (final_implicito && n != 0U);
     if (!testar_grupos) return (CustoFluxo){literal, false};
-    unsigned int bits = custo_comprimento(n);
+    unsigned int quantidade_bits = custo_comprimento(n);
     for (unsigned int i = 1U; i <= n; i += 4U) {
         unsigned int fim = n - i < 4U ? n + 1U : i + 4U;
         unsigned int custo = 0U;
         for (unsigned int j = i; j < fim; j++) {
             if (coef[j] != 0) custo += custo_coef(coef[j]) - 1U;
         }
-        bits += 1U + (custo != 0U ? fim - i + custo : 0U);
+        quantidade_bits += 1U + (custo != 0U ? fim - i + custo : 0U);
     }
-    if (bits < literal) return (CustoFluxo){1U + bits, true};
+    if (quantidade_bits < literal) return (CustoFluxo){1U + quantidade_bits, true};
     return (CustoFluxo){1U + literal, false};
 }
 
@@ -173,23 +178,24 @@ size_t residual_analisar_sintaxe(
         int64_t acumulados[64] = {0};
         int32_t quantizados[64];
         int32_t passo = passo_quantizacao(q);
-        unsigned int ultimo = 0U, custo_ultimo = 0U, custo = 0U, i = 1U;
+        unsigned int ultimo = 0U, custo_ultimo = 0U, custo_acumulado = 0U, i = 1U;
         for (unsigned int t = 0U; t < VOLANTE_RES_TRUNCAMENTOS; t++) {
             for (; i <= truncamentos[t]; i++) {
                 int32_t quantizado = quantizar_coef(coef[i], passo, limiar);
                 quantizados[i] = quantizado;
                 adicionar(acumulados, i, quantizado * passo);
-                custo += custo_coef(quantizado);
+                custo_acumulado += custo_coef(quantizado);
                 if (quantizado != 0) {
                     ultimo = i;
-                    custo_ultimo = custo;
+                    custo_ultimo = custo_acumulado;
                 }
             }
             CustoFluxo fluxo = escolher_fluxo(quantizados, ultimo, custo_ultimo, testar_grupos,
                                              final_implicito);
             uint32_t sse = medir(pixels, salto, acumulados, previsao, maxval);
             opcoes[q * VOLANTE_RES_TRUNCAMENTOS + t] =
-                (CandidatoResidual){(uint16_t)(3U + fluxo.bits), (uint8_t)q, (uint8_t)ultimo, sse};
+                (CandidatoResidual){(uint16_t)(3U + fluxo.quantidade_bits), (uint8_t)q,
+                                    (uint8_t)ultimo, sse};
         }
     }
     return passos * VOLANTE_RES_TRUNCAMENTOS;
