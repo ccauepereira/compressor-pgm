@@ -22,11 +22,3 @@ Data: 14/12/2026. Revisão feita lendo o arquivo (não foi aberto visualmente no
 | 28 | Cita "lote histórico com 39 PGMs", enquanto o resto do material usa 37. Está marcado como histórico, mas pode confundir na defesa. | Não (dado histórico) |
 | 12, 13, ... | Alterna os nomes "AC/0" e "`0xAC`/0" para o mesmo formato. | Não (só estilo) |
 | 28–30 | Seções sem número depois da seção 19 ("Roteiro de estudo"); a ordem fica estranha. | Não (só organização) |
-
-## Arquivo corrigido
-
-`notebook_estudos_corrigido.ipynb` (nesta pasta) tem só as correções marcadas como "Sim". Para usar, substitua `docs/estudo/notebook_estudos.ipynb` por ele.
-
-## O que continua pendente
-
-A **inspeção visual** no Jupyter e no GitHub (fórmulas LaTeX, tabelas e a figura) ainda precisa ser feita por alguém da equipe. A conferência acima é só estrutural.
