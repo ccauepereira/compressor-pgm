@@ -63,7 +63,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Valida e decodifica o bitstream inteiro antes de tocar no destino PGM. */
     arquivo_entrada = fopen(caminho_entrada, "rb");
     if (arquivo_entrada == NULL) {
         fprintf(stderr, "Erro ao abrir bitstream '%s' para leitura.\n", caminho_entrada);
@@ -81,7 +80,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Grava o PGM em temporario proprio para preservar eventual destino preexistente. */
     erro_dec = volante_abrir_temporario(caminho_saida, "volante_dec_tmp",
                                         &caminho_temp, &arquivo_temp);
     if (erro_dec != VOLANTE_OK) {

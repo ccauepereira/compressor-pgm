@@ -6,7 +6,6 @@ from pathlib import Path
 
 FONTE = Path("ferramentas/remover_comentarios.c")
 
-
 class RemoverComentariosTest(unittest.TestCase):
     def compilar_ferramenta(self, pasta: Path) -> Path:
         ferramenta = pasta / "remover"
@@ -108,14 +107,12 @@ int main(void) {
                 self.assertNotIn("fim sem quebra", saida.read_text())
                 self.compilar_e_rodar(d, saida, f"prog_{idx}")
 
-            # Comentario de bloco aberto deve falhar com codigo diferente de zero.
             invalido = d / "invalido.c"
             saida_inv = d / "saida_inv.c"
             invalido.write_text("int main(void) { /* aberto\n")
             res = subprocess.run([str(ferramenta), str(invalido), str(saida_inv)],
                                  capture_output=True)
             self.assertNotEqual(res.returncode, 0)
-
 
 if __name__ == "__main__":
     unittest.main()

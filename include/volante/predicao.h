@@ -34,7 +34,7 @@
 #define VOLANTE_PRED_MAX_ANCORAS 1024U
 
 typedef struct {
-    uint8_t tom[2]; /* primeiro fora da faixa, segundo dentro */
+    uint8_t tom[2];
     uint8_t direcao, inicio, fim;
     uint32_t sse;
 } BordaVolante;

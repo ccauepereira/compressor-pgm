@@ -5,25 +5,20 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 import unittest
 
-
 def campo(v, n):
     return f"{v:0{n}b}"
 
-
 def campos(*valores):
     return "".join(campo(v, 8) for v in valores)
-
 
 def empacotar(bits):
     bits += "0" * (-len(bits) % 8)
     return bytes(int(bits[i:i+8], 2) for i in range(0, len(bits), 8))
 
-
 def cabecalho(flags, maxval=255):
     if maxval == 255:
         return campos(0xAB, 0xC2, flags)
     return campos(0xAB, 0xC3, maxval, flags)
-
 
 class PredicaoTest(unittest.TestCase):
     def setUp(self):
@@ -48,9 +43,7 @@ class PredicaoTest(unittest.TestCase):
         return b""
 
     def test_tons_residuais_e_mapas_em_grupos(self):
-        # Âncora 20. 0+110 => +2; 10+11001 => +9; 11+literal => 100.
-        # No 4º bloco tons 20 e 30. Mapa interpolado com duas linhas
-        # de 0 e duas de 1, escrito como quatro nibbles uniformes.
+
         bits = cabecalho(5, 100) + campos(*([20] * 16))
         bits += "000" + "0110" + "000" + "1011001" + "000" + "11" + campos(100)
         bits += "001" + "0100" + "01010" + "1" + "00" * 2 + "01" * 2
@@ -63,7 +56,7 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(bits), esperado)
 
     def test_borda_deterministica_e_flags(self):
-        # Direção 0 é x. A faixa de largura 1 está apenas em x=2.
+
         borda = "111000" + campo(2, 5) * 2 + campos(17, 80)
         plano = "100" + campos(50, 128, 128)
         normal = "000" + campos(11)
@@ -95,8 +88,7 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(cabecalho(1, 100) + campos(*([0] * 16)) + "0000000"))
 
     def test_residuo_frequencia_horizontal(self):
-        # Frequência (u=1,v=0), centro 50, q=0, coeficiente +64.
-        # Define a magnitude como 0000001000000, depois sinal 0.
+
         transformado = "111" + campos(50) + "000" + "000001" + "1" + "0000001000000" + "0"
         demais = ("000" + campos(0)) * 255
         bits = cabecalho(8) + transformado + demais
@@ -106,7 +98,7 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(bits), esperado)
         self.decodificar(empacotar(cabecalho(8) + "111" + campos(50) + "111" + "000001"))
         self.decodificar(empacotar(cabecalho(8) + "111" + campos(50) + "000" + "000001" + "0"))
-        # Com ambos os recursos, 1 escolhe o resíduo.
+
         self.decodificar(empacotar(cabecalho(10) + "1111" + transformado[3:] + demais), esperado)
 
     def test_residuo_com_base_ambtc_passos_e_grupos(self):
@@ -122,15 +114,12 @@ class PredicaoTest(unittest.TestCase):
                 for y in range(128) for x in range(128))
             self.decodificar(empacotar(cabecalho(flags) + primeiro + demais), prefixo_pgm + esperado)
 
-        # AMBTC 8x8 com mapa reduzido 0x00FF. A faixa alta começa em y=4.
-        # magnitude = 64 codificada em Exp-Golomb positivo, seguida de sinal zero.
         mag64 = "0000001000000" + "0"
         conferir(40, "1111" + campos(20, 100, 0, 255) + "0000000011" + mag64,
                  lambda y: 20 if y < 4 else 100, 64)
-        # q=6 => passo 12, um único coeficiente de magnitude 1 e sinal zero.
+
         conferir(72, "111" + campos(50) + "110000001110", lambda y: 50, 12)
-        # Fluxo por grupos: q=0, grupos=1, comprimento curto de 1,
-        # grupo ocupado e máscara 1.
+
         conferir(136, "111" + campos(50) + "0001000011" + mag64, lambda y: 50, 64)
         self.decodificar(empacotar(cabecalho(32) + demais))
         self.decodificar(empacotar(cabecalho(136) + "111" + campos(50) + "0001000010"))
@@ -139,7 +128,7 @@ class PredicaoTest(unittest.TestCase):
         demais = ("000" + campos(0)) * 255
         v7 = campos(0xAB, 0xE2, 8)
         prefixo = "111" + campos(50) + "000000001"
-        # +64 horizontal em q=0. O primeiro zero depois de ultimo é da magnitude.
+
         coef = "00000010000000"
         bits = empacotar(v7 + prefixo + coef + demais)
         linha = [61, 59, 56, 52, 48, 44, 41, 39]
@@ -152,15 +141,15 @@ class PredicaoTest(unittest.TestCase):
         self.decodificar(empacotar(v7 + "111" + campos(50) + "000000000" + demais))
         self.decodificar(empacotar(v7 + "111" + campos(50) + "111000001" + coef + demais))
         self.decodificar(empacotar(v7 + prefixo + "0000"))
-        # 2049 tem prefixo válido, mas ultrapassa a amplitude máxima.
+
         self.decodificar(empacotar(v7 + prefixo + "0" * 11 + campo(2049, 12) + "0" + demais))
-        # O único grupo tem comprimento 1 e sua máscara marca o último como zero.
+
         v7_grupos = campos(0xAB, 0xE2, 136)
         parcial_invalido = "111" + campos(50) + "000" + "1" + "0000" + "1" + "0"
         self.decodificar(empacotar(v7_grupos + parcial_invalido + demais))
         self.decodificar(bits[:-1])
         self.decodificar(bits + b"\0")
-        # O fluxo tem padding; um bit extra aceso deve ser rejeitado.
+
         self.decodificar(bits[:-1] + bytes([bits[-1] | 1]))
 
     def test_v7_roundtrip_e_custo_com_e_sem_grupos(self):
@@ -229,7 +218,6 @@ class PredicaoTest(unittest.TestCase):
                 self.assertTrue(rec.read_bytes().startswith(cab))
                 sse = sum((a-b)**2 for a, b in zip(original, rec.read_bytes()[len(cab):], strict=True))
                 self.assertEqual(sse, int(stats["sse_depois"]))
-
 
 if __name__ == "__main__":
     unittest.main()

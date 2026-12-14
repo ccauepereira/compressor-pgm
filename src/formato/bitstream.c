@@ -22,7 +22,6 @@ static bool valor_cabe_nos_bits(uint32_t valor, unsigned int quantidade_bits) {
         return true;
     }
 
-    // Cauê: para 1..31 bits, o maior valor representavel e (2^quantidade_bits) - 1.
     return valor < (UINT32_C(1) << quantidade_bits);
 }
 
@@ -42,7 +41,7 @@ static BitstreamErro carregar_proximo_byte(LeitorBits *leitor) {
     int byte_lido = fgetc(leitor->arquivo);
 
     if (byte_lido == EOF) {
-        // Cauê: diferencia erro real de E/S de leitura truncada por fim de arquivo.
+
         if (ferror(leitor->arquivo) != 0) {
             leitor->ultimo_erro = BITSTREAM_ERR_IO;
             return BITSTREAM_ERR_IO;
@@ -103,11 +102,9 @@ BitstreamErro escrever_bits(EscritorBits *escritor,
         return BITSTREAM_ERR_VALOR_INVALIDO;
     }
 
-    // Cauê: grava do bit mais significativo para o menos significativo (MSB-first).
     for (indice = quantidade_bits; indice > 0U; indice--) {
         uint8_t bit = (uint8_t)((valor >> (indice - 1U)) & 1U);
 
-        // Cauê: junta os bits recebidos no acumulador ate formar um byte.
         escritor->byte_atual = (uint8_t)((escritor->byte_atual << 1U) | bit);
         escritor->bits_usados++;
         escritor->bits_escritos++;
@@ -145,7 +142,6 @@ BitstreamErro alinhar_escritor_byte(EscritorBits *escritor) {
         return BITSTREAM_OK;
     }
 
-    // Cauê: desloca o byte parcial a esquerda para preencher os bits baixos com zero.
     bits_faltantes = 8U - escritor->bits_usados;
     escritor->byte_atual = (uint8_t)(escritor->byte_atual << bits_faltantes);
 
@@ -178,7 +174,6 @@ BitstreamErro finalizar_escritor(EscritorBits *escritor) {
         return erro;
     }
 
-    // Cauê: descarrega o buffer de saida para detectar falhas de E/S antes do fclose.
     if (fflush(escritor->arquivo) == EOF || ferror(escritor->arquivo) != 0) {
         escritor->ultimo_erro = BITSTREAM_ERR_IO;
         escritor->finalizado = true;
@@ -245,7 +240,6 @@ BitstreamErro ler_bits(LeitorBits *leitor,
             }
         }
 
-        // Cauê: retira o bit mais significativo disponivel e monta o campo lido.
         bit = ((uint32_t)leitor->byte_atual >> (leitor->bits_restantes - 1U)) & 1U;
         leitor->bits_restantes--;
         leitor->bits_lidos++;
@@ -289,7 +283,6 @@ BitstreamErro alinhar_leitor_byte(LeitorBits *leitor) {
         return BITSTREAM_ERR_ESTADO;
     }
 
-    // Cauê: todos os bits restantes de preenchimento ate o fim do byte devem ser zero.
     while (leitor->bits_restantes > 0U) {
         uint8_t bit = (uint8_t)(((unsigned int)leitor->byte_atual >> (leitor->bits_restantes - 1U)) & 1U);
         leitor->bits_restantes--;
@@ -318,7 +311,6 @@ BitstreamErro finalizar_leitor(LeitorBits *leitor, bool exigir_fim_arquivo) {
         return BITSTREAM_ERR_ESTADO;
     }
 
-    // Cauê: confere padding antes de procurar sobra para nao sobrescrever erro de padding.
     erro = alinhar_leitor_byte(leitor);
     if (erro != BITSTREAM_OK) {
         leitor->finalizado = true;

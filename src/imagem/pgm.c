@@ -20,7 +20,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Limite recomendado pela especificacao Netpbm para linhas em P2. */
 #define PGM_P2_MAX_LINHA 70U
 
 static ErroPGM consumir_lf_se_presente(FILE *arquivo, bool *encontrou) {
@@ -38,7 +37,6 @@ static ErroPGM consumir_lf_se_presente(FILE *arquivo, bool *encontrou) {
 static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha, int *fim) {
     int c;
 
-    // Cauê: na especificacao PGM, comentarios terminam em LF ou CR.
     do {
         c = fgetc(arquivo);
     } while (c != '\n' && c != '\r' && c != EOF);
@@ -100,7 +98,6 @@ static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida, bool *cabecalho
         return PGM_FORMATO;
     }
 
-    // Cauê: exige delimitador valido apos P2/P5 (rejeita NUL ou sufixos).
     separador = fgetc(arquivo);
     if (separador == EOF) {
         return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
@@ -137,7 +134,6 @@ static ErroPGM ler_numero(FILE *arquivo,
         return erro;
     }
 
-    // Cauê: consome todo o token ate espaco, '#' ou EOF, rejeitando NUL e nao-digitos.
     while (c != EOF && !isspace((unsigned char)c) && c != '#') {
         if (c < '0' || c > '9') {
             invalido = true;
@@ -213,8 +209,7 @@ static ErroPGM ler_cabecalho_pgm(FILE *arquivo, struct pgm *imagem) {
     imagem->c = (int)colunas;
     imagem->r = (int)linhas;
     imagem->mv = (int)maximo;
-    // So trata CRLF apos maxval se a linha da assinatura ja usar CRLF.
-    // Nos demais P5, um LF que segue o separador CR pode ser o primeiro pixel.
+
     if (imagem->tipo == PGM_FORMATO_P5 && cabecalho_crlf && separador == '\r') {
         bool encontrou_lf;
         return consumir_lf_se_presente(arquivo, &encontrou_lf);
@@ -258,7 +253,7 @@ static ErroPGM ler_raster_p2(FILE *arquivo, struct pgm *imagem, size_t quantidad
 }
 
 static ErroPGM verificar_excedente_p5(FILE *arquivo) {
-    // Cauê: quatro imagens oficiais e cinco exemplos possuem um unico LF apos o raster.
+
     int c = fgetc(arquivo);
 
     if (c == '\n') {
@@ -315,7 +310,6 @@ static ErroPGM escrever_raster_p2(FILE *arquivo,
         unsigned int digitos = pixel >= 100U ? 3U : (pixel >= 10U ? 2U : 1U);
         bool fim_fileira = ((i + 1U) % (size_t)imagem->c) == 0U;
 
-        // Cauê: mantem linhas P2 dentro do limite de 70 caracteres do Netpbm.
         if (largura_linha > 0U && largura_linha + 1U + digitos > PGM_P2_MAX_LINHA) {
             if (fputc('\n', arquivo) == EOF) {
                 return PGM_IO;
@@ -483,7 +477,6 @@ ErroPGM pgm_escrever(const char *caminho, const struct pgm *imagem, int formato)
         erro = PGM_IO;
     }
 
-    // Cauê: remove arquivo parcial se a gravacao falhar apos a abertura.
     if (erro != PGM_OK) {
         remove(caminho);
     }

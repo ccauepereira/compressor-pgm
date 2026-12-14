@@ -110,7 +110,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Valida integralmente a entrada PGM antes de abrir qualquer arquivo de saida. */
     readPGMImage(&imagem, caminho_entrada);
     if (imagem.pData == NULL) {
         return 1;
@@ -125,7 +124,6 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* Grava em temporario proprio para nao destruir um arquivo preexistente em erro. */
     erro = volante_abrir_temporario(caminho_saida,
                                     "volante_enc_tmp",
                                     &caminho_temp,

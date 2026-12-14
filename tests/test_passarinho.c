@@ -49,13 +49,12 @@ static uint64_t oraculo(const PassarinhoBloco *blocos, size_t quantidade, uint64
 
 static void trocas_manuais(void) {
     const PassarinhoBloco blocos[] = {
-        {{{100U, 11U}, {75U, 43U}}}, /* modo uniforme com escape */
+        {{{100U, 11U}, {75U, 43U}}},
         {{{100U, 11U}, {40U, 43U}}}
     };
     VolanteModo selecao[] = {VOLANTE_INTERPOLADO, VOLANTE_UM_TOM};
     PassarinhoResultado res = {0};
-    /* Cabeçalho de 24 bits + 43 + 11. A promoção custa os 32 bits
-     * liberados pelo doador e o SSE total cai de 175 para 140. */
+
     CONFERE(passarinho_refinar(blocos, 2U, 24U, 78U, 32U, selecao, &res) == VOLANTE_OK);
     CONFERE(res.bits_antes == 78U && res.bits_depois == 78U);
     CONFERE(res.sse_antes == 175U && res.sse_depois == 140U && res.trocas_duplas == 1U);
@@ -158,8 +157,7 @@ static void fluxo_real(unsigned int maxval) {
     if (f == NULL) {
         return;
     }
-    /* Imagem plana: opção uniforme exata. Em 255 usa escape; 180 usa
-     * cabeçalho explícito. Em ambos os casos testamos o fluxo real. */
+
     uint64_t bits = maxval == 255U ? 16U + 256U * 11U : 24U + 256U * 9U;
     CONFERE(volante_codificar_imagem_experimental(&imagem, f, true, &e) == VOLANTE_OK);
     CONFERE(e.selecao.bits_antes == bits && e.selecao.bits_depois == bits && e.selecao.convergiu);
@@ -204,7 +202,7 @@ static void campanha(void) {
         }
         CONFERE(r.convergiu && sse == r.sse_depois && custo == r.bits_depois);
         CONFERE(exato <= sse && sse <= 140U && custo <= teto);
-        /* Enumeração independente de qualquer mudança de até dois blocos. */
+
         for (size_t i = 0U; i < 4U; i++) {
             for (size_t j = i + 1U; j < 4U; j++) {
                 uint64_t outros_bits = custo - blocos[i].modo[modos[i]].bits -
@@ -244,7 +242,7 @@ static void economias_da_auditoria(void) {
         {{{40U, 10U}, {10U, 20U}}},
         {{{5U, 10U}, {10U, 20U}}}
     };
-    /* O terceiro bloco libera a folga antes de o primeiro pedir bits. */
+
     modos[0] = VOLANTE_UM_TOM;
     modos[1] = modos[2] = VOLANTE_INTERPOLADO;
     CONFERE(passarinho_refinar(b2, 3U, 0U, 50U, 1U, modos, &r) == VOLANTE_OK);
@@ -262,7 +260,7 @@ static void cascata_raster(void) {
         blocos[i].modo[VOLANTE_INTERPOLADO] = (PassarinhoOpcao){1000U - 10U * (i + 1U), 43U};
     }
     modos[0] = VOLANTE_INTERPOLADO;
-    /* Cabe uma única promoção. A escolha avança só um bloco por rodada. */
+
     CONFERE(passarinho_refinar(blocos, 36U, 0U, 358U, 32U, modos, &r) == VOLANTE_OK);
     CONFERE(!r.convergiu && r.rodadas == 32U && r.trocas_duplas == 32U);
     CONFERE(r.sse_depois == 35670U && r.bits_depois == 358U && modos[32] == VOLANTE_INTERPOLADO);

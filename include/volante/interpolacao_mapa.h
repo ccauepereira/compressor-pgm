@@ -22,9 +22,6 @@
 #define MAPA_REDUZIDO_BITS 16U
 #define MAPA_COMPLETO_BITS 64U
 
-/* Expande uma grade binaria 4x4 para 8x8 por interpolacao bilinear inteira.
- * Os pontos da grade reduzida ficam nas coordenadas 0, 7/3, 14/3 e 7.
- * O limiar e >= 0,5, inclusive nos empates. */
 void mapa_interpolar_4x4_para_8x8(const uint8_t reduzido[MAPA_REDUZIDO_BITS],
                                   uint8_t completo[MAPA_COMPLETO_BITS]);
 

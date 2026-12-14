@@ -331,7 +331,6 @@ VolanteErro volante_erro_leitura_bits(BitstreamErro erro, VolanteErro erro_eof) 
     return VOLANTE_ERR_ARGUMENTO;
 }
 
-/* Novo espaço experimental de versões; não consome outro código em AB. */
 #define ASSINATURA_MAPA_AMBTC 0xACU
 #define SUBVERSAO_MAPA_AMBTC 0U
 

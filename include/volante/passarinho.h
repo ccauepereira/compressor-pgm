@@ -22,7 +22,7 @@
 
 typedef struct {
     uint64_t sse;
-    uint32_t bits; /* Zero indica modo indisponível. */
+    uint32_t bits;
 } PassarinhoOpcao;
 
 typedef struct {
@@ -36,13 +36,11 @@ typedef struct {
     uint64_t bits_depois;
     size_t trocas_simples;
     size_t trocas_duplas;
-    size_t economias; /* Subconjunto das trocas simples. */
+    size_t economias;
     unsigned int rodadas;
-    bool convergiu; /* Houve uma rodada completa sem mudança. */
+    bool convergiu;
 } PassarinhoResultado;
 
-/* O cabeçalho já está em bits_fixos. Os custos dos modos são totais.
- * A entrada precisa ser viável. Com rodada_limite = 0, apenas mede a seleção. */
 VolanteErro passarinho_refinar(const PassarinhoBloco *blocos, size_t quantidade,
                               uint64_t bits_fixos, uint64_t limite_bits,
                               unsigned int rodada_limite, VolanteModo *modos,

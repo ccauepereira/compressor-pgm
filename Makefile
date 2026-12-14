@@ -4,17 +4,14 @@ LDFLAGS = -lm
 EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
 .DEFAULT_GOAL := all
 
-# Trabalho Final: compressor de imagens PGM com AMBTC e VOLANTE (Categoria B, <= 1 bpp).
 BUILD_DIR = build
 INC_DIR = include
 
 PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
 
-# Configuracao escolhida para entrega (mapa compacto com residuo opcional no VOLANTE).
 ENCODER_FLAGS ?= --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos
 BENCH_PARAM ?= ambtc_mapa_D
 
-# Objetos compartilhados pelo encoder, decoder e pelas suites de teste.
 OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
 OBJETOS_VOLANTE = $(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/formato_volante.o \
 	$(BUILD_DIR)/volante.o $(BUILD_DIR)/passarinho.o $(BUILD_DIR)/misto.o $(BUILD_DIR)/predicao.o $(BUILD_DIR)/residual.o
@@ -26,7 +23,6 @@ OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_VOLANTE) \
 	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
 	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
 
-# Padroes de demonstracao e avaliacao em lote.
 DEMO_IMG ?= $(if $(wildcard dados/oficiais/house.pgm),dados/oficiais/house.pgm,$(firstword $(wildcard dados/oficiais/*.pgm dados/exemplos/*.pgm)))
 BENCH_DIR ?= dados/oficiais
 IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
@@ -34,10 +30,6 @@ IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*
 .PHONY: all run test check demo demo-v4 benchmark benchmark-v4 apresentacao clean help \
 	check-bitstream check-pgm check-ambtc check-volante \
 	check-volante-lambda check-metricas check-maxval check-passarinho validar-imagens
-
-# ---------------------------------------------------------------------------
-# Alvos principais
-# ---------------------------------------------------------------------------
 
 all: $(PROGRAMAS)
 
@@ -57,10 +49,6 @@ help:
 	@echo "  make benchmark-v4    - avalia a referencia historica sem flags adicionais em build/benchmark-v4/"
 	@echo "  make demo-v4         - demonstra a referencia historica sem flags adicionais em build/demo-v4/"
 	@echo "  make validar-imagens - valida leitura PGM e preservacao de maxval nas imagens em dados/"
-
-# ---------------------------------------------------------------------------
-# Compilacao separada dos modulos organizados por responsabilidade
-# ---------------------------------------------------------------------------
 
 $(BUILD_DIR):
 	mkdir -p $@
@@ -119,7 +107,6 @@ $(BUILD_DIR)/test_metricas.o: include/avaliacao/metricas.h include/imagem/pgm.h
 $(BUILD_DIR)/test_maxval.o: include/avaliacao/metricas.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/imagem/pgm.h
 $(BUILD_DIR)/test_passarinho.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
 
-# Linkedicao dos tres executaveis principais.
 encoder$(EXE): $(BUILD_DIR)/encoder.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
 	$(CC) $(CFLAGS) $^ -o $@
 
@@ -138,10 +125,6 @@ encoder: encoder$(EXE)
 decoder: decoder$(EXE)
 avaliador: avaliador$(EXE)
 endif
-
-# ---------------------------------------------------------------------------
-# Suites de verificacao em C e Python
-# ---------------------------------------------------------------------------
 
 $(BUILD_DIR)/test_bitstream: $(BUILD_DIR)/test_bitstream.o $(BUILD_DIR)/bitstream.o
 	$(CC) $(CFLAGS) $^ -o $@
@@ -196,10 +179,6 @@ check: check-bitstream check-pgm check-ambtc check-volante check-volante-lambda 
 
 test: check
 	python3 -m unittest discover -s tests -v
-
-# ---------------------------------------------------------------------------
-# Demonstracao e avaliacao em lote (configuracao escolhida, <= 1 bpp)
-# ---------------------------------------------------------------------------
 
 run: $(PROGRAMAS)
 	@if [ -z "$(DEMO_IMG)" ] || [ ! -f "$(DEMO_IMG)" ]; then \
@@ -271,10 +250,6 @@ benchmark: $(PROGRAMAS)
 		printf "CSV completo: %s\n", "$(BUILD_DIR)/benchmark/resultados.csv"; \
 	}' "$(BUILD_DIR)/benchmark/resultados.csv"
 
-# ---------------------------------------------------------------------------
-# Referencia historica anterior (encoder sem flags adicionais)
-# ---------------------------------------------------------------------------
-
 demo-v4: $(PROGRAMAS)
 	@if [ -z "$(DEMO_IMG)" ] || [ ! -f "$(DEMO_IMG)" ]; then \
 		echo "Nenhuma imagem PGM encontrada para demonstracao."; exit 1; \
@@ -325,10 +300,6 @@ benchmark-v4: $(PROGRAMAS)
 		printf "CSV completo: %s\n", "$(BUILD_DIR)/benchmark-v4/resultados.csv"; \
 	}' "$(BUILD_DIR)/benchmark-v4/resultados.csv"
 
-# ---------------------------------------------------------------------------
-# Copia limpa para apresentacao (sem comentarios no corpo, cabecalho preservado)
-# ---------------------------------------------------------------------------
-
 apresentacao: $(BUILD_DIR)/remover_comentarios$(EXE)
 	@set -e; \
 	rm -rf $(BUILD_DIR)/apresentacao; \
@@ -352,7 +323,6 @@ validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_maxval
 	./$(BUILD_DIR)/test_pgm $(IMAGENS_VALIDACAO)
 	./$(BUILD_DIR)/test_maxval $(IMAGENS_VALIDACAO)
 
-# Remove apenas executaveis e temporarios em build/ (preserva dados/, resultados/ e saidas/).
 clean:
 	rm -rf $(BUILD_DIR)/demo $(BUILD_DIR)/demo-v4 $(BUILD_DIR)/benchmark $(BUILD_DIR)/benchmark-v4 \
 		$(BUILD_DIR)/apresentacao $(BUILD_DIR)/execucao.*

@@ -14,7 +14,6 @@
 
 #include "ambtc/ambtc.h"
 
-/* Soma maxima de 16 pixels de 8 bits: 16 * 255 = 4080 (cabe em uint32_t). */
 static uint32_t somar_pixels_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4]) {
     uint32_t soma = 0U;
     size_t indice;
@@ -26,22 +25,15 @@ static uint32_t somar_pixels_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4
     return soma;
 }
 
-/*
- * Arredonda soma / quantidade para o inteiro mais proximo usando apenas
- * inteiros. Em empate exato (resto == quantidade / 2 com quantidade par),
- * arredonda para cima.
- */
 static uint8_t arredondar_media_inteira(uint32_t soma, uint32_t quantidade) {
     return (uint8_t)((soma + (quantidade / 2U)) / quantidade);
 }
 
-/* Converte o indice linear (0..15) na mascara do bit correspondente (15..0). */
 static uint16_t mascara_bit_posicao_4x4(size_t indice) {
     unsigned int deslocamento = (unsigned int)(AMBTC_PIXELS_BLOCO_4X4 - 1U - indice);
     return (uint16_t)(1U << deslocamento);
 }
 
-/* Ordena uma copia local de 16 pixels em ordem crescente sem alterar a entrada. */
 static void ordenar_pixels_bloco_4x4(uint8_t ordenado[AMBTC_PIXELS_BLOCO_4X4]) {
     size_t i;
 
@@ -57,13 +49,6 @@ static void ordenar_pixels_bloco_4x4(uint8_t ordenado[AMBTC_PIXELS_BLOCO_4X4]) {
     }
 }
 
-/*
- * Calcula SSE exato de um grupo com soma S, soma de quadrados Q, quantidade n
- * e tom inteiro c:
- *   SSE = (Q + n * c * c) - (2 * c * S)
- * Em 4x4 com amostras em 0..255, Q + n*c*c <= 2.080.800 (cabe em uint32_t) e
- * Q + n*c*c >= 2*c*S sempre, evitando subtracao negativa em inteiros sem sinal.
- */
 static uint32_t calcular_sse_grupo(uint32_t soma,
                                    uint32_t soma_quadrados,
                                    uint32_t quantidade,
@@ -121,7 +106,6 @@ AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4]
     for (indice = 0U; indice < AMBTC_PIXELS_BLOCO_4X4; indice++) {
         uint32_t pixel = (uint32_t)pixels[indice];
 
-        // Compara os pixels com a media sem usar ponto flutuante (16 * pixel >= soma).
         if (pixel * AMBTC_PIXELS_BLOCO_4X4 >= soma_total) {
             mapa = (uint16_t)(mapa | mascara_bit_posicao_4x4(indice));
             soma_altos += pixel;
@@ -132,7 +116,6 @@ AmbtcErro ambtc_codificar_bloco_4x4(const uint8_t pixels[AMBTC_PIXELS_BLOCO_4X4]
         }
     }
 
-    // Bloco uniforme: nenhum pixel fica abaixo da media; evita divisao por zero.
     if (quantidade_baixos == 0U) {
         tom_alto = pixels[0];
         tom_baixo = pixels[0];
@@ -178,7 +161,6 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
         soma_quad_total += valor * valor;
     }
 
-    // Bloco uniforme: representacao canonica com mapa 0xFFFF e SSE zero (16 bits em A1).
     if (uniforme != 0) {
         bloco_saida->tom_alto = pixels[0];
         bloco_saida->tom_baixo = pixels[0];
@@ -186,7 +168,6 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
         return AMBTC_OK;
     }
 
-    // Inicializa com o candidato classico A1 para garantir SSE_A2 <= SSE_A1 e preservar empates.
     erro = ambtc_codificar_bloco_4x4(pixels, &melhor_bloco);
     if (erro != AMBTC_OK) {
         return erro;
@@ -198,7 +179,6 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
 
     ordenar_pixels_bloco_4x4(ordenado);
 
-    // Avalia somente cortes entre intensidades distintas em ordem crescente de k (1..15).
     for (i = 1U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
         uint32_t anterior = (uint32_t)ordenado[i - 1U];
         soma_baixo += anterior;
@@ -215,7 +195,6 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
                 calcular_sse_grupo(soma_baixo, soma_quad_baixo, qtd_baixo, tom_baixo) +
                 calcular_sse_grupo(soma_alto, soma_quad_alto, qtd_alto, tom_alto);
 
-            // Substitui apenas em melhoria estrita: empates preservam A1 ou o menor k vencedor.
             if (sse_candidato < melhor_sse) {
                 melhor_sse = sse_candidato;
                 melhor_tom_alto = tom_alto;
@@ -229,7 +208,6 @@ AmbtcErro ambtc_codificar_bloco_4x4_otimo(const uint8_t pixels[AMBTC_PIXELS_BLOC
     if (encontrou_corte_melhor != 0) {
         uint16_t mapa = 0U;
 
-        // Reconstroi o mapa na ordem espacial original: pixel >= limiar -> bit 1 (tom alto).
         for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
             if (pixels[i] >= melhor_limiar) {
                 mapa = (uint16_t)(mapa | mascara_bit_posicao_4x4(i));
@@ -258,7 +236,6 @@ AmbtcErro ambtc_obter_bit_mapa_4x4(uint16_t mapa,
         return AMBTC_ERR_INDICE;
     }
 
-    // Extrai o bit da posicao (15 - indice) usando deslocamento a direita e mascara.
     deslocamento = (unsigned int)(AMBTC_PIXELS_BLOCO_4X4 - 1U - indice);
     *bit_saida = (uint8_t)(((unsigned int)mapa >> deslocamento) & 1U);
     return AMBTC_OK;

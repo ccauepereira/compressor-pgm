@@ -25,7 +25,6 @@ enum {
     QUAD_TOTAL
 };
 
-/* Os códigos 0, 10, 110, 1110, 11110 e 11111 formam uma árvore completa. */
 static const unsigned int tamanho_prefixo[] = {1U, 2U, 3U, 4U, 5U, 5U};
 static const unsigned int codigo_prefixo[] = {0U, 2U, 6U, 14U, 30U, 31U};
 static const unsigned int bits_mapa[] = {0U, 16U, 8U, 32U, 0U, 26U};
@@ -48,7 +47,7 @@ typedef struct {
 
 #define CUSTO_MAXIMO (3U + 4U * (4U + 4U * 10U + 33U))
 #define ESCALA_LAMBDA UINT64_C(4096)
-/* Identificador interno. No bitstream o mapa usa o escape da borda. */
+
 #define CODIGO_MAPA_AMBTC 8U
 
 typedef struct {
@@ -86,8 +85,6 @@ static int limitar(int x, int inferior, int superior) {
     return x > superior ? superior : x;
 }
 
-/* Plano centrado: duas inclinações em quartos de tom por pixel.
- * Os três bytes representam centro, inclinação horizontal e vertical. */
 static uint8_t pixel_plano(const uint8_t tons[4], int lado, int x, int y, int maxval) {
     int sx = 2 * x + 1 - lado;
     int sy = 2 * y + 1 - lado;
@@ -143,8 +140,6 @@ static uint32_t ajustar_plano(const uint8_t *pixels, size_t passo, int lado,
     return erro;
 }
 
-/* Âncoras pares no tabuleiro. Nas demais posições, maioria dos vizinhos
- * ortogonais. Em empate o pixel usa a média arredondada dos dois tons. */
 static unsigned int grupo_hibrido(uint32_t mapa, unsigned int x, unsigned int y) {
     unsigned int pos = y * 4U + x;
     if ((x + y) % 2U == 0U) return (mapa >> (7U - pos / 2U)) & 1U;
@@ -202,7 +197,7 @@ static void gerar_hibrido(const uint8_t pixels[16], const Quadrante *ambtc,
                            Quadrante *melhor, int maxval) {
     Quadrante q = *ambtc;
     melhor->sse = UINT32_MAX;
-    /* Uma máscara por limiar distinto das âncoras. Os tons vêm do A2. */
+
     for (unsigned int corte = 0U; corte < 17U; corte++) {
         if (corte < 16U && ((corte + corte / 4U) % 2U != 0U)) continue;
         q.mapa = 0U;
@@ -231,8 +226,6 @@ static void montar_quantisacao(const uint8_t *pixels, const uint8_t *ordem,
     }
 }
 
-/* DP dos grupos contíguos em ordem tonal. Cada grupo usa o inteiro
- * mais próximo da média. Separar amostras iguais também é permitido. */
 static void quantizar(const uint8_t *pixels, unsigned int n, uint8_t tons3[4],
                       uint8_t *grupos3, uint8_t tons4[4], uint8_t *grupos4) {
     uint8_t ordem[64];
@@ -454,7 +447,7 @@ static void gerar_mapa_ambtc(const uint8_t *pixels, size_t passo, unsigned int m
     if ((bloco->uso_mapa & VOLANTE_MAPA_RESIDUO) != 0U && mapa->sse != 0U) {
         uint8_t previsao[64];
         predicao_reconstruir_mapa_ambtc(mapa, previsao, 8U);
-        // Neste perfil o segundo vetor residual fica livre, pois a flag 32 está desligada.
+
         gerar_residuo_base(pixels, passo, maxval, previsao, prefixo, 1U, bloco, grade);
     }
 }
@@ -520,7 +513,7 @@ static VolanteErro gerar_bloco(const uint8_t *pixels, size_t passo, unsigned int
         combinar_quadrantes(bloco, 0U, MISTO_QUADRANTES, bloco->preditivo ? 3U : 2U, 0U, grade);
         if (bloco->uso_mapa != 0U) gerar_mapa_ambtc(pixels, passo, maxval, bloco, grade);
     }
-    /* A fronteira conserva só o menor SSE de cada custo e retira dominados. */
+
     for (unsigned int i = 0U; i <= CUSTO_MAXIMO; i++) {
         if (grade[i].sse >= melhor) continue;
         melhor = grade[i].sse;
@@ -554,8 +547,7 @@ static uint64_t escolher_lambda(BlocoMisto *blocos, size_t n, uint64_t lambda,
 }
 
 static uint64_t limite_dual(uint64_t sse, uint64_t bits, uint64_t teto, uint64_t lambda) {
-    /* Divisão inteira com teto: o ótimo tem SSE inteiro. A expressão abaixo
-     * evita valores negativos e mantém a garantia do limite inferior. */
+
     uint64_t valor = ESCALA_LAMBDA * sse + lambda * bits;
     uint64_t penalidade = lambda * teto;
     if (valor <= penalidade) return 0U;
@@ -621,8 +613,7 @@ static VolanteErro preencher(BlocoMisto *blocos, size_t n, uint64_t teto,
         MelhoriaMista m = melhor_melhoria(&blocos[i], i, teto - *bits);
         if (m.ganho != 0U) inserir_melhoria(fila, &tamanho, m);
     }
-    /* Cada bloco tem no máximo uma entrada. Se a folga caiu, uma entrada
-     * que não cabe volta à fila apenas se houver uma promoção menor. */
+
     while (tamanho > 0U && *bits < teto) {
         MelhoriaMista m = retirar_melhoria(fila, &tamanho);
         BlocoMisto *bloco = &blocos[m.bloco];
@@ -687,7 +678,7 @@ static VolanteErro escrever_misto(EscritorBits *escritor, const BlocoMisto *bloc
     if (modo >= MISTO_PALETA_16) {
         unsigned int p = modo - MISTO_PALETA_16;
         unsigned int n = p == 0U ? 16U : 64U;
-        erro = escrever_bits(escritor, 2U + p, 3U); /* 010 ou 011 */
+        erro = escrever_bits(escritor, 2U + p, 3U);
         if (erro == BITSTREAM_OK) erro = escrever_tons(escritor, bloco->paleta_tons[p], 4U);
         for (unsigned int i = 0U; erro == BITSTREAM_OK && i < n; i++) {
             erro = escrever_bits(escritor, bloco->paleta_indices[p][i], 2U);

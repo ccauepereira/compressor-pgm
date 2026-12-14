@@ -78,7 +78,6 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
     const unsigned char p5_cr_comentario[] = "P5\n# comentario CR\r1 1\n255\nZ";
     struct pgm imagem = {0};
 
-    /* P2 com comentarios no cabecalho e entre pixels, conferindo todos os valores. */
     conferir(resultado,
              gravar_fixture(CAMINHO_FIXTURE, p2_comentado, strlen(p2_comentado)),
              "gravar fixture P2 comentado");
@@ -93,7 +92,6 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "conferir dimensoes, maxval e pixels lidos de P2");
     pgm_liberar(&imagem);
 
-    /* P2 encerrando diretamente no ultimo digito antes de EOF (sem LF final). */
     conferir(resultado,
              gravar_fixture(CAMINHO_FIXTURE,
                             "P2\n# inicio\n2 # largura\n1\n15\n3 15",
@@ -106,14 +104,12 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "ler P2 encerrando no ultimo digito antes de EOF");
     pgm_liberar(&imagem);
 
-    /* P2 com comentario colado no ultimo pixel sem LF final. */
     testar_caso_erro(resultado,
                      "P2 com comentario colado no ultimo pixel sem LF",
                      "P2\n1 1\n15\n7#sem_lf",
                      strlen("P2\n1 1\n15\n7#sem_lf"),
                      PGM_OK);
 
-    /* P5 iniciando pelos bytes '#', LF e espaco (0x23, 0x0A, 0x20). */
     conferir(resultado,
              gravar_fixture(CAMINHO_FIXTURE, p5_especiais, sizeof(p5_especiais) - 1U),
              "gravar fixture P5 com 0x23 0x0A 0x20");
@@ -127,7 +123,6 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "preservar bytes 0x23, 0x0A e 0x20 no raster P5");
     pgm_liberar(&imagem);
 
-    /* P5 com comentario na mesma linha da assinatura (como 4.2.07.pgm e 5.2.10.pgm). */
     conferir(resultado,
              gravar_fixture(CAMINHO_FIXTURE, p5_mesma_linha, sizeof(p5_mesma_linha) - 1U),
              "gravar fixture P5 comentario mesma linha");
@@ -137,7 +132,6 @@ static void testar_leitura_p2_e_p5(ResultadoTestes *resultado) {
              "ler P5 com comentario na mesma linha de P5");
     pgm_liberar(&imagem);
 
-    /* P5 com comentario colado na assinatura e comentario terminado em CR. */
     conferir(resultado,
              gravar_fixture(CAMINHO_FIXTURE, p5_colado, sizeof(p5_colado) - 1U),
              "gravar fixture P5 comentario colado");
@@ -324,7 +318,6 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
     int formatos[2] = {PGM_FORMATO_P2, PGM_FORMATO_P5};
     size_t i;
 
-    /* Ida e volta em P2 e P5 comparando metadados e valores dos pixels. */
     for (i = 0U; i < 2U; i++) {
         conferir(resultado,
                  pgm_escrever(CAMINHO_SAIDA, &original, formatos[i]) == PGM_OK,
@@ -340,7 +333,6 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
         pgm_liberar(&volta);
     }
 
-    /* Linhas P2 respeitam limite de 70 caracteres mesmo em imagem larga. */
     {
         uint8_t *linha_larga = malloc(256U);
         struct pgm larga = {.c = 256U, .r = 1U, .mv = 255U, .pData = linha_larga};
@@ -362,7 +354,6 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
         }
     }
 
-    /* Invariante: falha de pgm_ler nao altera struct previamente carregada. */
     conferir(resultado,
              pgm_escrever(CAMINHO_SAIDA, &original, PGM_FORMATO_P5) == PGM_OK &&
              pgm_ler(CAMINHO_SAIDA, &imagem) == PGM_OK,
@@ -377,7 +368,6 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
              "struct anterior permanece intacta apos falha de pgm_ler");
     pgm_liberar(&imagem);
 
-    /* Argumentos invalidos, E/S e validacoes na escrita. */
     conferir(resultado, pgm_ler(NULL, &imagem) == PGM_ARGUMENTO, "pgm_ler caminho NULL");
     conferir(resultado, pgm_ler(CAMINHO_SAIDA, NULL) == PGM_ARGUMENTO, "pgm_ler imagem NULL");
     conferir(resultado, pgm_ler("build/nao_existe_pgm.pgm", &imagem) == PGM_IO, "pgm_ler arquivo inexistente");
@@ -399,7 +389,6 @@ static void testar_escrita_reconstrucao_e_contratos(ResultadoTestes *resultado) 
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &max_invalido, PGM_FORMATO_P5) == PGM_MAXVAL, "escrever maxval 256");
         conferir(resultado, pgm_escrever(CAMINHO_SAIDA, &amostra_alta, PGM_FORMATO_P5) == PGM_AMOSTRA, "escrever amostra > maxval");
 
-        /* Testes diretos da escrita em fluxo aberto (pgm_escrever_fluxo). */
         conferir(resultado, pgm_escrever_fluxo(NULL, &original, PGM_FORMATO_P5) == PGM_ARGUMENTO, "escrever_fluxo FILE NULL");
         {
             FILE *fluxo = tmpfile();

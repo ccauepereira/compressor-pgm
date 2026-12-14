@@ -223,7 +223,6 @@ BitstreamErro predicao_ler_indices(LeitorBits *l, uint8_t *indices, unsigned int
     return BITSTREAM_OK;
 }
 
-/* Projeções não negativas de oito famílias de retas em um bloco 8x8. */
 static unsigned int projetar(unsigned int d, unsigned int x, unsigned int y) {
     static const uint8_t pesos[8][3] = {
         {1,0,0}, {0,1,0}, {1,1,0}, {1,1,1}, {2,1,0}, {2,1,1}, {1,2,0}, {1,2,1}
@@ -231,7 +230,6 @@ static unsigned int projetar(unsigned int d, unsigned int x, unsigned int y) {
     return pesos[d][0] * x + pesos[d][1] * (pesos[d][2] ? 7U - y : y);
 }
 
-/* Em uma borda antiga, inicio <= 21. O trio 111 reserva inicio >= 28. */
 #define ESCAPE_MAPA_AMBTC 7U
 
 static unsigned int bits_corte(unsigned int direcao) {

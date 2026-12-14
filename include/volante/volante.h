@@ -58,7 +58,6 @@ VolanteErro volante_analisar_macrobloco(const uint8_t *pixels,
                                         unsigned int maxval,
                                         VolanteOpcoesMacrobloco *opcoes_saida);
 
-/* Gera candidatos válidos. A seleção é feita pelo formato que os utiliza. */
 VolanteErro volante_gerar_macrobloco_com_mapas(const uint8_t *pixels, size_t passo_linha,
                                               unsigned int maxval, VolanteOpcoesMacrobloco *opcoes,
                                               bool otimizar_mapas);
@@ -75,7 +74,6 @@ VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opco
                                              uint64_t *bits_saida,
                                              double *lambda_saida);
 
-/* Custos absolutos dos modos mais bits_fixos (cabeçalho). */
 VolanteErro volante_preencher_folga(const VolanteOpcoesMacrobloco *opcoes, size_t quantidade,
                                     uint64_t bits_fixos, uint64_t limite_bits, VolanteModo *modos,
                                     uint64_t *bits_saida, size_t *trocas_saida);
@@ -83,7 +81,7 @@ VolanteErro volante_preencher_folga(const VolanteOpcoesMacrobloco *opcoes, size_
 typedef struct {
     PassarinhoResultado selecao;
     size_t trocas_preenchimento;
-    double tempo_busca_cpu_s; /* -1 quando clock() está indisponível. */
+    double tempo_busca_cpu_s;
 } VolanteEstatisticas;
 
 VolanteErro volante_codificar_imagem(const struct pgm *imagem, FILE *saida);

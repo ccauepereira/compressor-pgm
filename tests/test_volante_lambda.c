@@ -59,7 +59,6 @@ static void testar_razoes_identicas(void) {
     VolanteModo modos[2] = {VOLANTE_DETALHADO_4X4, VOLANTE_DETALHADO_4X4};
     uint64_t bits = UINT64_MAX;
 
-    /* As duas promocoes empatam em 100/56, mas so uma caberia. */
     CONFERE(volante_selecionar_lambda_viavel(opcoes, 2U, 56U, modos, &bits, NULL) == VOLANTE_OK);
     CONFERE(bits <= 56U);
     CONFERE(modos[0] == VOLANTE_UM_TOM && modos[1] == VOLANTE_UM_TOM);
@@ -178,7 +177,7 @@ static void testar_uniformes(void) {
     fclose(arquivo);
     memset(raster, 255, 128U * 128U);
     arquivo = codificar_padrao(raster, 255);
-    CONFERE(ftell(arquivo) == 354L); /* 16 bits + 256 * 11 bits */
+    CONFERE(ftell(arquivo) == 354L);
     conferir_modos(arquivo, 255U, 256U, 0U);
     fclose(arquivo);
     free(raster);
@@ -196,8 +195,6 @@ static void testar_preenchimento_marginal(void) {
     uint64_t bits = 0U;
     size_t trocas = 0U;
 
-    /* Primeiro 40/10. Depois a prioridade do primeiro bloco muda para
-     * 20/15 e perde para 30/15. O cabeçalho e a reserva já usam 34 bits. */
     CONFERE(volante_preencher_folga(opcoes, 2U, 16U, 59U, modos, &bits, &trocas) == VOLANTE_OK);
     CONFERE(bits == 59U && trocas == 2U);
     CONFERE(modos[0] == VOLANTE_INTERPOLADO && modos[1] == VOLANTE_DETALHADO_4X4);
@@ -213,8 +210,6 @@ static void testar_preenchimento_marginal(void) {
     CONFERE(volante_preencher_folga(opcoes, 2U, UINT64_MAX-27U, UINT64_MAX,
                                    modos, &bits, &trocas) == VOLANTE_ERR_ARGUMENTO);
 
-    /* Quando a opção mais eficiente do segundo bloco não cabe mais,
-     * a fila considera sua alternativa menor. */
     modos[0] = modos[1] = VOLANTE_UM_TOM;
     opcoes[1].custo_detalhado = 29U;
     opcoes[1].custo_interpolado = 14U;

@@ -95,7 +95,6 @@ static bool interpretar_argumentos(int argc,
         return false;
     }
 
-    // Impede gravacao do CSV sobre caminhos textualmente iguais as entradas.
     if (strcmp(args->caminho_csv, args->caminho_original) == 0 ||
         strcmp(args->caminho_csv, args->caminho_reconstruida) == 0 ||
         strcmp(args->caminho_csv, args->caminho_binario) == 0) {
@@ -103,7 +102,6 @@ static bool interpretar_argumentos(int argc,
         return false;
     }
 
-    // Evita troca obvia na CLI entre bitstream e imagens PGM (entrada==reconstruida e permitido).
     if (strcmp(args->caminho_binario, args->caminho_original) == 0 ||
         strcmp(args->caminho_binario, args->caminho_reconstruida) == 0) {
         fprintf(stderr, "Erro: o arquivo binario nao pode coincidir com os caminhos PGM.\n");

@@ -23,10 +23,6 @@
 #define METRICAS_BUFFER_LEITURA 4096U
 #define METRICAS_MAX_LINHA_CSV 1024U
 
-/*
- * Decisao inicial da equipe (isolada para facil ajuste caso o professor
- * oriente politica diferente): exige maxval valido e igual nas duas imagens.
- */
 static MetricasErro validar_maxval_compativel(const struct pgm *original,
                                               const struct pgm *reconstruida) {
     if (original->mv <= 0 || original->mv > 255 ||
@@ -97,7 +93,7 @@ MetricasErro metricas_calcular(const struct pgm *original,
             reconstruida->pData[i] > reconstruida->mv) {
             return METRICAS_ERR_AMOSTRA;
         }
-        // Subtrai com tipo com sinal para evitar underflow em uint8_t.
+
         int64_t diferenca = (int64_t)original->pData[i] - (int64_t)reconstruida->pData[i];
         uint64_t erro_quad = (uint64_t)(diferenca * diferenca);
 
@@ -115,7 +111,6 @@ MetricasErro metricas_calcular(const struct pgm *original,
     res.mse = (double)sse / (double)total_pixels;
     res.bpp = (double)(bytes_bitstream * 8U) / (double)total_pixels;
 
-    // Trata MSE zero explicitamente antes de qualquer divisao para PSNR.
     if (sse == 0U) {
         res.psnr_infinito = true;
         res.psnr = 0.0;
@@ -142,7 +137,6 @@ MetricasErro metricas_medir_tamanho_arquivo(const char *caminho,
         return METRICAS_ERR_ARGUMENTO;
     }
 
-    // Conta bytes lidos em C11 padrao, sem depender de stat() nem de fseek/ftell.
     arquivo = fopen(caminho, "rb");
     if (arquivo == NULL) {
         return METRICAS_ERR_IO;
@@ -257,7 +251,6 @@ MetricasErro metricas_formatar_linha_csv(const char *nome_imagem,
         return METRICAS_ERR_CAMPO_CSV;
     }
 
-    // Usa 6 casas em bpp e PSNR individual (e 4 em MSE) na localidade padrao "C".
     if (resultado->psnr_infinito) {
         escritos = snprintf(buffer, tamanho_buffer,
                             "%s,%zu,%zu,%" PRIu64 ",%.6f,%.4f,inf,%s",
@@ -382,8 +375,7 @@ MetricasErro metricas_anexar_csv(const char *caminho_csv,
     if (arquivo != NULL) {
         erro = escrever_texto_completo(arquivo, METRICAS_CSV_CABECALHO "\n");
     } else {
-        // Abre somente um arquivo existente e apos valida-lo escreve no mesmo fluxo.
-        // O chamador deve garantir acesso exclusivo ao CSV durante a operacao.
+
         arquivo = fopen(caminho_csv, "r+b");
         if (arquivo == NULL) {
             return METRICAS_ERR_IO;
@@ -392,7 +384,7 @@ MetricasErro metricas_anexar_csv(const char *caminho_csv,
         if (erro == METRICAS_OK) {
             erro = validar_registros_csv(arquivo);
         }
-        // A leitura chegou a EOF, permitindo alternar para escrita no fluxo.
+
     }
 
     if (erro == METRICAS_OK) {

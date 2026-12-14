@@ -21,34 +21,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Constantes de avaliacao conforme as secoes 2.2 e 3.3 do enunciado. */
 #define METRICAS_PICO_PSNR 255.0
 #define METRICAS_CSV_CABECALHO "imagem,largura,altura,bytes,bpp,mse,psnr,parametros"
 #define METRICAS_PARAMETROS_PADRAO "nao_informado"
 #define METRICAS_CSV_PADRAO "resultados.csv"
-
-/*
- * Contrato do modulo de metricas:
- * - MSE = SSE / (largura * altura), com SSE acumulado em uint64_t para evitar
- *   overflow em 1024x1024 (SSE maximo = 68.183.654.400 > UINT32_MAX).
- * - PSNR = 10 * log10(255^2 / MSE) com pico 255 conforme secao 2.2 do PDF.
- *   Quando SSE == 0, psnr_infinito e marcado como true sem divisao por zero
- *   (no CSV grava provisoriamente "inf", sujeito a confirmacao do professor).
- * - bpp = 8 * bytes_bitstream / (largura * altura), usando o tamanho fisico
- *   completo contado com fread. O calculo aceita 1..UINT64_MAX/8 bytes
- *   e converte o total de bits para double apos o produto inteiro verificado.
- *   A checagem de categorias exige dimensoes positivas e bytes nao nulos.
- * - A medicao rejeita arquivo que comece com o cabecalho exato deste CSV.
- * - Como decisao inicial da equipe (a confirmar com o professor), exige-se
- *   maxval igual entre original e reconstruida (isolado em METRICAS_ERR_MAXVAL).
- * - Politica do CSV: inexistente -> cria com cabecalho via "wbx"; existente
- *   vazio -> rejeita (METRICAS_ERR_CSV_VAZIO); existente com cabecalho diferente
- *   ou registros sem 8 campos nao vazios terminados em LF -> rejeita; valido ->
- *   acrescenta uma linha pelo mesmo fluxo usado para validar. Falha de E/S
- *   pode deixar dados parciais. A funcao nunca remove arquivos.
- * - Os buffers de pixels devem ter largura * altura elementos validos.
- * - A formatacao da API pressupoe LC_NUMERIC com ponto decimal (locale C).
- */
 
 typedef enum {
     METRICAS_OK = 0,

@@ -69,8 +69,7 @@ static size_t organizar_doadores(const PassarinhoBloco *blocos, size_t quantidad
 
 static void propor(Troca *melhor, VolanteModo modo, const Doador *doador,
                    uint64_t ganho, uint64_t folga_final) {
-    /* Em empate: menos bits, menos blocos, menor modo do receptor.
-     * Entre doadores restantes prevalece a ordem determinística das faixas. */
+
     if (ganho < melhor->ganho) {
         return;
     }
@@ -90,8 +89,6 @@ static void propor(Troca *melhor, VolanteModo modo, const Doador *doador,
     *melhor = (Troca){modo, doador, ganho, folga_final};
 }
 
-/* Economias de SSE igual ou menor valem sozinhas. Faça-as antes de
- * fotografar os doadores, para que a ordem raster não esconda a folga. */
 static bool aplicar_economias(const PassarinhoBloco *blocos, size_t quantidade,
                                VolanteModo *modos, PassarinhoResultado *res) {
     bool mudou = false;
@@ -154,8 +151,7 @@ static bool executar_rodada(const PassarinhoBloco *blocos, size_t quantidade,
                 continue;
             }
             uint64_t ganho = atual.sse - opcao.sse;
-            /* Remover o modo atual antes de inserir o novo evita somas
-             * de deltas assinados e mantém a folga em unidade de bits. */
+
             uint64_t disponivel = folga + atual.bits;
             if (opcao.bits <= disponivel) {
                 propor(&melhor, m, NULL, ganho, disponivel - opcao.bits);
@@ -168,8 +164,7 @@ static bool executar_rodada(const PassarinhoBloco *blocos, size_t quantidade,
                 if (j == fim[f] || doadores[j].libera < faltam) {
                     continue;
                 }
-                /* Atualiza a cabeça para descartar doadores já usados.
-                 * Um receptor não pode doar para si mesmo. */
+
                 while (j < fim[f] && movidos[doadores[j].bloco]) {
                     j++;
                 }

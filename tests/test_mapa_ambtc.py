@@ -7,14 +7,12 @@ import unittest
 
 from test_predicao import campos, empacotar
 
-
 CAB = b"P5\n128 128\n255\n"
 ANCORAS = campos(*([40] * 16))
 CAB_AC = campos(0xAC, 0x02, 95) + ANCORAS
 UNIFORME = "000" + "0100"
 TONS = "0100" + "1" + campos(120)
 CORTE_X = "1110" + "000" + "111" + "100"
-
 
 class TestMapaAmbtc(unittest.TestCase):
     def setUp(self):
@@ -44,7 +42,7 @@ class TestMapaAmbtc(unittest.TestCase):
     def test_base_e_residuo_da_borda(self):
         linhas = [11, 9, 6, 2, -2, -6, -9, -11]
         base = CORTE_X + "0" + TONS
-        # Passo 1 (q=0), n=2. Primeiro coeficiente zero. Segundo +64 (vertical).
+
         simbolos = "000" + "000010" + "0" + "0000001000000" + "0"
         residual = CORTE_X + "1" + TONS + simbolos
         self.assertEqual((len(base), len(residual)), (27, 51))
@@ -53,19 +51,19 @@ class TestMapaAmbtc(unittest.TestCase):
         self.assertEqual(sum((a - b)**2 for a, b in zip(original, previsao, strict=True)), 3872)
         self.decodificar(CAB_AC + base + UNIFORME * 255, previsao)
         self.decodificar(CAB_AC + residual + UNIFORME * 255, original)
-        # AC +1 no índice 1 arredonda para zero em todos os pixels.
+
         fraco = CORTE_X + "1" + TONS + "000" + "000001" + "10"
         self.assertEqual(len(fraco), len(base) + 11)
         self.decodificar(CAB_AC + fraco + UNIFORME * 255, previsao)
-        # Com a assinatura de uma V7 antiga, o escape é uma borda inválida.
+
         self.decodificar(campos(0xAB, 0xE2, 95) + ANCORAS + base + UNIFORME * 255)
 
     def test_polaridade_diagonal_e_maxval(self):
-        # direção/polaridade 101 = x+y, meio alto para x+y < 7.
+
         prefixo = "1110" + "101" + "111" + "0111" + "0"
         self.decodificar(CAB_AC + prefixo + TONS + UNIFORME * 255,
                          self.quadro(lambda x, y: 120 if x+y < 7 else 40))
-        # maxval=180. Base com diferença de 178 tons e âncora=1.
+
         cab = campos(0xAC, 0x03, 180, 95) + campos(*([1] * 16))
         campo = CORTE_X + "0" + "0100" + "1" + campos(179)
         esperado = b"P5\n128 128\n180\n" + bytes(
@@ -137,7 +135,6 @@ class TestMapaAmbtc(unittest.TestCase):
                  "--mapa-ambtc=ambos"], capture_output=True)
         self.assertNotEqual(p.returncode, 0)
         self.assertFalse(self.binario.exists())
-
 
 if __name__ == "__main__":
     unittest.main()

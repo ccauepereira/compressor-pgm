@@ -14,9 +14,6 @@
 
 #include "volante/residual.h"
 
-/* Base cosseno ortonormal arredondada, escala 256 por eixo.
- * Linha u, coluna x: round(256 * a(u) * cos((2x+1)u*pi/16)).
- * a(0)=1/sqrt(8), a(u>0)=1/2. A leitura só usa os inteiros da tabela. */
 static const int16_t base[8][8] = {
     {91, 91, 91, 91, 91, 91, 91, 91},
     {126, 106, 71, 25, -25, -71, -106, -126},
@@ -113,8 +110,7 @@ static int32_t quantizar_coef(int16_t coef, int32_t passo, unsigned int criterio
         int32_t limite = (int32_t)criterio;
         return q < -limite || q > limite ? q : 0;
     }
-    /* Dentro de um intervalo de magnitudes com o mesmo tamanho de
-     * símbolo, basta testar a mais próxima do coeficiente original. */
+
     unsigned int magnitude = (unsigned int)(coef < 0 ? -coef : coef);
     unsigned int teto = (unsigned int)(q < 0 ? -q : q);
     unsigned int peso = (unsigned int)(passo * passo) << (criterio - 3U);
@@ -149,7 +145,7 @@ static unsigned int custo_comprimento(unsigned int n) {
 static CustoFluxo escolher_fluxo(const int32_t coef[64], unsigned int n,
                                  unsigned int simbolos, bool testar_grupos,
                                  bool final_implicito) {
-    /* Só o fluxo literal perde a flag individual da última posição. */
+
     unsigned int literal = 6U + simbolos - (final_implicito && n != 0U);
     if (!testar_grupos) return (CustoFluxo){literal, false};
     unsigned int bits = custo_comprimento(n);

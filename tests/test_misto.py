@@ -4,23 +4,18 @@ from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
 
-
 def empacotar(bits):
     bits += "0" * (-len(bits) % 8)
     return bytes(int(bits[i:i+8], 2) for i in range(0, len(bits), 8))
 
-
 def campos(*bytes_):
     return "".join(f"{b:08b}" for b in bytes_)
-
 
 def cabecalho(maxval=255):
     return campos(0xAB, 0xA2) if maxval == 255 else campos(0xAB, 0xA3, maxval)
 
-
 def quad_pixel(mosaico, x, y):
     return mosaico[(y // 4) * 2 + x // 4][(y % 4) * 4 + x % 4]
-
 
 class TestMisto(unittest.TestCase):
     def setUp(self):
@@ -69,7 +64,7 @@ class TestMisto(unittest.TestCase):
                          if x < 16 and y < 8 else 0)
 
     def test_teto_exato_e_um_bit_acima(self):
-        # 24 + 102*138 + 43*26 + 2*38 + 109*10 = 16.384 bits.
+
         uniforme = "00" + campos(0)
         plano = "11" + campos(0, 128, 128)
         dois = "10" + campos(0, 1, 0, 0)
@@ -78,8 +73,7 @@ class TestMisto(unittest.TestCase):
         exato = cabecalho(100) + misto * 102 + plano * 43 + ("10" + const * 4) * 2 + uniforme * 109
         self.assertEqual(len(exato), 16384)
         self.decodificar(empacotar(exato), lambda *_: 0, maxval=100)
-        # Substitui dois mistos uniformes (76 bits) por paleta e uniforme
-        # (67 + 10). A quantidade de blocos continua em 256.
+
         paleta = "010" + campos(0, 0, 0, 0) + "0" * 32
         acima = cabecalho(100) + misto * 102 + plano * 43 + paleta + uniforme * 110
         self.assertEqual(len(acima), 16385)
@@ -129,7 +123,6 @@ class TestMisto(unittest.TestCase):
                     self.assertLessEqual(int(stats["limite_inferior_sse"]), sse)
                     if nome == "constante":
                         self.assertEqual(sse, 0)
-
 
 if __name__ == "__main__":
     unittest.main()

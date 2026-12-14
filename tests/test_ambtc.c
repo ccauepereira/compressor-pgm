@@ -34,7 +34,6 @@ static void verificar(ResultadoTestes *resultado,
     }
 }
 
-/* Monta um mapa de 16 bits de forma independente a partir de um vetor de 0/1. */
 static uint16_t montar_mapa_independente(const uint8_t bits[AMBTC_PIXELS_BLOCO_4X4]) {
     uint16_t mapa = 0U;
     size_t indice;
@@ -46,7 +45,6 @@ static uint16_t montar_mapa_independente(const uint8_t bits[AMBTC_PIXELS_BLOCO_4
     return mapa;
 }
 
-/* Confere todos os 16 pixels reconstruidos contra um vetor esperado. */
 static bool pixels_iguais(const uint8_t obtido[AMBTC_PIXELS_BLOCO_4X4],
                           const uint8_t esperado[AMBTC_PIXELS_BLOCO_4X4]) {
     return memcmp(obtido, esperado, AMBTC_PIXELS_BLOCO_4X4) == 0;
@@ -81,7 +79,6 @@ static void testar_figura3_enunciado(ResultadoTestes *resultado) {
     unsigned int qtd_baixos = 0U;
     size_t i;
 
-    // Conferencia independente da soma, da media (1580 / 16 = 98,75) e dos grupos.
     for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
         soma_verificacao += entrada[i];
         if ((uint32_t)entrada[i] * 16U >= 1580U) {
@@ -108,7 +105,6 @@ static void testar_figura3_enunciado(ResultadoTestes *resultado) {
     verificar(resultado, bloco.tom_alto >= bloco.tom_baixo, "Figura 3: tom alto >= tom baixo");
     verificar(resultado, bloco.mapa == 0xC711U, "Figura 3: mapa hexadecimal == 0xC711");
 
-    // Confere cada um dos 16 bits do mapa individualmente.
     for (i = 0U; i < AMBTC_PIXELS_BLOCO_4X4; i++) {
         uint8_t bit = 2U;
         verificar(resultado,
@@ -117,7 +113,6 @@ static void testar_figura3_enunciado(ResultadoTestes *resultado) {
                   "Figura 3: bit individual do mapa confere");
     }
 
-    // Decodificacao independente usando struct montada diretamente com os valores do PDF.
     memset(reconstruido, 0, sizeof(reconstruido));
     verificar(resultado,
               ambtc_decodificar_bloco_4x4(&bloco_manual, reconstruido) == AMBTC_OK,
@@ -128,7 +123,6 @@ static void testar_figura3_enunciado(ResultadoTestes *resultado) {
                   "Figura 3: pixel reconstruido independente confere");
     }
 
-    // Decodificacao do bloco retornado pela codificacao.
     memset(reconstruido, 0, sizeof(reconstruido));
     verificar(resultado,
               ambtc_decodificar_bloco_4x4(&bloco, reconstruido) == AMBTC_OK &&
@@ -198,12 +192,7 @@ static void testar_bloco_dois_tons(ResultadoTestes *resultado) {
 }
 
 static void testar_pixel_igual_a_media(ResultadoTestes *resultado) {
-    /*
-     * 6 pixels de 10, 4 pixels de 20 e 6 pixels de 30:
-     * soma = 60 + 80 + 180 = 320, media exata = 20.
-     * Pixels iguais a 20 devem ir para o grupo alto (bit 1):
-     * alto = (4*20 + 6*30) / 10 = 260 / 10 = 26; baixo = 60 / 6 = 10.
-     */
+
     const uint8_t entrada[AMBTC_PIXELS_BLOCO_4X4] = {
         10U, 20U, 30U, 10U,
         20U, 30U, 10U, 20U,
@@ -244,20 +233,14 @@ static void testar_pixel_igual_a_media(ResultadoTestes *resultado) {
 }
 
 static void testar_um_pixel_por_grupo(ResultadoTestes *resultado) {
-    /*
-     * Caso A: apenas 1 pixel no grupo alto (indice 15 = 11, demais = 10).
-     * Soma = 161, media = 10,0625. Confirma que nao ha truncamento da media.
-     */
+
     const uint8_t um_alto[AMBTC_PIXELS_BLOCO_4X4] = {
         10U, 10U, 10U, 10U,
         10U, 10U, 10U, 10U,
         10U, 10U, 10U, 10U,
         10U, 10U, 10U, 11U
     };
-    /*
-     * Caso B: apenas 1 pixel no grupo baixo (indice 0 = 9, demais = 10).
-     * Soma = 159, media = 9,9375.
-     */
+
     const uint8_t um_baixo[AMBTC_PIXELS_BLOCO_4X4] = {
          9U, 10U, 10U, 10U,
         10U, 10U, 10U, 10U,
@@ -293,59 +276,35 @@ static void testar_um_pixel_por_grupo(ResultadoTestes *resultado) {
 }
 
 static void testar_arredondamento(ResultadoTestes *resultado) {
-    /*
-     * Caso A (empate exato em 0,5 nos dois grupos):
-     * Baixo: 10, 11 -> 21 / 2 = 10,5 -> 11.
-     * Alto: 7x 100 + 7x 101 -> 1407 / 14 = 100,5 -> 101.
-     * Soma total = 1428, media = 89,25. Mapa = 0x3FFF.
-     */
+
     const uint8_t empate_meio[AMBTC_PIXELS_BLOCO_4X4] = {
          10U,  11U, 100U, 100U,
         100U, 100U, 100U, 100U,
         100U, 101U, 101U, 101U,
         101U, 101U, 101U, 101U
     };
-    /*
-     * Caso B (empate exato em 0,5 com 8 pixels por grupo):
-     * Baixo: 4x 10 + 4x 11 -> 84 / 8 = 10,5 -> 11.
-     * Alto: 4x 250 + 4x 251 -> 2004 / 8 = 250,5 -> 251.
-     * Soma total = 2088, media = 130,5. Mapa = 0x00FF.
-     */
+
     const uint8_t empate_oito[AMBTC_PIXELS_BLOCO_4X4] = {
          10U,  10U,  10U,  10U,
          11U,  11U,  11U,  11U,
         250U, 250U, 250U, 250U,
         251U, 251U, 251U, 251U
     };
-    /*
-     * Caso C (abaixo de 0,5):
-     * Baixo (9): 5x 20 + 4x 21 = 184 -> 184 / 9 = 20,444... -> 20.
-     * Alto  (7): 4x 200 + 3x 201 = 1403 -> 1403 / 7 = 200,428... -> 200.
-     * Soma total = 1587, media = 99,1875. Mapa = 0x007F.
-     */
+
     const uint8_t abaixo_meio[AMBTC_PIXELS_BLOCO_4X4] = {
          20U,  20U,  20U,  20U,
          20U,  21U,  21U,  21U,
          21U, 200U, 200U, 200U,
         200U, 201U, 201U, 201U
     };
-    /*
-     * Caso D (acima de 0,5):
-     * Baixo (9): 4x 20 + 5x 21 = 185 -> 185 / 9 = 20,555... -> 21.
-     * Alto  (7): 3x 200 + 4x 201 = 1404 -> 1404 / 7 = 200,571... -> 201.
-     * Soma total = 1589, media = 99,3125. Mapa = 0x007F.
-     */
+
     const uint8_t acima_meio[AMBTC_PIXELS_BLOCO_4X4] = {
          20U,  20U,  20U,  20U,
          21U,  21U,  21U,  21U,
          21U, 200U, 200U, 200U,
         201U, 201U, 201U, 201U
     };
-    /*
-     * Caso E (divisor par 8, abaixo 0,375 e acima 0,625):
-     * Baixo (8): 5x 10 + 3x 11 = 83 -> 83 / 8 = 10,375 -> 10.
-     * Alto  (8): 3x 250 + 5x 251 = 2005 -> 2005 / 8 = 250,625 -> 251.
-     */
+
     const uint8_t par_vizinhos[AMBTC_PIXELS_BLOCO_4X4] = {
          10U,  10U,  10U,  10U,
          10U,  11U,  11U,  11U,
@@ -381,32 +340,28 @@ static void testar_arredondamento(ResultadoTestes *resultado) {
 }
 
 static void testar_valores_extremos(ResultadoTestes *resultado) {
-    /* 15 pixels 255 e 1 pixel 0 no indice 7 (bit 8 -> 0xFEFF). Soma = 3825. */
+
     const uint8_t quase_todo_255[AMBTC_PIXELS_BLOCO_4X4] = {
         255U, 255U, 255U, 255U,
         255U, 255U, 255U,   0U,
         255U, 255U, 255U, 255U,
         255U, 255U, 255U, 255U
     };
-    /* 1 pixel 255 no indice 0 (bit 15 -> 0x8000) e 15 pixels 0. Soma = 255. */
+
     const uint8_t um_255_em_zeros[AMBTC_PIXELS_BLOCO_4X4] = {
         255U,   0U,   0U,   0U,
           0U,   0U,   0U,   0U,
           0U,   0U,   0U,   0U,
           0U,   0U,   0U,   0U
     };
-    /* Alternancia 255 / 0 -> mapa 0xAAAA. Soma = 2040. */
+
     const uint8_t alternado_extremo[AMBTC_PIXELS_BLOCO_4X4] = {
         255U,   0U, 255U,   0U,
         255U,   0U, 255U,   0U,
         255U,   0U, 255U,   0U,
         255U,   0U, 255U,   0U
     };
-    /*
-     * Maior soma possivel em bloco nao uniforme: 15x 255 + 254 = 4079.
-     * 16 * 255 = 4080 >= 4079 (bit 1); 16 * 254 = 4064 < 4079 (bit 0).
-     * Indice 14 tem bit 1 -> mapa 0xFFFD.
-     */
+
     const uint8_t soma_maxima_nao_uniforme[AMBTC_PIXELS_BLOCO_4X4] = {
         255U, 255U, 255U, 255U,
         255U, 255U, 255U, 255U,
@@ -538,7 +493,6 @@ static void testar_independencia_entre_blocos(ResultadoTestes *resultado) {
     verificar(resultado, ambtc_codificar_bloco_4x4(bloco_uniforme, &cod_unif) == AMBTC_OK, "independencia: codificar uniforme");
     verificar(resultado, ambtc_codificar_bloco_4x4(bloco_binario, &cod_bin) == AMBTC_OK, "independencia: codificar binario");
 
-    // Confirma que chamadas subsequentes nao alteraram resultados anteriores.
     verificar(resultado,
               cod_fig3.tom_alto == 194U && cod_fig3.tom_baixo == 25U && cod_fig3.mapa == 0xC711U,
               "independencia: resultado fig3 intacto");
@@ -549,7 +503,6 @@ static void testar_independencia_entre_blocos(ResultadoTestes *resultado) {
               cod_bin.tom_alto == 255U && cod_bin.tom_baixo == 0U && cod_bin.mapa == 0xF0F0U,
               "independencia: resultado binario intacto");
 
-    // Decodifica em ordem inversa para confirmar ausencia de estado oculto.
     verificar(resultado, ambtc_decodificar_bloco_4x4(&cod_bin, rec_bin) == AMBTC_OK, "independencia: decodificar binario");
     verificar(resultado, ambtc_decodificar_bloco_4x4(&cod_unif, rec_unif) == AMBTC_OK, "independencia: decodificar uniforme");
     verificar(resultado, ambtc_decodificar_bloco_4x4(&cod_fig3, rec_fig3) == AMBTC_OK, "independencia: decodificar fig3");

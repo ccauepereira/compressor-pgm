@@ -19,19 +19,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-/* Largura maxima suportada em uma unica operacao de leitura ou escrita. */
 #define BITSTREAM_MAX_BITS 32U
-
-/*
- * Convencao do modulo:
- * - Ordem dos bits: MSB-first (bit mais significativo primeiro), tanto dentro
- *   de cada campo quanto na montagem de cada byte no arquivo.
- * - Preenchimento (padding): quando o ultimo byte fica incompleto, os bits
- *   menos significativos restantes sao preenchidos com zero.
- * - Propriedade do FILE *: quem abre e fecha o arquivo e sempre o chamador.
- * - Erro persistente: o primeiro erro registrado no contexto e preservado e
- *   bloqueia operacoes seguintes ate uma nova inicializacao.
- */
 
 typedef enum {
     BITSTREAM_OK = 0,

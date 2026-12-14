@@ -36,9 +36,6 @@
 #define VOLANTE_BITS_QUADRANTE_UNIFORME 16U
 #define VOLANTE_BITS_QUADRANTE_DOIS_TONS 31U
 
-/* O bit 1 sinaliza detalhamento em quatro blocos AMBTC 4x4. O prefixo 0 seguido
- * de 0xFF e dois bits de escape identifica os modos de mapa 8x8 e o tom 255;
- * tons uniformes diferentes de 255 continuam usando exatamente 9 bits. */
 #define VOLANTE_BITS_UM_TOM 9U
 #define VOLANTE_BITS_UM_TOM_ESCAPE 11U
 #define VOLANTE_BITS_DETALHADO (1U + 4U * VOLANTE_BITS_QUADRANTE_UNIFORME)
@@ -110,7 +107,7 @@ VolanteErro volante_escrever_macrobloco(EscritorBits *escritor,
 VolanteErro volante_ler_macrobloco(LeitorBits *leitor,
                                    unsigned int maxval,
                                    MacroblocoVolante *bloco_saida);
-/* Lê a partir do tom inicial quando o prefixo zero já foi consumido. */
+
 VolanteErro volante_ler_macrobloco_sem_detalhado(LeitorBits *leitor, unsigned int maxval,
                                                  MacroblocoVolante *bloco);
 VolanteErro volante_reconstruir_macrobloco(const MacroblocoVolante *bloco,
@@ -120,7 +117,6 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
                                         const CabecalhoVolante *cabecalho,
                                         struct pgm *imagem_saida);
 
-/* Utilitarios de protecao de arquivos para publicacao segura via temporario. */
 bool volante_caminhos_textualmente_iguais(const char *caminho_a,
                                           const char *caminho_b);
 VolanteErro volante_abrir_temporario(const char *caminho_destino,

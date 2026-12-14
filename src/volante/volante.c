@@ -71,8 +71,6 @@ static bool mapa_tem_dois_valores(const uint8_t mapa[64]) {
     return tem_zero && tem_um;
 }
 
-/* Calcula os dois tons a partir do mapa que sera realmente reconstruido.
- * Se o grupo 1 tiver media menor, inverte o mapa para manter 1 = tom alto. */
 static bool calcular_tons_e_normalizar(uint8_t mapa[64], const uint8_t pixels[64],
                                        unsigned int maxval,
                                        uint8_t *tom_baixo,
@@ -128,8 +126,7 @@ static void mapa_reduzido_do_bloco(const uint8_t pixels[64], uint8_t reduzido[16
                     altos += pixels[(2U * y + dy) * 8U + 2U * x + dx] >= media ? 1U : 0U;
                 }
             }
-            /* A maioria preserva a regiao do mapa AMBTC completo; no empate,
-             * o bit alto mantem a regra de empate em >= media. */
+
             reduzido[y * 4U + x] = (uint8_t)(altos >= 2U ? 1U : 0U);
         }
     }
@@ -143,8 +140,6 @@ static void mapa_completo_por_media(const uint8_t pixels[64], uint8_t mapa[64]) 
     }
 }
 
-/* Para um mapa binário livre basta testar os cortes entre tons distintos.
- * As somas prefixadas dão o SSE de cada corte sem reconstruir 64 vezes. */
 static bool otimizar_mapa_completo(const uint8_t pixels[64], MacroblocoVolante *bloco,
                                   uint64_t *sse) {
     unsigned int hist[256] = {0};
@@ -213,7 +208,6 @@ static void otimizar_mapa_reduzido(const uint8_t pixels[64], unsigned int maxval
     if (op->sse_uniforme == 0U) return;
     for (size_t i = 0U; i < 64U; i++) soma += pixels[i];
 
-    /* A segunda semente usa as posições mais próximas dos nós bilineares. */
     for (size_t y = 0U; y < 4U; y++) {
         for (size_t x = 0U; x < 4U; x++) {
             reduzido[y * 4U + x] = 64U * pixels[((7U * y + 1U) / 3U) * 8U +
@@ -382,8 +376,7 @@ VolanteErro volante_analisar_macrobloco_com_mapas(const uint8_t *pixels, size_t 
     VolanteErro erro = volante_gerar_macrobloco_com_mapas(pixels, passo_linha, maxval,
                                                           opcoes, otimizar_mapas);
     if (erro != VOLANTE_OK) return erro;
-    /* Preserva a política da referência V4. V5/V6 comparam as opções
-     * viáveis na sua própria fronteira, com os custos reais do formato. */
+
     if (opcoes->sse_interpolado > opcoes->sse_detalhado) opcoes->interpolado_valido = false;
     if (opcoes->sse_completo > opcoes->sse_detalhado) opcoes->completo_valido = false;
     return VOLANTE_OK;
@@ -480,8 +473,7 @@ static bool modo_disponivel(const VolanteOpcoesMacrobloco *op, VolanteModo modo)
 }
 
 static bool promocao_precede(Promocao a, Promocao b) {
-    /* O ganho é limitado pelo SSE de 64 pixels de 8 bits e o custo
-     * adicional pelo maior modo (125 bits). Os produtos cabem em uint64_t. */
+
     uint64_t esquerda = a.ganho * b.bits;
     uint64_t direita = b.ganho * a.bits;
     if (esquerda != direita) return esquerda > direita;
@@ -582,8 +574,6 @@ VolanteErro volante_preencher_folga(const VolanteOpcoesMacrobloco *opcoes, size_
     fila = malloc(quantidade * sizeof(*fila));
     if (fila == NULL) return VOLANTE_ERR_MEMORIA;
 
-    /* Nivela todas as economias primeiro, antes de montar a fila.
-     * Depois, apenas gastos positivos entram nela e a folga só diminui. */
     for (size_t i = 0U; i < quantidade; i++) {
         VolanteModo melhor = melhor_sem_gastar(&opcoes[i], modos[i]);
         if (melhor != modos[i]) {
@@ -606,8 +596,7 @@ VolanteErro volante_preencher_folga(const VolanteOpcoesMacrobloco *opcoes, size_
             usados += p.bits;
             trocas++;
         }
-        /* Se o topo ficou caro para a folga atual, a próxima opção
-         * viável do bloco volta à fila com sua própria prioridade. */
+
         if (melhor_promocao(&opcoes[i], i, modos[i], limite_bits - usados, &p)) {
             inserir_promocao(fila, &tam, p);
         }
@@ -710,8 +699,6 @@ VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opco
         }
     }
 
-    /* O ganho SSE de um macrobloco e limitado por 64*255^2. Somar 1.0 torna
-     * o limite estritamente maior que a maior razao sem arredondar ao empate. */
     superior += 1.0;
     bits_viaveis = selecionar_por_lambda(opcoes, quantidade, superior, modos);
     for (unsigned int rodada = 0U; bits_viaveis > folga_bits && rodada < 64U; rodada++) {
@@ -753,8 +740,6 @@ VolanteErro volante_selecionar_lambda_viavel(const VolanteOpcoesMacrobloco *opco
     return VOLANTE_OK;
 }
 
-/* Adapta custos e SSE já calculados pelo VOLANTE à busca, sem reconstruir
- * blocos nem alterar a elegibilidade adotada pela seleção anterior. */
 static VolanteErro refinar_selecao(const VolanteOpcoesMacrobloco *opcoes, size_t quantidade,
                                    const OrcamentoVolante *orcamento, bool usar_passarinho,
                                    VolanteModo *modos, uint64_t *bits_usados,
@@ -885,8 +870,6 @@ VolanteErro volante_codificar_com_mapas(const struct pgm *imagem, FILE *saida,
         orcamento.folga_bits -= extras_uniformes;
     }
 
-    /* A busca comeca e permanece com um limite superior cuja selecao cabe
-     * na folga, inclusive quando a penalizacao encontra razoes empatadas. */
     erro = volante_selecionar_lambda_viavel(opcoes, quantidade, orcamento.folga_bits,
                                             modos, &bits_usados, NULL);
     if (erro != VOLANTE_OK || bits_usados > orcamento.folga_bits) {
@@ -904,7 +887,6 @@ VolanteErro volante_codificar_com_mapas(const struct pgm *imagem, FILE *saida,
     }
     bits_usados = bits_pos_preenchimento - orcamento.bits_base;
 
-    /* Completa a busca com trocas locais de maior ganho absoluto. */
     for (unsigned int rodada = 0U; rodada < 3U; rodada++) {
         bool houve_troca = false;
         for (size_t indice = 0U; indice < quantidade; indice++) {
@@ -947,7 +929,6 @@ VolanteErro volante_codificar_com_mapas(const struct pgm *imagem, FILE *saida,
         }
     }
 
-    /* PASSARINHO recebe os modos já escolhidos, antes do primeiro bit. */
     if (usar_passarinho || estatisticas != NULL) {
         erro = refinar_selecao(opcoes, quantidade, &orcamento, usar_passarinho,
                                modos, &bits_usados, estatisticas);
