@@ -68,7 +68,7 @@ As médias abaixo usam as mesmas 37 imagens finitas, a partir de arquivos reais 
 | V7 | `26ce1fb`, referência V6 e `--omitir-flag-final` | 36,621602 dB | Experimento auditado |
 | Mapa compacto com resíduo | `6a52729`, comando acima | 36,647659 dB | Versão escolhida, auditada |
 
-Na última linha, as 39 saídas ficaram em até 1 bpp e somaram 1.188.226 bytes. Houve 37 melhoras e dois empates perante V7. Veja [comparação por imagem](experimentos/volante_ambtc_mapa/comparacao.csv). O tempo máximo precisa ser verificado no computador do laboratório.
+O CSV da configuração escolhida está em [resultados/categoria_b/resultados.csv](resultados/categoria_b/resultados.csv). O resultado V4 anterior foi preservado em [resultados_v4_historico.csv](resultados/categoria_b/resultados_v4_historico.csv). Na última linha, as 39 saídas ficaram em até 1 bpp e somaram 1.188.226 bytes. Houve 37 melhoras e dois empates perante V7. Veja [comparação por imagem](experimentos/volante_ambtc_mapa/comparacao.csv). O tempo máximo precisa ser verificado no computador do laboratório.
 
 ## Uso de IA e pendências
 
