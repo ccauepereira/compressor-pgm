@@ -8,10 +8,10 @@ Atualizado em 14/12/2026 (horário de Fortaleza). Este arquivo descreve um check
 - Worktree isolado: `../compressor-pgm-entrega` (resolvido a `/home/marcelalpnts/Faculdade/Lab_Prog/Trabalho_Final/compressor-pgm-entrega`).
 - Branch de continuidade: `entrega/main37-validacao`.
 - Base da validação: `12f6bae3cf467e774f812b83ced8f24d69cf4dac` (bundle `main37.bundle`).
-- `origin/main` observado: `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66`.
+- `origin/main` observado: `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66`. Esse commit é ancestral de `12f6bae`; a relação foi confirmada com `git merge-base --is-ancestor`.
 - Para ver o HEAD mais recente publicado: `git fetch origin && git rev-parse HEAD && git rev-parse origin/entrega/main37-validacao`.
 - O checkpoint inicial da branch foi publicado com upstream configurado. Checkpoints publicados: `cf822683f2a227f99e5ce519194d30504460bfab` (auditoria/harness), `751203f7c479c49520537b268d8a45f297b49ff4` (nomes locais do AMBTC) e `5d7d782b48d714ca7a9efa72ab40a1534a35209c` (interpolação de mapas).
-- O último checkpoint de código validado é `5d7d782b48d714ca7a9efa72ab40a1534a35209c`. Para obter o HEAD mais recente (incluindo atualizações deste documento), execute `git rev-parse HEAD`; compare com `git rev-parse origin/entrega/main37-validacao`. A `main` não foi alterada. Nenhuma lógica ou fonte oficial de algoritmo foi modificada; somente nomes locais em AMBTC mudaram.
+- O último checkpoint de código refatorado validado é `5d7d782b48d714ca7a9efa72ab40a1534a35209c`; o HEAD publicado atual deve ser obtido com `git rev-parse HEAD`. A branch de validação contém o bundle como ancestral. Os fontes refatorados não são textualmente idênticos ao bundle: `src/ambtc/ambtc.c` e `src/volante/interpolacao_mapa.c` diferem apenas nos nomes locais e nas constantes derivadas; testes, CSV e hashes sustentam o comportamento observável nas entradas medidas. A `main` não foi alterada.
 
 ## Bruno: obter e reproduzir
 
@@ -35,9 +35,17 @@ Dependências: GCC C11, Make, Python 3 padrão, `sha256sum`; o avaliador usa `li
 
 ## Checkpoint estável medido
 
-Na referência `12f6bae`, compilação estrita sem avisos; as 8 suítes C passaram com 53.310 verificações e as suítes Python passaram com 24 testes. O alvo de apresentação também foi gerado e testado: `make apresentacao` seguido de `make -C build/apresentacao CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11' test` passou com os mesmos 53.310 checks C e 24 testes Python. ASan e UBSan passaram na suíte `make test` (incluindo leak detection habilitado no processo usado).
+## Benchmarks separados
 
-Benchmark do bundle: 37 imagens; CSV byte a byte igual ao versionado; média aritmética PSNR `36,647659 dB` (valores finitos; SSE zero é infinito matemático, sem conversão); máximo `1,000000 bpp`; soma `1.163.264 bytes`; 0 imagens acima de 1 bpp. O manifesto confirmou exatamente 74 hashes: 37 bitstreams e 37 reconstruções. A verificação mais recente foi sobre os artefatos preservados localmente em `build/reference-12f6bae/`; para reproduzir do zero, siga os comandos acima. Esse diretório local não é dependência e não está versionado.
+| Rodada | Código/HEAD | O que foi executado | Resultado usado? |
+| --- | --- | --- | --- |
+| Referência estável | Worktree separado no commit exato `12f6bae3cf467e774f812b83ced8f24d69cf4dac` | Build estrito, 8 suítes C (53.310 verificações), 24 testes Python, benchmark completo, `cmp` do CSV e 74 hashes | Sim: 37 imagens, PSNR médio `36,647659 dB`, `1.163.264` bytes, máximo `1,000000 bpp`, zero acima do limite; CSV idêntico; 74/74 |
+| Refatorações | Branch `entrega/main37-validacao` após `751203f` e `5d7d782` | Build/testes estritos, benchmark completo, CSV e 74 hashes; depois ASan/UBSan com leak detection nos testes | Sim: mesmos números, CSV idêntico e 74/74; nenhuma reclamação dos sanitizadores |
+| Repetição redundante interrompida | Uma execução separada de `make benchmark` | Interrompida manualmente após 24 bitstreams gerados | Não; não é usada como benchmark completo nem para CSV/hashes |
+
+A referência `12f6bae` é o último commit estável destinado à possível publicação na `main`. `f10f9a8` é ancestral de `12f6bae`, e `12f6bae` é ancestral da branch de continuidade; publicar a referência é fast-forward possível com as refs atualmente observadas. A publicação aguarda autorização explícita. A referência reproduzida fica em `/tmp/compressor-pgm-baseline-12f6bae` neste ambiente; esse worktree não é requisito para Bruno.
+
+A média foi computada sem converter infinitos para números finitos; os 37 valores do CSV são finitos. O harness de segurança adicional e seus limites estão descritos no relatório. O worktree temporário da referência não altera o worktree original nem `trabalho-final`.
 
 Auditoria adicional: `scripts/auditar_robustez.py` passou em 17 fluxos encoder→decoder→avaliador, com dimensões 128/256/512/1024, P2/P5, maxval 15, casos uniformes, rampas, bordas horizontal/diagonal, textura e aleatoriedade determinística (seed `20261214`). Todos os 17 bitstreams ficaram sob o teto físico (máximo 1 bpp). Foram rejeitados 8 PGM malformados (magic inválido, dimensão retangular, maxval 0/256, P2/P5 truncados, amostra fora do maxval, dimensão não permitida). A comparação de SSE foi recalculada diretamente; MSE do CSV tem quatro casas e foi comparado dentro de sua precisão. Saída pré-existente permaneceu intacta; repetição produziu bitstream idêntico; decoder recusou bitstream truncado e byte extra.
 
@@ -45,10 +53,12 @@ A suíte existente cobre vetores de padding malformado, bitstreams truncados/exc
 
 ## Alterações e trabalho em curso
 
-- `cf82268` adicionou o relatório de validação/continuidade e harness sintético independente.
-- `751203f` refatorou somente identificadores locais do módulo `src/ambtc/ambtc.c` (`i/j`, `c`, `dif`, nomes de acumuladores), sem mudar expressões ou contrato.
-- `5d7d782` esclareceu nomes de linha/coluna/cantos e substituiu `7`/`49` por constantes derivadas no módulo `src/volante/interpolacao_mapa.c`; a fórmula e a ordem dos termos permanecem iguais.
-- Após ambos: testes estritos e ASan/UBSan passaram (53.310 verificações C + 24 Python); o benchmark completo preservou CSV byte a byte e 74/74 hashes.
+- `cf82268` adicionou relatório e harness independente.
+- `751203f` refatorou identificadores locais de `src/ambtc/ambtc.c`.
+- `5d7d782` esclareceu coordenadas/cantos e constantes derivadas em `src/volante/interpolacao_mapa.c`, mantendo fórmula e ordem dos termos.
+- Módulos refatorados e validados: `ambtc.c` e `interpolacao_mapa.c`.
+- Módulos restantes, nesta ordem: `src/avaliacao/metricas.c`, `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c`, `src/volante/misto.c`.
+- Após ambos: testes estritos e ASan/UBSan passaram (53.310 verificações C + 24 Python); benchmark completo preservou CSV byte a byte e 74/74 hashes. Os arquivos C diferem textualmente da referência; o resultado observado permaneceu equivalente nas 37 imagens e nos testes executados.
 - Para os resultados exatos do HEAD: `git log -1 --oneline`; para alterações locais: `git status --short`.
 - O harness independente fica em `scripts/auditar_robustez.py`; arquivos gerados são ignorados em `build/`.
 - Nenhuma lógica do algoritmo, formato binário ou decoder foi alterada. A refatoração dos demais módulos permanece pendente e deve ser feita em commits pequenos, cada qual com regressão de hashes/CSV. Não misturar mudança não validada ao checkpoint de entrega.
@@ -69,6 +79,6 @@ A matriz detalhada e procedimentos estão em [RELATORIO_VALIDACAO.md](RELATORIO_
 
 Não foi encontrado contraexemplo de segurança funcional na auditoria executada. Risco remanescente: cobertura finita de imagens e sementes, diferença de máquina/compilador e limite de tempo de laboratório ainda não medido. A repetição redundante do benchmark no diretório `build/benchmark` foi interrompida após 24 arquivos produzidos; ela não foi usada como resultado. O checkpoint completo permanece preservado em `build/reference-12f6bae/` local, e uma reprodução limpa é `make benchmark` (o alvo recria `build/benchmark`).
 
-Próxima tarefa recomendada para Bruno: fazer clone limpo desta branch e executar a sequência de reprodução acima; revisar o relatório/matriz e solicitar revisão humana das pendências de README. Depois, fazer refatoração de baixo risco em um único módulo, revisar diff, executar testes estritos e comparar os 74 hashes e o CSV antes/depois.
+Próxima tarefa recomendada para Bruno: clonar esta branch e repetir a sequência acima. A Marcela pode prosseguir pelos seis módulos restantes apenas até 10h45, fazendo commit isolado, testes pertinentes e CSV/74 hashes por módulo; após 10h45, consolidar/documentar, sem iniciar nova refatoração. Atualizar este arquivo a cada checkpoint.
 
-Condições para integração na `main`: validação reproduzida por Bruno, revisão deste relatório pela Marcela/equipe, resolução ou aceitação explícita de pendências do README, ausência de divergência remota e autorização humana explícita para publicar na `main`. A branch de continuidade pode receber checkpoints validados; nenhuma refatoração pode ser publicada na `main` sem essas condições.
+Condições para integração final na `main`: `12f6bae` já é fast-forward de `origin/main` no estado verificado; publicar somente após autorização explícita da Marcela, nova consulta das refs, confirmação de ancestralidade e push fast-forward sem force. Não publicar os commits de refatoração como parte da versão estável sem validação completa e autorização separada. Bruno deve reproduzir a branch e a equipe deve revisar as pendências humanas/laboratoriais. A branch de continuidade pode receber checkpoints validados; nenhuma refatoração pode ser publicada na `main` sem essas condições.

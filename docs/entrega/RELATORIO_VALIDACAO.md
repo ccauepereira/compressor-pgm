@@ -4,13 +4,19 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 
 ## Referência e isolamento
 
-- Bundle `~/Downloads/main37.bundle`: verificado; commit da referência `12f6bae3cf467e774f812b83ced8f24d69cf4dac`, ancestral de `origin/main` observado em `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66`; integração feita por fast-forward no worktree.
-- Branch de validação publicada sem force push. `main` e `trabalho-final` não foram alteradas por este trabalho. Fontes oficiais permanecem exatamente os do bundle.
+- Bundle `~/Downloads/main37.bundle`: verificado; `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66` (`origin/main`) é ancestral de `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; a referência do bundle foi integrada por fast-forward em worktree isolado. `12f6bae` também é ancestral da branch de continuidade.
+- Branch de validação publicada sem force push. `main` e `trabalho-final` não foram alteradas por esta sessão. Em relação ao bundle, os arquivos-fonte `src/ambtc/ambtc.c` e `src/volante/interpolacao_mapa.c` foram refatorados; portanto não são textualmente idênticos. A equivalência observável foi verificada por testes e pelo benchmark, CSV e hashes nas entradas disponíveis.
 - O status do worktree deve ser conferido com `git status --short --branch`; arquivos de auditoria em `build/` são locais/ignorados.
 
 ## Reprodução e resultados
 
-A validação foi repetida depois dos commits de nomenclatura `751203f` (AMBTC) e `5d7d782` (interpolação do mapa): testes estritos e ASan/UBSan passaram; o benchmark manteve o resultado de referência `12f6bae`, incluindo CSV idêntico e 74/74 hashes. As edições não alteraram fluxo algorítmico ou formato; a interpolação preservou a fórmula e ordem dos termos.
+## Rodadas de benchmark e relação com a referência
+
+1. **Baseline exato:** worktree detached no commit `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; build estrito, `make test` (53.310 verificações C e 24 testes Python), `make benchmark`, `cmp` do CSV e verificação integral do manifesto: 74/74 hashes aprovados. Resultado: média `36,647659 dB`, bytes `1.163.264`, bpp máximo `1,000000`, 0/37 acima do teto.
+2. **Após refatorações:** branch de continuidade após `751203f` e `5d7d782`; build e testes estritos, benchmark completo, CSV idêntico e 74/74 hashes aprovados. ASan/UBSan com leak detection também passaram nos testes. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
+3. **Execução interrompida:** uma repetição redundante de `make benchmark` foi cancelada após 24 bitstreams; não foi considerada benchmark completo e não embasa métricas, CSV ou hashes.
+
+Os dois arquivos C refatorados diferem textualmente do bundle apenas nos nomes locais/constantes descritivas e na substituição de `7`/`49` por constantes derivadas na interpolação; nenhuma alteração foi intencionalmente feita a sintaxe binária, CLI, expressões matemáticas ou desempates.
 
 | Verificação | Evidência | Resultado | Classificação |
 | --- | --- | --- | --- |
@@ -35,6 +41,14 @@ A média foi calculada sem substituir infinitos por valores finitos. Os 37 valor
 O harness gera P2 e P5, dimensões quadradas 128, 256, 512 e 1024, maxval reduzido 15, uniformes, rampa, bordas horizontal e diagonal, textura e sequência pseudoaleatória seed `20261214`. As 17 codificações completaram encoder→bitstream→decoder→PGM→avaliador; todas respeitaram `8 × bytes <= pixels`. Testou magic incorreto, PGM retangular, maxval 0 e 256, P2/P5 truncados, valor >maxval e dimensão não permitida. Testou recusa de destinos preexistentes sem alteração do conteúdo, reprodutibilidade do bitstream e recusa do decoder a truncamento e byte extra. Padding inválido, limites de orçamento e bitstream excedente também têm vetores na suíte unitária versionada.
 
 **Limites:** campanha sintética finita, apenas uma seed aleatória explícita e sem prova formal de ausência de falhas; tempo local não certifica o laboratório. Nenhum defeito foi observado. Não foi alterada lógica do algoritmo.
+
+## Auditoria estrutural do notebook
+
+`docs/estudo/notebook_estudos.ipynb` parseia como JSON nbformat 4.5, contém 31 células Markdown, zero células de código e zero outputs salvos. Foram encontrados 25 links locais e todos os destinos existem, incluindo `figuras/house_comparacao.png` e links aos módulos. A imagem foi inspecionada como arquivo estático; isso não valida sua renderização dentro do notebook.
+
+Há fórmulas LaTeX em nove células (1, 2, 5, 6, 9, 11, 12, 25, 27), tabelas Markdown em sete (7, 9, 12, 17, 22, 25, 28) e um fluxograma textual com setas na célula 5. Esses elementos ainda precisam de inspeção visual em Jupyter e GitHub. O notebook tem só a figura local mencionada; não contém diagrama Mermaid/Graphviz. O resultado atual de `house.pgm` (32.768 bytes, MSE 16,1115, PSNR 36,059453) coincide com o CSV oficial; valores dos painéis históricos foram mantidos como históricos e não foram recalculados nesta auditoria.
+
+O trecho de `ambtc.c` na célula 8 foi atualizado para os identificadores atuais (`indice`, `quantidade_baixa`, `soma_quadrados_baixos`, etc.). A validação estrutural não equivale a renderização visual aprovada.
 
 ## Matriz dos requisitos do enunciado
 
