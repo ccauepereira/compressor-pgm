@@ -22,23 +22,26 @@ bool predicao_flags_validas(unsigned int flags) {
 }
 
 typedef struct {
-    unsigned int codigo, bits;
+    unsigned int codigo, largura_bits;
 } Campo;
 
-static uint8_t preditor(const uint8_t *tons, unsigned int i, uint8_t ancora, bool ordenados) {
-    if (i == 0U) return ancora;
-    return ordenados ? tons[i - 1U] : 128U;
+static uint8_t preditor(const uint8_t *tons, unsigned int indice_tom, uint8_t ancora,
+                        bool tons_ordenados) {
+    if (indice_tom == 0U) return ancora;
+    return tons_ordenados ? tons[indice_tom - 1U] : 128U;
 }
 
-static Campo codificar_tom(uint8_t tom, uint8_t previsto, bool delta_positivo) {
-    int d = (int)tom - (int)previsto;
-    if (delta_positivo) {
-        if (d >= 0 && d <= 15) return (Campo){(unsigned int)d, 5U};
-        return (Campo){256U + tom, 9U};
+static Campo codificar_tom(uint8_t tom_atual, uint8_t tom_previsto,
+                           bool delta_nao_negativo) {
+    int diferenca = (int)tom_atual - (int)tom_previsto;
+    if (delta_nao_negativo) {
+        if (diferenca >= 0 && diferenca <= 15) return (Campo){(unsigned int)diferenca, 5U};
+        return (Campo){256U + tom_atual, 9U};
     }
-    if (d >= -4 && d <= 3) return (Campo){(unsigned int)(d + 4), 4U};
-    if (d >= -16 && d <= 15) return (Campo){64U + (unsigned int)(d + 16), 7U};
-    return (Campo){768U + tom, 10U};
+    if (diferenca >= -4 && diferenca <= 3) return (Campo){(unsigned int)(diferenca + 4), 4U};
+    if (diferenca >= -16 && diferenca <= 15)
+        return (Campo){64U + (unsigned int)(diferenca + 16), 7U};
+    return (Campo){768U + tom_atual, 10U};
 }
 
 unsigned int predicao_custo_tons(const uint8_t *tons, unsigned int n, uint8_t ancora,
@@ -46,7 +49,8 @@ unsigned int predicao_custo_tons(const uint8_t *tons, unsigned int n, uint8_t an
     unsigned int bits = 0U;
     if (!predizer) return 8U * n;
     for (unsigned int i = 0U; i < n; i++) {
-        bits += codificar_tom(tons[i], preditor(tons, i, ancora, ordenados), ordenados && i > 0U).bits;
+        bits += codificar_tom(tons[i], preditor(tons, i, ancora, ordenados), ordenados && i > 0U)
+                    .largura_bits;
     }
     return bits;
 }
@@ -54,9 +58,11 @@ unsigned int predicao_custo_tons(const uint8_t *tons, unsigned int n, uint8_t an
 BitstreamErro predicao_escrever_tons(EscritorBits *e, const uint8_t *tons, unsigned int n,
                                     uint8_t ancora, bool predizer, bool ordenados) {
     for (unsigned int i = 0U; i < n; i++) {
-        Campo c = predizer ? codificar_tom(tons[i], preditor(tons, i, ancora, ordenados), ordenados && i > 0U)
-                           : (Campo){tons[i], 8U};
-        BitstreamErro erro = escrever_bits(e, c.codigo, c.bits);
+        Campo campo_tom = predizer
+                              ? codificar_tom(tons[i], preditor(tons, i, ancora, ordenados),
+                                              ordenados && i > 0U)
+                              : (Campo){tons[i], 8U};
+        BitstreamErro erro = escrever_bits(e, campo_tom.codigo, campo_tom.largura_bits);
         if (erro != BITSTREAM_OK) return erro;
     }
     return BITSTREAM_OK;
@@ -64,23 +70,23 @@ BitstreamErro predicao_escrever_tons(EscritorBits *e, const uint8_t *tons, unsig
 
 static BitstreamErro ler_tom(LeitorBits *l, uint8_t previsto, bool predizer,
                              bool positivo, int *tom) {
-    uint32_t bit = 0U, dados = 0U;
+    uint32_t marcador = 0U, dados = 0U;
     BitstreamErro erro;
     int base = 0;
     unsigned int n = 8U;
     if (predizer) {
-        erro = ler_bits(l, 1U, &bit);
+        erro = ler_bits(l, 1U, &marcador);
         if (erro != BITSTREAM_OK) return erro;
-        if (positivo && bit == 0U) {
+        if (positivo && marcador == 0U) {
             n = 4U;
             base = previsto;
-        } else if (!positivo && bit == 0U) {
+        } else if (!positivo && marcador == 0U) {
             n = 3U;
             base = (int)previsto - 4;
         } else if (!positivo) {
-            erro = ler_bits(l, 1U, &bit);
+            erro = ler_bits(l, 1U, &marcador);
             if (erro != BITSTREAM_OK) return erro;
-            if (bit == 0U) {
+            if (marcador == 0U) {
                 n = 5U;
                 base = (int)previsto - 16;
             }
@@ -197,9 +203,11 @@ BitstreamErro predicao_escrever_indices(EscritorBits *e, const uint8_t *indices,
     }
     for (unsigned int i = 0U; i < n; i++) {
         if (i % lado == 0U) anterior = 0U;
-        Campo c = {indices[i], 2U};
-        if (predizer) c = indices[i] == anterior ? (Campo){0U, 1U} : (Campo){4U + indices[i], 3U};
-        BitstreamErro erro = escrever_bits(e, c.codigo, c.bits);
+        Campo campo_indice = {indices[i], 2U};
+        if (predizer)
+            campo_indice = indices[i] == anterior ? (Campo){0U, 1U}
+                                                   : (Campo){4U + indices[i], 3U};
+        BitstreamErro erro = escrever_bits(e, campo_indice.codigo, campo_indice.largura_bits);
         if (erro != BITSTREAM_OK) return erro;
         anterior = indices[i];
     }
