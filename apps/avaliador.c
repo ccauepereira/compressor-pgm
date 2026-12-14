@@ -1,19 +1,19 @@
 /*********************************************************/
 /* Aluno: Ana Marcela Lucena Pontes                      */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050426                             */
 /* Aluno: Bruno Vinicius Peregrino Bomfim                */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050043                             */
 /* Aluno: Ruan Fernandes Azevedo                         */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050353                             */
 /* Aluno: Cauê Cavalcante Pereira                        */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
+/* Compilador: gcc versao 13.3.0                         */
 /*********************************************************/
 
-#include "metricas.h"
-#include "pgm.h"
+#include "avaliacao/metricas.h"
+#include "imagem/pgm.h"
 
 #include <inttypes.h>
 #include <stdbool.h>
@@ -95,7 +95,6 @@ static bool interpretar_argumentos(int argc,
         return false;
     }
 
-    // Impede gravacao do CSV sobre caminhos textualmente iguais as entradas.
     if (strcmp(args->caminho_csv, args->caminho_original) == 0 ||
         strcmp(args->caminho_csv, args->caminho_reconstruida) == 0 ||
         strcmp(args->caminho_csv, args->caminho_binario) == 0) {
@@ -103,7 +102,6 @@ static bool interpretar_argumentos(int argc,
         return false;
     }
 
-    // Evita troca obvia na CLI entre bitstream e imagens PGM (entrada==reconstruida e permitido).
     if (strcmp(args->caminho_binario, args->caminho_original) == 0 ||
         strcmp(args->caminho_binario, args->caminho_reconstruida) == 0) {
         fprintf(stderr, "Erro: o arquivo binario nao pode coincidir com os caminhos PGM.\n");

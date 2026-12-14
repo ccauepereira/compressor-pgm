@@ -1,9 +1,15 @@
 /*********************************************************/
-/* Aluno: [PREENCHER: nome(s) da equipe]                 */
-/* Matricula: [PREENCHER: matricula(s) da equipe]        */
+/* Aluno: Ana Marcela Lucena Pontes                      */
+/* Matricula: 20261045050426                             */
+/* Aluno: Bruno Vinicius Peregrino Bomfim                */
+/* Matricula: 20261045050043                             */
+/* Aluno: Ruan Fernandes Azevedo                         */
+/* Matricula: 20261045050353                             */
+/* Aluno: Cauê Cavalcante Pereira                        */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
+/* Compilador: gcc versao 13.3.0                         */
 /*********************************************************/
 
 #include <stdbool.h>
@@ -11,7 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bitstream.h"
+#include "formato/bitstream.h"
 
 typedef struct {
     unsigned long verificacoes;
@@ -28,10 +34,6 @@ static void verificar(ResultadoTestes *resultado,
     }
 }
 
-/*
- * Cria um arquivo temporario em memoria/disco via tmpfile contendo exatamente
- * os bytes fornecidos, reposicionado para o inicio.
- */
 static FILE *criar_arquivo_com_bytes(const uint8_t *bytes, size_t quantidade) {
     FILE *arquivo = tmpfile();
     if (arquivo == NULL) {
@@ -49,7 +51,6 @@ static FILE *criar_arquivo_com_bytes(const uint8_t *bytes, size_t quantidade) {
     return arquivo;
 }
 
-/* Confere se um arquivo a partir do inicio contem exatamente os bytes esperados. */
 static bool conferir_bytes_arquivo(FILE *arquivo,
                                    const uint8_t *esperados,
                                    size_t quantidade) {
@@ -66,7 +67,7 @@ static bool conferir_bytes_arquivo(FILE *arquivo,
 }
 
 static void testar_exemplo_0xb8(ResultadoTestes *resultado) {
-    // Cauê: 101 (3 bits) + 11 (2 bits) + padding 000 -> 10111000 = 0xB8.
+
     const uint8_t esperado[1] = {0xB8U};
     FILE *arquivo;
     EscritorBits escritor;
@@ -100,7 +101,6 @@ static void testar_exemplo_0xb8(ResultadoTestes *resultado) {
               "bytes em disco iguais a 0xB8");
     fclose(arquivo);
 
-    // Cauê: leitura independente montando o byte 0xB8 diretamente sem o escritor.
     arquivo = criar_arquivo_com_bytes(esperado, sizeof(esperado));
     verificar(resultado, arquivo != NULL, "criar arquivo direto com 0xB8");
     if (arquivo == NULL) {
@@ -126,7 +126,7 @@ static void testar_exemplo_0xb8(ResultadoTestes *resultado) {
 }
 
 static void testar_bloco_ambtc_figura3(ResultadoTestes *resultado) {
-    // Cauê: bloco da Figura 3 do PDF: a=194 (0xC2), b=25 (0x19), mapa=0xC711.
+
     const uint8_t esperado[4] = {0xC2U, 0x19U, 0xC7U, 0x11U};
     const uint8_t mapa_bits[16] = {
         1U, 1U, 0U, 0U,
@@ -197,11 +197,11 @@ static void testar_bloco_ambtc_figura3(ResultadoTestes *resultado) {
 }
 
 static void testar_cruzamento_de_bytes(ResultadoTestes *resultado) {
-    /* Caso A (3 + 5 = 8 bits -> 0xA5, referencia herdada de test_primitives). */
+
     const uint8_t esperado_a[1] = {0xA5U};
-    /* Caso B (3 + 8 + 13 = 24 bits -> 0xB4 0xB9 0x5A). */
+
     const uint8_t esperado_b[3] = {0xB4U, 0xB9U, 0x5AU};
-    /* Caso C (1 + 32 + 3 = 36 bits + 4 padding -> 0xC4 0xD5 0xE6 0xF7 0xA0). */
+
     const uint8_t esperado_c[5] = {0xC4U, 0xD5U, 0xE6U, 0xF7U, 0xA0U};
     FILE *arquivo;
     EscritorBits escritor;
@@ -211,7 +211,6 @@ static void testar_cruzamento_de_bytes(ResultadoTestes *resultado) {
     uint32_t v3 = 0U;
     uint32_t v_zero = 99U;
 
-    /* Caso A */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "tmpfile caso A");
     if (arquivo != NULL) {
@@ -231,7 +230,6 @@ static void testar_cruzamento_de_bytes(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Caso B */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "tmpfile caso B");
     if (arquivo != NULL) {
@@ -251,7 +249,6 @@ static void testar_cruzamento_de_bytes(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Caso C: campo de 32 bits desalinhado cruzando 5 bytes */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "tmpfile caso C");
     if (arquivo != NULL) {
@@ -276,7 +273,7 @@ static void testar_cruzamento_de_bytes(ResultadoTestes *resultado) {
 }
 
 static void testar_alinhamento_intermediario(ResultadoTestes *resultado) {
-    /* 101 (3 bits) + alinhamento (5 zeros -> 0xA0) + 0x5C (8 bits). */
+
     const uint8_t esperado[2] = {0xA0U, 0x5CU};
     const uint8_t padding_ruim[2] = {0xA1U, 0x5CU};
     FILE *arquivo;
@@ -324,7 +321,6 @@ static void testar_validacoes_largura_e_valor(ResultadoTestes *resultado) {
     LeitorBits leitor;
     uint32_t valor = 0U;
 
-    /* Valor 8 nao cabe em 3 bits (faixa valida: 0..7). */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "tmpfile valor 8 em 3 bits");
     if (arquivo != NULL) {
@@ -339,7 +335,6 @@ static void testar_validacoes_largura_e_valor(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Valor 1 nao cabe em 0 bits. */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -350,7 +345,6 @@ static void testar_validacoes_largura_e_valor(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Valor 256 nao cabe em 8 bits. */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -361,7 +355,6 @@ static void testar_validacoes_largura_e_valor(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Largura 33 excede BITSTREAM_MAX_BITS na escrita e na leitura. */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -384,7 +377,6 @@ static void testar_leitura_truncada(ResultadoTestes *resultado) {
     LeitorBits leitor;
     uint32_t valor = 123U;
 
-    /* Pedir 9 bits de um arquivo de 1 byte. */
     arquivo = criar_arquivo_com_bytes(um_byte, sizeof(um_byte));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -398,7 +390,6 @@ static void testar_leitura_truncada(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Arquivo vazio ao pedir 1 bit. */
     arquivo = criar_arquivo_com_bytes(um_byte, 0U);
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -409,7 +400,6 @@ static void testar_leitura_truncada(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Arquivo vazio finalizado sem ler nada deve ser valido. */
     arquivo = criar_arquivo_com_bytes(um_byte, 0U);
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -420,7 +410,6 @@ static void testar_leitura_truncada(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Ler 5 bits com sucesso e depois pedir mais 4 bits de 1 byte. */
     arquivo = criar_arquivo_com_bytes(um_byte, sizeof(um_byte));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -436,7 +425,7 @@ static void testar_leitura_truncada(ResultadoTestes *resultado) {
 }
 
 static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
-    /* Bits invalidos em cada uma das 3 posicoes de padding apos ler 5 bits. */
+
     const uint8_t casos_padding[3] = {0xB9U, 0xBAU, 0xBCU};
     const uint8_t padding_e_sobra[2] = {0xB9U, 0x00U};
     const uint8_t sobra_zero[2] = {0xB8U, 0x00U};
@@ -461,7 +450,6 @@ static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
         }
     }
 
-    /* Padding invalido junto com byte extra: erro de padding nao pode ser sobrescrito. */
     arquivo = criar_arquivo_com_bytes(padding_e_sobra, sizeof(padding_e_sobra));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -474,7 +462,6 @@ static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Byte extra 0x00 com EOF estrito. */
     arquivo = criar_arquivo_com_bytes(sobra_zero, sizeof(sobra_zero));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -487,7 +474,6 @@ static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Byte extra 0xFF com EOF estrito. */
     arquivo = criar_arquivo_com_bytes(sobra_ff, sizeof(sobra_ff));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -500,7 +486,6 @@ static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Byte extra 0xFF permitido quando exigir_fim_arquivo == false. */
     arquivo = criar_arquivo_com_bytes(sobra_ff, sizeof(sobra_ff));
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -518,10 +503,7 @@ static void testar_padding_e_bytes_extras(ResultadoTestes *resultado) {
 }
 
 static void testar_contextos_intercalados(ResultadoTestes *resultado) {
-    /*
-     * Fluxo A: 101 (3b) + 11 (2b) -> 0xB8 (1 byte, 3 padding).
-     * Fluxo B: 010 (3b) + 10101 (5b) + 1100 (4b) -> 01010101 11000000 = 0x55 0xC0.
-     */
+
     const uint8_t esperado_a[1] = {0xB8U};
     const uint8_t esperado_b[2] = {0x55U, 0xC0U};
     FILE *arquivo_a;
@@ -549,7 +531,6 @@ static void testar_contextos_intercalados(ResultadoTestes *resultado) {
     verificar(resultado, iniciar_escritor(&escritor_a, arquivo_a) == BITSTREAM_OK, "iniciar escritor A");
     verificar(resultado, iniciar_escritor(&escritor_b, arquivo_b) == BITSTREAM_OK, "iniciar escritor B");
 
-    // Cauê: intercala gravacoes nos dois contextos para garantir independencia total.
     verificar(resultado, escrever_bits(&escritor_a, 5U, 3U) == BITSTREAM_OK, "intercalado A1");
     verificar(resultado, escrever_bits(&escritor_b, 2U, 3U) == BITSTREAM_OK, "intercalado B1");
     verificar(resultado, escrever_bits(&escritor_b, 21U, 5U) == BITSTREAM_OK, "intercalado B2");
@@ -581,7 +562,6 @@ static void testar_contextos_intercalados(ResultadoTestes *resultado) {
     verificar(resultado, finalizar_leitor(&leitor_b, true) == BITSTREAM_OK, "finalizar leitor B");
     verificar(resultado, leitor_a.bits_lidos == 5U && leitor_b.bits_lidos == 12U, "contadores independentes");
 
-    /* Erro em um contexto nao afeta o outro. */
     rewind(arquivo_a);
     rewind(arquivo_b);
     iniciar_leitor(&leitor_a, arquivo_a);
@@ -608,7 +588,6 @@ static void testar_falhas_io_e_contrato(ResultadoTestes *resultado) {
     uint32_t valor = 0U;
     uint8_t byte = 0U;
 
-    /* Ponteiros nulos. */
     verificar(resultado, iniciar_escritor(NULL, NULL) == BITSTREAM_ERR_ARGUMENTO, "iniciar_escritor NULL");
     verificar(resultado, iniciar_leitor(NULL, NULL) == BITSTREAM_ERR_ARGUMENTO, "iniciar_leitor NULL");
     verificar(resultado, iniciar_escritor(&escritor, NULL) == BITSTREAM_ERR_ARGUMENTO, "escritor arquivo NULL");
@@ -619,7 +598,6 @@ static void testar_falhas_io_e_contrato(ResultadoTestes *resultado) {
     verificar(resultado, ler_byte(&leitor, NULL) == BITSTREAM_ERR_ARGUMENTO, "ler_byte saida NULL");
     verificar(resultado, ler_byte(NULL, &byte) == BITSTREAM_ERR_ARGUMENTO, "ler_byte leitor NULL");
 
-    /* Uso apos finalizacao. */
     arquivo = tmpfile();
     verificar(resultado, arquivo != NULL, "criar arquivo temporário");
     if (arquivo != NULL) {
@@ -635,11 +613,10 @@ static void testar_falhas_io_e_contrato(ResultadoTestes *resultado) {
         fclose(arquivo);
     }
 
-    /* Cria arquivo temporario real para provocar erro de E/S por modo incompativel. */
     arquivo = fopen(caminho_io, "wb");
     verificar(resultado, arquivo != NULL, "criar arquivo para teste de E/S");
     if (arquivo != NULL) {
-        /* Leitura em arquivo aberto apenas para escrita deve sinalizar ERR_IO, nao ERR_EOF. */
+
         iniciar_leitor(&leitor, arquivo);
         verificar(resultado,
                   ler_bits(&leitor, 1U, &valor) == BITSTREAM_ERR_IO,
@@ -652,7 +629,6 @@ static void testar_falhas_io_e_contrato(ResultadoTestes *resultado) {
                   "falha de E/S na checagem de fim do arquivo");
         fclose(arquivo);
 
-        /* Escrita em arquivo aberto apenas para leitura deve sinalizar ERR_IO. */
         arquivo = fopen(caminho_io, "rb");
         verificar(resultado, arquivo != NULL, "reabrir arquivo somente para leitura");
         if (arquivo != NULL) {
@@ -669,7 +645,6 @@ static void testar_falhas_io_e_contrato(ResultadoTestes *resultado) {
         remove(caminho_io);
     }
 
-    /* Mensagens de erro nao vazias para todos os codigos. */
     verificar(resultado, strlen(bitstream_mensagem_erro(BITSTREAM_OK)) > 0U, "mensagem OK");
     verificar(resultado, strlen(bitstream_mensagem_erro(BITSTREAM_ERR_ARGUMENTO)) > 0U, "mensagem ARGUMENTO");
     verificar(resultado, strlen(bitstream_mensagem_erro(BITSTREAM_ERR_ESTADO)) > 0U, "mensagem ESTADO");

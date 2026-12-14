@@ -1,19 +1,19 @@
 /*********************************************************/
 /* Aluno: Ana Marcela Lucena Pontes                      */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050426                             */
 /* Aluno: Bruno Vinicius Peregrino Bomfim                */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050043                             */
 /* Aluno: Ruan Fernandes Azevedo                         */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050353                             */
 /* Aluno: Cauê Cavalcante Pereira                        */
-/* Matricula: [PREENCHER]                                */
+/* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
+/* Compilador: gcc versao 13.3.0                         */
 /*********************************************************/
 
-#include "metricas.h"
-#include "pgm.h"
+#include "avaliacao/metricas.h"
+#include "imagem/pgm.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -132,7 +132,6 @@ static size_t contar_caractere(const char *texto, char alvo) {
 static void testar_metricas_numericas(ResultadoTestes *resultado) {
     ResultadoMetricas res;
 
-    /* 1. Imagens identicas 2x2: SSE=0, MSE=0, PSNR infinito. */
     {
         uint8_t p[4] = {10U, 20U, 30U, 40U};
         struct pgm img = {.c = 2U, .r = 2U, .mv = 255U, .pData = p};
@@ -145,7 +144,6 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
                   "numerico 1: SSE=0, MSE=0, psnr_infinito=true, bpp=2.0");
     }
 
-    /* 2. Erro uniforme de magnitude 1: 100 vs {101, 99, 101, 99}. */
     {
         uint8_t orig_p[4] = {100U, 100U, 100U, 100U};
         uint8_t rec_p[4] = {101U, 99U, 101U, 99U};
@@ -160,7 +158,6 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
                   "numerico 2: SSE=4, MSE=1, PSNR~=48.130804");
     }
 
-    /* 3. Um erro de magnitude 2: {50,50,50,50} vs {52,50,50,50}. */
     {
         uint8_t orig_p[4] = {50U, 50U, 50U, 50U};
         uint8_t rec_p[4] = {52U, 50U, 50U, 50U};
@@ -176,7 +173,6 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
                   "numerico 3: SSE=4, MSE=1, PSNR~=48.130804, bpp=4.0");
     }
 
-    /* 4. Erro maximo em metade dos pixels: {0,255,0,255} vs {255,255,0,0}. */
     {
         uint8_t orig_p[4] = {0U, 255U, 0U, 255U};
         uint8_t rec_p[4] = {255U, 255U, 0U, 0U};
@@ -191,7 +187,6 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
                   "numerico 4: SSE=130050, MSE=32512.5, PSNR~=3.010300");
     }
 
-    /* 5. Figura 3 do professor (4x4): SSE=25681, MSE=1605.0625, PSNR~=16.075884. */
     {
         uint8_t fig3_orig[16] = {
             121U, 114U,  56U,  47U,
@@ -217,7 +212,6 @@ static void testar_metricas_numericas(ResultadoTestes *resultado) {
                   "numerico 5: Figura 3 SSE=25681, MSE=1605.0625, PSNR~=16.075884");
     }
 
-    /* 6. Maior caso previsto (1024x1024 toda 0 vs toda 255): SSE = 68.183.654.400. */
     {
         const size_t n = 1024U * 1024U;
         uint8_t *zeros = calloc(n, 1U);
@@ -281,7 +275,6 @@ static void testar_bpp_real_e_categorias(ResultadoTestes *resultado) {
               metricas_medir_tamanho_arquivo(bin_4098, &bytes) == METRICAS_OK && bytes == 4096U,
               "medir: EOF exatamente na fronteira do buffer");
 
-    /* Protecao contra overflow nas checagens de categoria. */
     verificar(resultado, !metricas_respeita_categoria_a(1024U, 1024U, UINT64_MAX),
               "categoria A: rejeita overflow de bytes");
     verificar(resultado, !metricas_respeita_categoria_b(1024U, 1024U, UINT64_MAX),
@@ -341,7 +334,6 @@ static void testar_api_erros_e_csv(ResultadoTestes *resultado) {
     verificar(resultado, metricas_medir_tamanho_arquivo("build/nao_existe_met.bin", &bytes) == METRICAS_ERR_IO,
               "medir: arquivo inexistente");
 
-    /* Validacao de nome/basename e campos proibidos no CSV. */
     verificar(resultado, strcmp(metricas_nome_arquivo("dados/oficiais/house.pgm"), "house.pgm") == 0,
               "basename: remove diretorios Unix");
     verificar(resultado, strcmp(metricas_nome_arquivo("simples.pgm"), "simples.pgm") == 0,
@@ -353,7 +345,6 @@ static void testar_api_erros_e_csv(ResultadoTestes *resultado) {
     verificar(resultado, !metricas_campo_csv_valido("a\"b"), "campo CSV: rejeita aspas");
     verificar(resultado, metricas_campo_csv_valido("bloco=4;versao=A0"), "campo CSV: aceita valido");
 
-    /* Formatacao da linha CSV com ponto decimal e 7 virgulas (8 colunas). */
     verificar(resultado, metricas_calcular(&a, &a, 1U, &res) == METRICAS_OK, "formatar: preparar MSE 0");
     verificar(resultado,
               metricas_formatar_linha_csv("teste.pgm", &res, "A0", linha, sizeof(linha)) == METRICAS_OK &&
@@ -409,7 +400,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
     verificar(resultado, gravar_zeros(bin_ok, 1U), "CLI: gravar bin 1 byte");
     verificar(resultado, gravar_bytes(bin_vazio, "", 0U), "CLI: gravar bin vazio");
 
-    /* 1. Execucao basica com os 3 argumentos do PDF em diretorio isolado (sem tocar na raiz). */
     verificar(resultado, system("mkdir -p build/met_test_cwd") == 0, "CLI: criar dir isolado");
     remove("build/met_test_cwd/resultados.csv");
     verificar(resultado,
@@ -426,7 +416,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
     remove("build/met_test_cwd/resultados.csv");
     verificar(resultado, system("rmdir build/met_test_cwd") == 0, "CLI: remover dir isolado");
 
-    /* 2. Execucao com --csv e --parametros + acrescimo de 2a linha (mesma imagem -> inf). */
     remove(csv_teste);
     verificar(resultado,
               system("./avaliador build/met_test_orig.pgm build/met_test_rec.pgm build/met_test_ok.bin "
@@ -446,7 +435,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
               "CLI: 2 linhas sem duplicar cabecalho, ponto decimal e inf");
     free(conteudo);
 
-    /* 3. CSV existente vazio: rejeita e preserva 0 bytes. */
     verificar(resultado, gravar_bytes(csv_vazio, "", 0U), "CLI: criar CSV vazio");
     verificar(resultado,
               system("./avaliador build/met_test_orig.pgm build/met_test_rec.pgm build/met_test_ok.bin "
@@ -456,7 +444,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
     verificar(resultado, conteudo != NULL && tam == 0U, "CLI: CSV vazio preservado intacto");
     free(conteudo);
 
-    /* 4. CSV com cabecalho incorreto: rejeita e preserva intacto. */
     verificar(resultado, gravar_bytes(csv_ruim, "col1,col2\n1,2\n", 14U), "CLI: criar CSV ruim");
     verificar(resultado,
               system("./avaliador build/met_test_orig.pgm build/met_test_rec.pgm build/met_test_ok.bin "
@@ -467,7 +454,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
               "CLI: CSV com cabecalho incorreto preservado");
     free(conteudo);
 
-    /* 5. CSV sem LF final: rejeita e preserva intacto. */
     {
         const char *sem_lf = "imagem,largura,altura,bytes,bpp,mse,psnr,parametros\na.pgm,2,2,1,2.000000,0.0000,inf,x";
         size_t tam_sem_lf = strlen(sem_lf);
@@ -483,7 +469,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
         free(conteudo);
     }
 
-    /* 6. Campos com virgula/LF, dimensoes, maxval, arquivos invalidos e CLI invalida. */
     verificar(resultado,
               system("./avaliador build/met_test_com,virgula.pgm build/met_test_orig.pgm build/met_test_ok.bin "
                      "--csv build/met_test_res.csv 2>/dev/null") != 0,
@@ -528,7 +513,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
               system("./avaliador build/met_test_orig.pgm build/met_test_rec.pgm build/met_test_ok.bin --csv 2>/dev/null") != 0,
               "CLI: --csv sem argumento");
 
-    /* 7. Protecao de arquivos: CSV igual a entrada (textual e alias ./), dir inexistente. */
     verificar(resultado,
               system("./avaliador build/met_test_orig.pgm build/met_test_rec.pgm build/met_test_ok.bin "
                      "--csv build/met_test_orig.pgm 2>/dev/null") != 0,
@@ -570,7 +554,6 @@ static void testar_cli_csv_e_erros(ResultadoTestes *resultado) {
                      "--parametros --csv 2>/dev/null") != 0,
               "CLI: outra opcao nao pode virar valor de --parametros");
 
-    /* Confere que entradas continuam legiveis e sem corrupcao e raiz sem resultados.csv novo. */
     {
         struct pgm conf = {0};
         uint64_t b = 0U;
@@ -625,12 +608,6 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
     remove(rec_p2);
     remove(csv);
 
-    /*
-     * 128x128 com Figura 3 no bloco (0,0) e zeros nos outros 1023 blocos:
-     * SSE = 25681, MSE = 25681 / 16384 = 1.56744384765625 -> 1.5674,
-     * PSNR = 10 * log10(65025 / 1.56744384765625) = 16.0758841 + 30.1029996 = 46.178884,
-     * bytes = 4098, bpp = 8 * 4098 / 16384 = 2.0009765625 -> 2.000977.
-     */
     img.c = 128U;
     img.r = 128U;
     img.mv = 255U;
@@ -645,27 +622,32 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
         verificar(resultado, pgm_escrever(orig, &img, PGM_FORMATO_P5) == PGM_OK, "E2E: gravar PGM 128x128");
         verificar(resultado,
                   system("./encoder build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128.bin") == 0,
-                  "E2E: encoder A0");
+                  "E2E: encoder VOLANTE");
         verificar(resultado,
                   system("./decoder build/met_test_e2e/sintetica_128.bin build/met_test_e2e/sintetica_128_rec.pgm") == 0,
-                  "E2E: decoder A0 (P5)");
+                  "E2E: decoder VOLANTE (P5)");
         verificar(resultado,
                   system("./decoder build/met_test_e2e/sintetica_128.bin build/met_test_e2e/sintetica_128_rec_p2.pgm --p2") == 0,
-                  "E2E: decoder A0 (P2)");
+                  "E2E: decoder VOLANTE (P2)");
         verificar(resultado,
                   system("./avaliador build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128_rec.pgm "
-                         "build/met_test_e2e/sintetica_128.bin --parametros 'versao=A0;bloco=4;saida=P5' "
+                         "build/met_test_e2e/sintetica_128.bin --parametros 'modo=volante;saida=P5' "
                          "--csv build/met_test_e2e/e2e.csv >/dev/null") == 0,
                   "E2E: avaliador sobre reconstrucao P5");
         verificar(resultado,
                   system("./avaliador build/met_test_e2e/sintetica_128.pgm build/met_test_e2e/sintetica_128_rec_p2.pgm "
-                         "build/met_test_e2e/sintetica_128.bin --parametros 'versao=A0;bloco=4;saida=P2' "
+                         "build/met_test_e2e/sintetica_128.bin --parametros 'modo=volante;saida=P2' "
                          "--csv build/met_test_e2e/e2e.csv >/dev/null") == 0,
                   "E2E: avaliador sobre reconstrucao P2");
 
         {
             struct pgm p2 = {0};
             struct pgm p5 = {0};
+            uint64_t bytes_e2e = 0U;
+            ResultadoMetricas met_e2e = {0};
+            char linha_p5[256];
+            char linha_p2[256];
+            char esperado[640];
             verificar(resultado,
                       pgm_ler(rec_p2, &p2) == PGM_OK && pgm_ler(rec_p5, &p5) == PGM_OK &&
                       p2.c == 128U && p2.r == 128U &&
@@ -673,19 +655,27 @@ static void testar_ponta_a_ponta_a0(ResultadoTestes *resultado) {
                       p2.mv == p5.mv &&
                       memcmp(p2.pData, p5.pData, 128U * 128U) == 0,
                       "E2E: reconstrucoes P2 e P5 equivalem pixel a pixel");
+            verificar(resultado,
+                      metricas_medir_tamanho_arquivo(bin, &bytes_e2e) == METRICAS_OK &&
+                      metricas_respeita_categoria_b(128U, 128U, bytes_e2e) &&
+                      metricas_calcular(&img, &p5, bytes_e2e, &met_e2e) == METRICAS_OK &&
+                      metricas_formatar_linha_csv("sintetica_128.pgm", &met_e2e,
+                                                  "modo=volante;saida=P5",
+                                                  linha_p5, sizeof linha_p5) == METRICAS_OK &&
+                      metricas_formatar_linha_csv("sintetica_128.pgm", &met_e2e,
+                                                  "modo=volante;saida=P2",
+                                                  linha_p2, sizeof linha_p2) == METRICAS_OK,
+                      "E2E: metricas VOLANTE respeitam Categoria B");
+            snprintf(esperado, sizeof esperado, "%s\n%s\n%s\n",
+                     METRICAS_CSV_CABECALHO, linha_p5, linha_p2);
+            conteudo = ler_texto_completo(csv, &tam);
+            verificar(resultado,
+                      conteudo != NULL && strcmp(conteudo, esperado) == 0,
+                      "E2E: CSV confere exatamente com metricas VOLANTE (P5==P2, <= 1 bpp)");
+            free(conteudo);
             pgm_liberar(&p2);
             pgm_liberar(&p5);
         }
-
-        conteudo = ler_texto_completo(csv, &tam);
-        verificar(resultado,
-                  conteudo != NULL &&
-                  strcmp(conteudo,
-                         "imagem,largura,altura,bytes,bpp,mse,psnr,parametros\n"
-                         "sintetica_128.pgm,128,128,4098,2.000977,1.5674,46.178884,versao=A0;bloco=4;saida=P5\n"
-                         "sintetica_128.pgm,128,128,4098,2.000977,1.5674,46.178884,versao=A0;bloco=4;saida=P2\n") == 0,
-                  "E2E: CSV confere exatamente (bytes=4098, bpp=2.000977, MSE=1.5674, PSNR=46.178884, P5==P2)");
-        free(conteudo);
     }
 
     pgm_liberar(&img);

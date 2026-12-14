@@ -1,0 +1,111 @@
+[COMPILANDO] tests/test_bitstream.c
+[COMPILANDO] src/formato/bitstream.c
+[GERANDO] build/tests/test_bitstream
+[COMPILANDO] tests/test_pgm.c
+[COMPILANDO] src/imagem/pgm.c
+[GERANDO] build/tests/test_pgm
+[COMPILANDO] tests/test_ambtc.c
+[COMPILANDO] src/ambtc/ambtc.c
+[GERANDO] build/tests/test_ambtc
+[COMPILANDO] tests/test_volante.c
+[COMPILANDO] src/volante/interpolacao_mapa.c
+[COMPILANDO] src/volante/formato_volante.c
+[COMPILANDO] src/volante/volante.c
+[COMPILANDO] src/volante/passarinho.c
+[COMPILANDO] src/volante/misto.c
+[COMPILANDO] src/volante/predicao.c
+[COMPILANDO] src/volante/residual.c
+[GERANDO] build/tests/test_volante
+[COMPILANDO] tests/test_volante_lambda.c
+[GERANDO] build/tests/test_volante_lambda
+[COMPILANDO] tests/test_metricas.c
+[COMPILANDO] src/avaliacao/metricas.c
+[GERANDO] build/tests/test_metricas
+[COMPILANDO] tests/test_maxval.c
+[GERANDO] build/tests/test_maxval
+[COMPILANDO] tests/test_passarinho.c
+[GERANDO] build/tests/test_passarinho
+[COMPILANDO] apps/encoder.c
+[GERANDO] encoder
+[COMPILANDO] apps/decoder.c
+[GERANDO] decoder
+[COMPILANDO] apps/avaliador.c
+[GERANDO] avaliador
+TESTE;MODULO=BITSTREAM;VERIFICACOES=202;FALHAS=0
+TESTE;MODULO=PGM;VERIFICACOES=109;FALHAS=0;ARQUIVOS=0
+TESTE;MODULO=AMBTC;VERIFICACOES=119;FALHAS=0
+TESTE;MODULO=VOLANTE;VERIFICACOES=193;FALHAS=0
+TESTE;MODULO=VOLANTE_LAMBDA;VERIFICACOES=1369;FALHAS=0
+TESTE;MODULO=METRICAS;VERIFICACOES=135;FALHAS=0
+sintetica_128_mv1_teto_atingido;lado=128;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv1_teto_abaixo;lado=128;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv2_teto_atingido;lado=128;maxval=2;min=0;max=2;maxval_atingido=sim;cabecalho=3B;bytes=2042;psnr_pico255=62.2336;psnr_pico_maxval=20.1234
+sintetica_128_mv2_teto_abaixo;lado=128;maxval=2;min=0;max=1;maxval_atingido=nao;cabecalho=3B;bytes=1093;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_128_mv15_teto_atingido;lado=128;maxval=15;min=0;max=15;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=43.5783;psnr_pico_maxval=18.9693
+sintetica_128_mv15_teto_abaixo;lado=128;maxval=15;min=0;max=14;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=44.1671;psnr_pico_maxval=19.5581
+sintetica_128_mv100_teto_atingido;lado=128;maxval=100;min=0;max=100;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=27.3377;psnr_pico_maxval=19.2069
+sintetica_128_mv100_teto_abaixo;lado=128;maxval=100;min=0;max=99;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=27.4248;psnr_pico_maxval=19.2940
+sintetica_128_mv180_teto_atingido;lado=128;maxval=180;min=0;max=180;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=22.2384;psnr_pico_maxval=19.2130
+sintetica_128_mv180_teto_abaixo;lado=128;maxval=180;min=0;max=179;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=22.2767;psnr_pico_maxval=19.2513
+sintetica_128_mv254_teto_atingido;lado=128;maxval=254;min=0;max=254;maxval_atingido=sim;cabecalho=3B;bytes=2046;psnr_pico255=19.2390;psnr_pico_maxval=19.2049
+sintetica_128_mv254_teto_abaixo;lado=128;maxval=254;min=0;max=253;maxval_atingido=nao;cabecalho=3B;bytes=2046;psnr_pico255=19.2740;psnr_pico_maxval=19.2399
+sintetica_128_mv255_teto_atingido;lado=128;maxval=255;min=0;max=255;maxval_atingido=sim;cabecalho=2B;bytes=2045;psnr_pico255=19.1806;psnr_pico_maxval=19.1806
+sintetica_128_mv255_teto_abaixo;lado=128;maxval=255;min=0;max=254;maxval_atingido=nao;cabecalho=2B;bytes=2045;psnr_pico255=19.2390;psnr_pico_maxval=19.2390
+sintetica_256_mv1_teto_atingido;lado=256;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv1_teto_abaixo;lado=256;maxval=1;min=0;max=1;maxval_atingido=sim;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv2_teto_atingido;lado=256;maxval=2;min=0;max=2;maxval_atingido=sim;cabecalho=3B;bytes=6920;psnr_pico255=72.8912;psnr_pico_maxval=30.7810
+sintetica_256_mv2_teto_abaixo;lado=256;maxval=2;min=0;max=1;maxval_atingido=nao;cabecalho=3B;bytes=2778;psnr_pico255=inf;psnr_pico_maxval=inf
+sintetica_256_mv15_teto_atingido;lado=256;maxval=15;min=0;max=15;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=49.7121;psnr_pico_maxval=25.1031
+sintetica_256_mv15_teto_abaixo;lado=256;maxval=15;min=0;max=14;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=50.2824;psnr_pico_maxval=25.6734
+sintetica_256_mv100_teto_atingido;lado=256;maxval=100;min=0;max=100;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=33.8584;psnr_pico_maxval=25.7276
+sintetica_256_mv100_teto_abaixo;lado=256;maxval=100;min=0;max=99;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=33.9441;psnr_pico_maxval=25.8133
+sintetica_256_mv180_teto_atingido;lado=256;maxval=180;min=0;max=180;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=28.7686;psnr_pico_maxval=25.7432
+sintetica_256_mv180_teto_abaixo;lado=256;maxval=180;min=0;max=179;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=28.8157;psnr_pico_maxval=25.7904
+sintetica_256_mv254_teto_atingido;lado=256;maxval=254;min=0;max=254;maxval_atingido=sim;cabecalho=3B;bytes=8188;psnr_pico255=25.7626;psnr_pico_maxval=25.7285
+sintetica_256_mv254_teto_abaixo;lado=256;maxval=254;min=0;max=253;maxval_atingido=nao;cabecalho=3B;bytes=8188;psnr_pico255=25.8063;psnr_pico_maxval=25.7722
+sintetica_256_mv255_teto_atingido;lado=256;maxval=255;min=0;max=255;maxval_atingido=sim;cabecalho=2B;bytes=8187;psnr_pico255=25.7145;psnr_pico_maxval=25.7145
+sintetica_256_mv255_teto_abaixo;lado=256;maxval=255;min=0;max=254;maxval_atingido=nao;cabecalho=2B;bytes=8187;psnr_pico255=25.7626;psnr_pico_maxval=25.7626
+TESTE;MODULO=MAXVAL;VERIFICACOES=434;FALHAS=0;ARQUIVOS=0
+Oraculo: 489/512 otimos; LCG32 semente 0x50534731
+TESTE;MODULO=PASSARINHO;VERIFICACOES=50749;FALHAS=0
+python3 -m unittest discover -s tests -v
+test_assinatura_invalida_informa_formatos_aceitos (test_mapa_ambtc.TestMapaAmbtc.test_assinatura_invalida_informa_formatos_aceitos) ... ok
+test_base_e_residuo_da_borda (test_mapa_ambtc.TestMapaAmbtc.test_base_e_residuo_da_borda) ... ok
+test_encoder_deterministico_em_textura_e_borda (test_mapa_ambtc.TestMapaAmbtc.test_encoder_deterministico_em_textura_e_borda) ... ok
+test_invalido_e_truncado (test_mapa_ambtc.TestMapaAmbtc.test_invalido_e_truncado) ... ok
+test_polaridade_diagonal_e_maxval (test_mapa_ambtc.TestMapaAmbtc.test_polaridade_diagonal_e_maxval) ... ok
+test_teto_fisico_exato (test_mapa_ambtc.TestMapaAmbtc.test_teto_fisico_exato) ... ok
+test_encoder_determinista_com_imagens_pequenas (test_misto.TestMisto.test_encoder_determinista_com_imagens_pequenas) ... ok
+test_planos_paletas_e_escape (test_misto.TestMisto.test_planos_paletas_e_escape) ... ok
+test_teto_exato_e_um_bit_acima (test_misto.TestMisto.test_teto_exato_e_um_bit_acima) ... ok
+test_todos_modos_quadrantes (test_misto.TestMisto.test_todos_modos_quadrantes) ... ok
+test_truncamento_padding_maxval_e_mapa_invalido (test_misto.TestMisto.test_truncamento_padding_maxval_e_mapa_invalido) ... ok
+test_borda_deterministica_e_flags (test_predicao.PredicaoTest.test_borda_deterministica_e_flags) ... ok
+test_busca_por_custo_sem_sintaxe_adicional (test_predicao.PredicaoTest.test_busca_por_custo_sem_sintaxe_adicional) ... ok
+test_encoder_varia_flags_e_reproduz (test_predicao.PredicaoTest.test_encoder_varia_flags_e_reproduz) ... ok
+test_residuo_com_base_ambtc_passos_e_grupos (test_predicao.PredicaoTest.test_residuo_com_base_ambtc_passos_e_grupos) ... ok
+test_residuo_frequencia_horizontal (test_predicao.PredicaoTest.test_residuo_frequencia_horizontal) ... ok
+test_teto_exato_excedente_e_padding (test_predicao.PredicaoTest.test_teto_exato_excedente_e_padding) ... ok
+test_tons_residuais_e_mapas_em_grupos (test_predicao.PredicaoTest.test_tons_residuais_e_mapas_em_grupos) ... ok
+test_v7_final_literal_e_validacao (test_predicao.PredicaoTest.test_v7_final_literal_e_validacao) ... ok
+test_v7_roundtrip_e_custo_com_e_sem_grupos (test_predicao.PredicaoTest.test_v7_roundtrip_e_custo_com_e_sem_grupos) ... ok
+test_marcadores_divididos_por_continuacao (test_remover_comentarios.RemoverComentariosTest.test_marcadores_divididos_por_continuacao) ... ok
+test_preserva_literais_macros_e_continuacao (test_remover_comentarios.RemoverComentariosTest.test_preserva_literais_macros_e_continuacao) ... ok
+test_sem_comentarios_bloco_entre_tokens_e_erros (test_remover_comentarios.RemoverComentariosTest.test_sem_comentarios_bloco_entre_tokens_e_erros) ... ok
+test_csv_categoria_b (test_resultados.ResultadosOficiais.test_csv_categoria_b) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 16.682s
+
+OK
+Benchmark: 37 imagens (dados/oficiais)
+Orçamento 1 bpp: 37/37 | bytes: 1163264 | máximo: 1.000000 bpp
+PSNR médio: 36.647659 dB
+CSV: /home/BrunoPeregrino/work_entrega/repo/build/benchmark/resultados.csv
+[OK] CSV idêntico: resultados/categoria_b/resultados.csv
+[OK] Hashes SHA-256: 74/74 artefatos idênticos
+
+real	1m58.926s
+user	1m35.757s
+sys	0m6.114s
+EXIT=0
