@@ -1,7 +1,5 @@
 # Relatório final da entrega — compressor PGM (AMBTC + VOLANTE)
 
-Para: Ruan · Data: 14/12/2026
-
 ## Resumo
 
 A versão da entrega foi verificada de novo e está correta: **37 imagens, PSNR médio 36,647659 dB, 1.163.264 bytes, máximo 1,000000 bpp, CSV idêntico ao oficial e 74/74 hashes iguais.** O tempo local mais alto foi de 10,8 s por imagem, bem abaixo dos 60 s, mas a medição oficial ainda precisa ser feita no laboratório.
@@ -38,8 +36,7 @@ A versão da entrega foi verificada de novo e está correta: **37 imagens, PSNR 
 ## Arquivos em docs/entrega
 
 - `RELATORIO_FINAL.md`: este relatório, em docs/entrega
-- `README.md`: README limpo
-- `notebook_estudos.ipynb`: notebook com as correções simples, em em docs/estudo
+- `notebook_estudos.ipynb`: notebook com as correções simples, em em docs/entrega/estudo
 - `REVISAO_NOTEBOOK.md`: problemas encontrados no notebook.
 - `DECLARACAO_IA_PENDENCIAS.md`: o que falta na declaração de IA, em docs/entrega
 - `evidencias/make_verificar.log`: saída completa do `make verificar`.
