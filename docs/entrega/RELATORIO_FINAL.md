@@ -25,25 +25,23 @@ A versão da entrega foi verificada de novo e está correta: **37 imagens, PSNR 
 | `resultados/categoria_b/resultados.csv` (oficial = gerado) | `bab5e9c4846884239903e793bedf3a60b196fbe6adfa14630ae99f985bbe06c8` |
 | `resultados/categoria_b/artefatos.sha256` (manifesto dos 74 artefatos) | `69c187fc63e3fa26c823906e9dcb6284b65fc9662dbdc4ed0ab016485a72e72f` |
 
-As pastas em `Task_14_12` são cópias sem `.git`, então não dá para informar o hash do commit daqui. Pelos documentos da Marcela, o último checkpoint validado da branch `entrega/main37-validacao` é `acb3c1bfa60224c51d90f5980574434edd540ab7`. As duas cópias (`compressor-pgm-main` e `compressor-pgm-entrega-main37-validacao`) têm conteúdo idêntico.
+Último hash 0ee0d16.
 
 ## O que ainda falta (depende de pessoas)
 
 1. **Medir os 60 s por imagem no computador do laboratório**, principalmente as 1024×1024, e anotar o `gcc --version`.
 2. **Trocar `[CONFERIR NA ENTREGA]`** nos cabeçalhos dos 33 fontes C/H pela versão real do GCC do laboratório (e ajustar `ferramentas/remover_comentarios.c`, que não tem o marcador).
 3. **Professor:** confirmar a política de `maxval` não atingido e do LF final em P5.
-4. **Notebook:** abrir no Jupyter e no GitHub e conferir fórmulas, tabelas e figura.
-5. **Declaração de IA:** Cauê e Ruan preenchem os itens **[A EQUIPE PRECISA INFORMAR]** (registro individual, ferramentas, versões e prompts), e alguém confirma quem usou o Gemini. A parte do Bruno já está preenchida.
-6. **Revisão final da equipe** e ensaio da defesa.
-7. **Aplicar os arquivos desta pasta no repositório** (README e notebook), se a equipe aprovar. Nada foi enviado ao GitHub (sem push), e as branches `main` e `trabalho-final` não foram mexidas.
+4. **Declaração de IA:** Cauê e Ruan preenchem os itens **[A EQUIPE PRECISA INFORMAR]** (registro individual, ferramentas, versões e prompts), e alguém confirma quem usou o Gemini. A parte do Bruno já está preenchida.
+5. **Revisão final da equipe** e ensaio da defesa.
 
-## Arquivos nesta pasta
+## Arquivos em docs/entrega
 
-- `RELATORIO_FINAL.md`: este relatório.
-- `README.md`: README limpo, para substituir o da raiz do repositório.
-- `notebook_estudos_corrigido.ipynb`: notebook com as correções simples.
+- `RELATORIO_FINAL.md`: este relatório, em docs/entrega
+- `README.md`: README limpo
+- `notebook_estudos.ipynb`: notebook com as correções simples, em em docs/estudo
 - `REVISAO_NOTEBOOK.md`: problemas encontrados no notebook.
-- `DECLARACAO_IA_PENDENCIAS.md`: o que falta na declaração de IA.
+- `DECLARACAO_IA_PENDENCIAS.md`: o que falta na declaração de IA, em docs/entrega
 - `evidencias/make_verificar.log`: saída completa do `make verificar`.
 - `evidencias/resultados_gerado.csv`: CSV gerado nesta rodada.
 - `evidencias/tempo_por_imagem.csv`: tempo de encoder e decoder por imagem.
