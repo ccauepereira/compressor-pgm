@@ -1,4 +1,4 @@
-# Diretorios e objetos de compilacao
+# Diretórios e objetos de compilação
 build/
 *.o
 *.a
@@ -6,7 +6,7 @@ build/
 *.out
 *.d
 
-# Executaveis principais do projeto (AMBTC / VOLANTE)
+# Binários planejados do trabalho final (AMBTC / PGM)
 /encoder
 /decoder
 /avaliador
@@ -14,22 +14,36 @@ build/
 /decoder.exe
 /avaliador.exe
 
-# Arquivos binarios e temporarios de execucao/teste
+# Binários legados (simulador, benchmarks e runtime 1.0)
+/simulador
+/rodar_testes
+/rodar_testes_adicionais
+/benchmark
+/testes_benchmark
+/fase074rb
+/testes_fase074rb
+/codificador
+/decodificador
+/testes_codec08
+/testes_runtime_primitives
+/testes_runtime_conformance
+/testes_runtime_hostile
+/testes_runtime_deep
+/testes_runtime_xdeep
+
+# Arquivos binários e temporários de execução/teste
 *.bin
+!/saidas/bitstreams/**/*.bin
 *.tmp
 *.log
+!/experimentos/a0/build.log
+!/experimentos/a2/build.log
 
-# Saidas geradas (bitstreams e imagens reconstruidas permanecem fora do Git)
-/saidas/bitstreams/*
-!/saidas/bitstreams/.gitkeep
-/saidas/reconstruidas/*
-!/saidas/reconstruidas/.gitkeep
-
-# Datasets locais: versionar apenas os 39 PGMs oficiais em dados/oficiais/
-/dados/*
-!/dados/oficiais/
+# Datasets fornecidos externamente: manter só os marcadores dos diretórios
 /dados/oficiais/*
-!/dados/oficiais/*.pgm
+!/dados/oficiais/.gitkeep
+/dados/exemplos/*
+!/dados/exemplos/.gitkeep
 
 # Backups, patches e editor/sistema
 *.patch
@@ -49,3 +63,10 @@ Thumbs.db
 coverage/
 __pycache__/
 *.pyc
+
+# Materiais individuais de estudo da Marcela
+/estudos_marcela/
+
+# Patches experimentais auditáveis da frente VOLANTE são evidências versionáveis.
+!experimentos/marcela_volante_b/patches/*.patch
+!experimentos/marcela_volante_b/s1/patches/S1-guloso-binario.patch

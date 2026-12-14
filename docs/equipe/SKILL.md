@@ -2,14 +2,14 @@
 
 Este guia orienta o uso responsável e produtivo de ferramentas de IA no desenvolvimento do compressor AMBTC para imagens PGM em C.
 
-> **Nota sobre guias específicos:** os guias individuais de **PGM**, **encoder**, **decoder** e **avaliador** serão escritos após a equipe distribuir formalmente as funções e fechar o contrato binário inicial em [`docs/arquitetura.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md).
+> **Nota sobre guias específicos:** os guias individuais de **PGM**, **encoder**, **decoder** e **avaliador** serão escritos após a equipe distribuir formalmente as funções e fechar o contrato binário inicial em [`docs/arquitetura.md`](../arquitetura.md).
 
 ---
 
 ## 1. Regras de trabalho com IA
 
 1. **Leia o enunciado e o código antes de editar**
-   - Sempre confira os requisitos do PDF do enunciado, [`docs/arquitetura.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md) e os headers existentes em `include/` antes de pedir qualquer código.
+   - Sempre confira os requisitos do PDF do enunciado, [`docs/arquitetura.md`](../arquitetura.md) e os headers existentes em `include/` antes de pedir qualquer código.
    - Nunca peça para a IA inventar formatos, flags de CLI ou regras de cálculo sem conferir se já foram combinados pela equipe.
 
 2. **Peça uma mudança de cada vez**

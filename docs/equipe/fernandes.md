@@ -1,8 +1,8 @@
 # Fernandes — decoder e avaliador
 
 > Antes de começar uma tarefa ou abrir uma sessão com IA, leia o
-> [guia da equipe](SKILL.md), o [desafio](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/desafio.md), a
-> [arquitetura](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md) e os arquivos relacionados à tarefa.
+> [guia da equipe](SKILL.md), o [desafio](../desafio.md), a
+> [arquitetura](../arquitetura.md) e os arquivos relacionados à tarefa.
 
 Minha frente é **decoder e avaliador**. Preciso entender, testar e
 explicar como o arquivo comprimido é transformado em uma imagem PGM
@@ -14,13 +14,13 @@ registrado no README; confira o código e os testes antes de alterá-lo.
 | Responsabilidade | Arquivos |
 |---|---|
 | Executável decoder | [`apps/decoder.c`](../../apps/decoder.c) |
-| Formatos A0 e A1 | [`include/formato_a0.h`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a0.h), [`src/formato_a0.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a0.c), [`include/formato_a1.h`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h), [`src/formato_a1.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a1.c) |
-| Reconstrução de blocos | [`include/ambtc.h`](../../include/ambtc/ambtc.h), [`src/ambtc.c`](../../src/ambtc/ambtc.c) |
-| Leitura de bits | [`include/bitstream.h`](../../include/formato/bitstream.h), [`src/bitstream.c`](../../src/formato/bitstream.c) |
+| Formatos A0 e A1 | [`include/formato_a0.h`](../../include/formato_a0.h), [`src/formato_a0.c`](../../src/formato_a0.c), [`include/formato_a1.h`](../../include/formato_a1.h), [`src/formato_a1.c`](../../src/formato_a1.c) |
+| Reconstrução de blocos | [`include/ambtc.h`](../../include/ambtc.h), [`src/ambtc.c`](../../src/ambtc.c) |
+| Leitura de bits | [`include/bitstream.h`](../../include/bitstream.h), [`src/bitstream.c`](../../src/bitstream.c) |
 | Executável avaliador | [`apps/avaliador.c`](../../apps/avaliador.c) |
-| Métricas | [`include/metricas.h`](../../include/avaliacao/metricas.h), [`src/metricas.c`](../../src/avaliacao/metricas.c) |
-| Leitura e escrita PGM | [`include/pgm.h`](../../include/imagem/pgm.h), [`src/pgm.c`](../../src/imagem/pgm.c) |
-| Testes | [`tests/test_a0.c`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a0.c), [`tests/test_a1.c`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a1.c), [`tests/test_metricas.c`](../../tests/test_metricas.c) |
+| Métricas | [`include/metricas.h`](../../include/metricas.h), [`src/metricas.c`](../../src/metricas.c) |
+| Leitura e escrita PGM | [`include/pgm.h`](../../include/pgm.h), [`src/pgm.c`](../../src/pgm.c) |
+| Testes | [`tests/test_a0.c`](../../tests/test_a0.c), [`tests/test_a1.c`](../../tests/test_a1.c), [`tests/test_metricas.c`](../../tests/test_metricas.c) |
 
 Os módulos de formato, AMBTC, bitstream e PGM são compartilhados com
 outras frentes. Combine mudanças em seus contratos com a equipe.
@@ -92,7 +92,7 @@ existentes.
    arquivos existentes.
 
 Consulte os contratos completos em
-[`docs/arquitetura.md`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md); esta lista não substitui
+[`docs/arquitetura.md`](../arquitetura.md); esta lista não substitui
 as regras de cada formato.
 
 ## 3. Avaliador: qualidade e taxa
@@ -174,7 +174,7 @@ caso pequeno com resposta conhecida. Teste também arquivos truncados,
 campos inválidos e erros de E/S relacionados à alteração.
 
 A linha de base A0 já foi medida nas 39 imagens oficiais e está em
-[`experimentos/a0/`](https://github.com/ccauepereira/sensor-data/tree/trabalho-final/experimentos/a0). A próxima comparação
+[`experimentos/a0/`](../../experimentos/a0/). A próxima comparação
 registrada no README é executar A1 no mesmo conjunto e conferir:
 
 1. Reconstruções e métricas de qualidade de A1 contra A0.

@@ -14,6 +14,8 @@
 
 #include "volante/formato_volante.h"
 #include "volante/interpolacao_mapa.h"
+#include "volante/misto.h"
+#include "volante/predicao.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -329,6 +331,15 @@ VolanteErro volante_erro_leitura_bits(BitstreamErro erro, VolanteErro erro_eof) 
     return VOLANTE_ERR_ARGUMENTO;
 }
 
+/* Novo espaço experimental de versões; não consome outro código em AB. */
+#define ASSINATURA_MAPA_AMBTC 0xACU
+#define SUBVERSAO_MAPA_AMBTC 0U
+
+static bool versao_preditiva(unsigned int versao) {
+    return versao == VOLANTE_VERSAO_PREDITIVA || versao == VOLANTE_VERSAO_FINAL_IMPLICITO ||
+           versao == VOLANTE_VERSAO_MAPA_AMBTC;
+}
+
 static VolanteErro validar_cabecalho_escrita(const CabecalhoVolante *cabecalho,
                                              uint32_t *codigo_lado_saida) {
     uint32_t codigo_lado = 0U;
@@ -336,7 +347,8 @@ static VolanteErro validar_cabecalho_escrita(const CabecalhoVolante *cabecalho,
     if (cabecalho == NULL) {
         return VOLANTE_ERR_ARGUMENTO;
     }
-    if (cabecalho->versao != VOLANTE_VERSAO) {
+    if (cabecalho->versao != VOLANTE_VERSAO && cabecalho->versao != VOLANTE_VERSAO_MISTA &&
+        !versao_preditiva(cabecalho->versao)) {
         return VOLANTE_ERR_VERSAO;
     }
     if (!lado_para_codigo(cabecalho->lado_imagem, &codigo_lado)) {
@@ -391,11 +403,12 @@ VolanteErro volante_escrever_cabecalho(EscritorBits *escritor,
 
     flag_maxval = cabecalho->maxval_explicito ? 1U : 0U;
 
-    erro_bs = escrever_byte(escritor, (uint8_t)VOLANTE_ASSINATURA);
+    bool mapa_ambtc = cabecalho->versao == VOLANTE_VERSAO_MAPA_AMBTC;
+    erro_bs = escrever_byte(escritor, mapa_ambtc ? ASSINATURA_MAPA_AMBTC : VOLANTE_ASSINATURA);
     if (erro_bs != BITSTREAM_OK) {
         return volante_erro_escrita_bits(erro_bs);
     }
-    erro_bs = escrever_bits(escritor, cabecalho->versao, 3U);
+    erro_bs = escrever_bits(escritor, mapa_ambtc ? SUBVERSAO_MAPA_AMBTC : cabecalho->versao, 3U);
     if (erro_bs != BITSTREAM_OK) {
         return volante_erro_escrita_bits(erro_bs);
     }
@@ -438,7 +451,7 @@ VolanteErro volante_ler_cabecalho(LeitorBits *leitor,
     if (erro_bs != BITSTREAM_OK) {
         return volante_erro_leitura_bits(erro_bs, VOLANTE_ERR_CABECALHO_TRUNCADO);
     }
-    if (assinatura != (uint8_t)VOLANTE_ASSINATURA) {
+    if (assinatura != VOLANTE_ASSINATURA && assinatura != ASSINATURA_MAPA_AMBTC) {
         return VOLANTE_ERR_ASSINATURA;
     }
 
@@ -446,7 +459,10 @@ VolanteErro volante_ler_cabecalho(LeitorBits *leitor,
     if (erro_bs != BITSTREAM_OK) {
         return volante_erro_leitura_bits(erro_bs, VOLANTE_ERR_CABECALHO_TRUNCADO);
     }
-    if (versao != VOLANTE_VERSAO) {
+    if (assinatura == ASSINATURA_MAPA_AMBTC) {
+        if (versao != SUBVERSAO_MAPA_AMBTC) return VOLANTE_ERR_VERSAO;
+        versao = VOLANTE_VERSAO_MAPA_AMBTC;
+    } else if (versao != VOLANTE_VERSAO && versao != VOLANTE_VERSAO_MISTA && !versao_preditiva(versao)) {
         return VOLANTE_ERR_VERSAO;
     }
 
@@ -612,9 +628,8 @@ VolanteErro volante_escrever_macrobloco(EscritorBits *escritor,
     return VOLANTE_ERR_INTERNO;
 }
 
-VolanteErro volante_ler_macrobloco(LeitorBits *leitor,
-                                   unsigned int maxval,
-                                   MacroblocoVolante *bloco_saida) {
+static VolanteErro ler_macrobloco(LeitorBits *leitor, unsigned int maxval,
+                                  MacroblocoVolante *bloco_saida, bool ler_prefixo) {
     MacroblocoVolante bloco = {0};
     uint32_t modo = 0U;
     uint32_t prefixo = 0U;
@@ -626,9 +641,11 @@ VolanteErro volante_ler_macrobloco(LeitorBits *leitor,
         maxval > VOLANTE_MAXVAL_PADRAO) {
         return VOLANTE_ERR_ARGUMENTO;
     }
-    erro_bs = ler_bits(leitor, 1U, &prefixo);
-    if (erro_bs != BITSTREAM_OK) {
-        return volante_erro_leitura_bits(erro_bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+    if (ler_prefixo) {
+        erro_bs = ler_bits(leitor, 1U, &prefixo);
+        if (erro_bs != BITSTREAM_OK) {
+            return volante_erro_leitura_bits(erro_bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        }
     }
     if (prefixo == 0U) {
         erro_bs = ler_byte(leitor, &bloco.tom);
@@ -711,6 +728,16 @@ VolanteErro volante_ler_macrobloco(LeitorBits *leitor,
     return VOLANTE_OK;
 }
 
+VolanteErro volante_ler_macrobloco(LeitorBits *leitor, unsigned int maxval,
+                                   MacroblocoVolante *bloco) {
+    return ler_macrobloco(leitor, maxval, bloco, true);
+}
+
+VolanteErro volante_ler_macrobloco_sem_detalhado(LeitorBits *leitor, unsigned int maxval,
+                                                 MacroblocoVolante *bloco) {
+    return ler_macrobloco(leitor, maxval, bloco, false);
+}
+
 VolanteErro volante_reconstruir_macrobloco(const MacroblocoVolante *bloco,
                                            uint8_t *destino,
                                            size_t passo_linha) {
@@ -759,16 +786,33 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
                                         const CabecalhoVolante *cabecalho,
                                         struct pgm *imagem_saida) {
     struct pgm nova = {0};
-    size_t lado;
+    size_t lado, grade;
+    uint8_t flags = 0U, ancoras[VOLANTE_PRED_MAX_ANCORAS] = {0};
     VolanteErro erro;
 
     if (leitor == NULL || cabecalho == NULL || imagem_saida == NULL ||
         cabecalho->lado_bloco != VOLANTE_LADO_BLOCO) {
         return VOLANTE_ERR_ARGUMENTO;
     }
+    erro = validar_cabecalho_escrita(cabecalho, NULL);
+    if (erro != VOLANTE_OK) return erro;
     lado = cabecalho->lado_imagem;
-    if (lado == 0U || lado > SIZE_MAX / lado) {
-        return VOLANTE_ERR_DIMENSOES;
+    grade = lado / VOLANTE_PRED_LADO;
+    if (versao_preditiva(cabecalho->versao)) {
+        if (grade == 0U || grade > VOLANTE_PRED_MAX_ANCORAS / grade) return VOLANTE_ERR_DIMENSOES;
+        BitstreamErro bs = ler_byte(leitor, &flags);
+        if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+        if (!predicao_flags_validas(flags) ||
+            (cabecalho->versao == VOLANTE_VERSAO_FINAL_IMPLICITO && !(flags & VOLANTE_PRED_RESIDUAL)) ||
+            (cabecalho->versao == VOLANTE_VERSAO_MAPA_AMBTC && flags != VOLANTE_FLAGS_MAPA_AMBTC))
+            return VOLANTE_ERR_MAPA_NAO_CANONICO;
+        if ((flags & VOLANTE_PRED_TONS) != 0U) {
+            for (size_t i = 0U; i < grade * grade; i++) {
+                bs = ler_byte(leitor, &ancoras[i]);
+                if (bs != BITSTREAM_OK) return volante_erro_leitura_bits(bs, VOLANTE_ERR_PAYLOAD_TRUNCADO);
+                if (ancoras[i] > cabecalho->maxval) return VOLANTE_ERR_TOM_FORA_FAIXA;
+            }
+        }
     }
     nova.pData = malloc(lado * lado);
     if (nova.pData == NULL) {
@@ -781,15 +825,26 @@ VolanteErro volante_decodificar_payload(LeitorBits *leitor,
     for (size_t y = 0U; y < lado; y += 8U) {
         for (size_t x = 0U; x < lado; x += 8U) {
             MacroblocoVolante bloco;
-            erro = volante_ler_macrobloco(leitor, cabecalho->maxval, &bloco);
-            if (erro == VOLANTE_OK) {
-                erro = volante_reconstruir_macrobloco(&bloco, nova.pData + y * lado + x, lado);
+            uint8_t *destino = nova.pData + y * lado + x;
+            if (versao_preditiva(cabecalho->versao)) {
+                uint8_t ancora = ancoras[(y / VOLANTE_PRED_LADO) * grade + x / VOLANTE_PRED_LADO];
+                erro = volante_ler_preditivo_versao(
+                    leitor, cabecalho->maxval, flags, cabecalho->versao, ancora, destino, lado);
+            } else if (cabecalho->versao == VOLANTE_VERSAO_MISTA) {
+                erro = volante_ler_misto(leitor, cabecalho->maxval, destino, lado);
+            } else {
+                erro = volante_ler_macrobloco(leitor, cabecalho->maxval, &bloco);
+                if (erro == VOLANTE_OK) erro = volante_reconstruir_macrobloco(&bloco, destino, lado);
             }
             if (erro != VOLANTE_OK) {
                 pgm_liberar(&nova);
                 return erro;
             }
         }
+    }
+    if (cabecalho->versao >= VOLANTE_VERSAO_MISTA && leitor->bits_lidos > (uint64_t)lado * lado) {
+        pgm_liberar(&nova);
+        return VOLANTE_ERR_ORCAMENTO;
     }
     erro = volante_erro_leitura_bits(finalizar_leitor(leitor, true), VOLANTE_ERR_PAYLOAD_TRUNCADO);
     if (erro != VOLANTE_OK) {
@@ -889,7 +944,7 @@ const char *volante_mensagem_erro(VolanteErro erro) {
         case VOLANTE_ERR_ARGUMENTO:
             return "argumento nulo ou invalido";
         case VOLANTE_ERR_ASSINATURA:
-            return "assinatura invalida (esperado 0xAB)";
+            return "assinatura invalida (esperado 0xAB ou 0xAC)";
         case VOLANTE_ERR_VERSAO:
             return "versao de formato desconhecida ou nao suportada";
         case VOLANTE_ERR_BLOCO_NAO_SUPORTADO:
@@ -914,6 +969,8 @@ const char *volante_mensagem_erro(VolanteErro erro) {
             return "falha de entrada/saida ao ler, gravar ou publicar arquivo";
         case VOLANTE_ERR_MEMORIA:
             return "falha ao alocar memoria";
+        case VOLANTE_ERR_ORCAMENTO:
+            return "bitstream acima de 1 bpp";
         case VOLANTE_ERR_INTERNO:
             return "inconsistencia interna do codificador";
         default:

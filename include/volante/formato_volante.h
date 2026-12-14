@@ -61,7 +61,8 @@ typedef enum {
     VOLANTE_ERR_MAPA_NAO_CANONICO,
     VOLANTE_ERR_IO,
     VOLANTE_ERR_MEMORIA,
-    VOLANTE_ERR_INTERNO
+    VOLANTE_ERR_INTERNO,
+    VOLANTE_ERR_ORCAMENTO
 } VolanteErro;
 
 typedef struct {
@@ -109,6 +110,9 @@ VolanteErro volante_escrever_macrobloco(EscritorBits *escritor,
 VolanteErro volante_ler_macrobloco(LeitorBits *leitor,
                                    unsigned int maxval,
                                    MacroblocoVolante *bloco_saida);
+/* Lê a partir do tom inicial quando o prefixo zero já foi consumido. */
+VolanteErro volante_ler_macrobloco_sem_detalhado(LeitorBits *leitor, unsigned int maxval,
+                                                 MacroblocoVolante *bloco);
 VolanteErro volante_reconstruir_macrobloco(const MacroblocoVolante *bloco,
                                            uint8_t *destino,
                                            size_t passo_linha);

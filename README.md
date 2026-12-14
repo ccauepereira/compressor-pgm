@@ -1,183 +1,79 @@
-# Compressor de Imagens em Tons de Cinza — AMBTC com VOLANTE
+# Compressor PGM com AMBTC e VOLANTE
 
-Projeto em C11 desenvolvido para o Trabalho Final de Laboratório de Programação (IFCE Maracanaú, prof. Daniel Ferreira). O compressor reduz imagens em tons de cinza no formato **PGM** usando **AMBTC** como base e a estratégia **VOLANTE** para cumprir o limite da **Categoria B** (**até 1,0 bit por pixel** em cada imagem, buscando o maior PSNR médio).
+Trabalho final de Laboratório de Programação do IFCE, desenvolvido por Cauê Cavalcante Pereira, Ana Marcela Lucena Pontes, Bruno Vinicius Peregrino Bomfim e Ruan Fernandes Azevedo.
 
-## Equipe
+O projeto comprime imagens em tons de cinza. Na Categoria B, cada arquivo completo deve ter até 1 bit por pixel, contando cabeçalho e preenchimento. A implementação escolhida combina representações baseadas em AMBTC, mapas compactos e resíduos, escolhidas pelo VOLANTE.
 
-| Integrante | Matrícula |
-|---|---:|
-| Ana Marcela Lucena Pontes | 20261045050426 |
-| Bruno Vinicius Peregrino Bomfim | 20261045050043 |
-| Ruan Fernandes Azevedo | 20261045050353 |
-| Cauê Cavalcante Pereira | 20261045050612 |
+## Compilação e execução
 
----
+É necessário um compilador C11, Make e a biblioteca matemática padrão. Python 3 é usado nos testes adicionais e scripts de pesquisa. Para repetir as medições publicadas, use otimização `-O2`.
 
-## Fluxo principal
+```sh
+make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'
+make test
+make run
+```
+
+O alvo `make run` usa a configuração escolhida e grava as saídas em uma pasta nova dentro de `build/`. O comando abaixo permite escolher os caminhos. Use caminhos de saída ainda inexistentes. A opção `--preditivo=95` habilita os recursos desse perfil, `--residuo-ajustado` avalia o custo dos coeficientes, `--omitir-flag-final` usa a sintaxe V7 e `--mapa-ambtc=ambos` acrescenta o mapa compacto com e sem resíduo. `--estatisticas` mostra bits e SSE previstos.
+
+```sh
+./encoder entrada.pgm saida.bin --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos --estatisticas
+./decoder saida.bin reconstruida.pgm
+./avaliador entrada.pgm reconstruida.pgm saida.bin --parametros mapa_ambtc --csv resultados.csv
+```
+
+Sem opções, o encoder usa o VOLANTE V4. A referência V7 usa as três primeiras opções do encoder acima e dispensa `--mapa-ambtc=ambos`. Os alvos `make demo` e `make benchmark` também usam o encoder sem opções e precisam de imagens em `dados/oficiais/` ou de `DEMO_IMG` e `BENCH_DIR`. Os alvos recriam seus diretórios em `build/`. `make clean` remove os arquivos de compilação e essas saídas. `make help` lista os alvos.
+
+## Como funciona
 
 ```mermaid
 flowchart LR
-    PGM["Imagem PGM"] --> ENC["encoder (VOLANTE)"]
-    ENC --> BIN["Arquivo comprimido (.bin)"]
-    BIN --> DEC["decoder"]
-    DEC --> REC["Imagem reconstruída (.pgm)"]
-    PGM --> AVAL["avaliador"]
-    REC --> AVAL
-    BIN --> AVAL
-    AVAL --> CSV["CSV de métricas"]
+ P[Imagem PGM] --> E[Encoder]
+ E --> C[Candidatos e VOLANTE]
+ C --> B[Bitstream]
+ B --> D[Decoder]
+ D --> R[PGM reconstruído]
+ P --> A[Avaliador]
+ R --> A
+ B --> A
 ```
 
-1. **PGM:** formato de imagem em tons de cinza (`P2` texto ou `P5` binário) com dimensões quadradas de lado 128, 256, 512 ou 1024 e `maxval` entre 1 e 255.
-2. **AMBTC:** divide regiões em blocos 4×4 e representa cada bloco por dois tons e um mapa binário, utilizando busca de menor erro quadrático dentro do bloco.
-3. **VOLANTE:** analisa a imagem em macroblocos de 8×8 pixels e escolhe, entre quatro representações (1 tom uniforme, mapa reduzido 4×4 interpolado para 8×8, mapa completo 8×8 ou quatro blocos AMBTC 4×4), a combinação que reduz mais o erro mantendo o arquivo físico completo dentro de **1,0 bpp** ($\lfloor W^2 / 8 \rfloor$ bytes).
-4. **Decoder (`./decoder`):** lê apenas o arquivo `.bin` autossuficiente e reconstrói a imagem PGM sem acesso à imagem original.
-5. **Avaliador (`./avaliador`):** compara a imagem original, a reconstruída e o tamanho físico do `.bin`, gerando as métricas no terminal e em CSV.
+No AMBTC, os pixels de um bloco são divididos pela média em dois grupos. As médias dos grupos fornecem dois tons e o mapa binário indica qual tom usar em cada posição. O núcleo básico 4×4 está em `src/ambtc/ambtc.c`.
 
----
+Na configuração escolhida, um candidato 8×8 aproxima um mapa de dois tons por um corte reto. Outro candidato soma à reconstrução uma aproximação do resíduo, obtida pela diferença entre original e base. O projeto também oferece resíduo calculado sobre uma base uniforme. O VOLANTE compara esses candidatos com planos, paletas, AMBTC e outras representações.
 
-## Estrutura do projeto
-
-```text
-.
-├── apps/                       # Programas executáveis (encoder.c, decoder.c, avaliador.c)
-├── include/
-│   ├── imagem/pgm.h            # Interface de leitura e escrita PGM
-│   ├── ambtc/ambtc.h           # Núcleo AMBTC 4x4 (clássico e corte de menor erro)
-│   ├── formato/bitstream.h     # Fluxo contínuo de bits MSB-first
-│   ├── volante/
-│   │   ├── volante.h           # Orçamento, análise 8x8, seleção λ viável e codec
-│   │   ├── formato_volante.h   # Cabeçalho binário, serialização e proteção de arquivos
-│   │   └── interpolacao_mapa.h # Interpolação bilinear inteira de mapa 4x4 para 8x8
-│   └── avaliacao/metricas.h    # Cálculo de SSE, MSE, PSNR, bpp e CSV
-├── src/                        # Implementação correspondente aos módulos de include/
-├── tests/                      # Suítes automatizadas de teste em C
-├── scripts/                    # Script auxiliar de avaliação em lote e geração de CSV
-├── dados/oficiais/             # 39 imagens PGM oficiais do conjunto de avaliação
-├── resultados/                 # Resultados oficiais validados da Categoria B
-├── saidas/                     # Pastas preparadas para bitstreams e reconstruções geradas
-├── docs/
-│   ├── equipe/                 # Guias individuais da equipe e SKILL.md
-│   └── estudo/                 # Notebook didático e figuras de estudo
-├── Makefile
-└── README.md
+```mermaid
+flowchart TD
+ G[Gerar candidatos por macrobloco] --> M[Medir SSE e custo em bits]
+ M --> F[Manter fronteira de custo e erro]
+ F --> L[Seleção por lambda e preenchimento]
+ L --> O[Conferir orçamento e escrever escolhas]
 ```
 
-*(Experimentos exploratórios, bancadas históricas e relatórios de desenvolvimento ficam preservados na branch `trabalho-final`.)*
+O encoder reserva os bits fixos, calcula custo e SSE para cada candidato e seleciona alternativas dentro do orçamento. O decoder recebe apenas o bitstream. O formato escolhido usa assinatura `0xAC`, subversão 0, dimensões, escala, flags, âncoras e dados dos blocos. O decoder também suporta os formatos VOLANTE V4 a V7. O PASSARINHO é uma busca de trocas disponível em outra configuração experimental e não é chamado pelo caminho escolhido acima.
 
----
+O avaliador calcula SSE como soma dos quadrados das diferenças, MSE dividindo SSE pelo número de pixels, e PSNR usando pico 255. O bpp considera os bytes físicos completos. Com SSE zero, o PSNR é infinito. A representação desse valor para classificação precisa ser confirmada com o professor.
 
-## Compilação e comandos do Makefile
+## Organização e arquitetura
 
-### Requisitos
-- **Compilador C11 e Make:** `gcc` e `make` (Linux ou MinGW/MSYS2 no Windows).
-- **Opcional:** `python3` para o script auxiliar `scripts/avaliar_volante.py`.
+`apps/` contém os pontos de entrada de encoder, decoder e avaliador. `include/` declara as interfaces e `src/` contém suas implementações, organizadas em imagem, AMBTC, formato, VOLANTE e avaliação. Essa separação permite testar os contratos sem depender da linha de comando. `tests/` contém testes C e Python. `docs/` reúne os guias e o [notebook de estudos](docs/estudo/notebook_estudos.ipynb). `experimentos/` preserva medições e histórico da equipe.
 
-### Comandos principais
+## Resultados
 
-Na raiz do repositório:
+As médias abaixo usam as mesmas 37 imagens finitas, a partir de arquivos reais com teto de 1 bpp. As imagens `gray21.512.pgm` e `ruler.512.pgm` tiveram SSE zero e PSNR infinito.
 
-```sh
-make            # compila ./encoder, ./decoder e ./avaliador
-make check      # compila e executa todas as 7 suítes de teste em C
-make demo       # demonstra o fluxo completo em 1 imagem PGM (saída em build/demo/)
-make benchmark  # avalia todas as imagens de dados/oficiais/ (saída em build/benchmark/)
-make clean      # remove executáveis, objetos e arquivos temporários de build/
-make help       # lista os comandos disponíveis
-```
+| Configuração | Código e flags | PSNR médio auxiliar | Situação |
+| --- | --- | ---: | --- |
+| Referência V6 | `64490d0`, `--preditivo=95 --residuo-ajustado` | 36,566664 dB | Experimento auditado |
+| V7 | `26ce1fb`, referência V6 e `--omitir-flag-final` | 36,621602 dB | Experimento auditado |
+| Mapa compacto com resíduo | `6a52729`, comando acima | 36,647659 dB | Versão escolhida, auditada |
 
----
+Na última linha, as 39 saídas ficaram em até 1 bpp e somaram 1.188.226 bytes. Houve 37 melhoras e dois empates perante V7. Veja [comparação por imagem](experimentos/volante_ambtc_mapa/comparacao.csv). O tempo máximo precisa ser verificado no computador do laboratório.
 
-## Como usar o compressor diretamente
+## Uso de IA e pendências
 
-Os programas **não sobrescrevem** arquivos de destino já existentes.
+Codex auxiliou o desenho, a implementação, os testes e a documentação da V7 e do mapa compacto, incluindo `src/volante/residual.c`, `src/volante/predicao.c`, `src/volante/misto.c` e os testes correspondentes. As sugestões foram verificadas com vetores de bytes, builds com sanitizadores, decoder independente, SSE calculado em Python e comparação de hashes. O [comparação do experimento](experimentos/volante_ambtc_mapa/comparacao.csv) descreve as verificações. Um pedido registrado no guia da equipe foi “Leia o enunciado e o código antes de editar”; outro pediu para conferir cada mudança com um exemplo pequeno em C. [Guia de trabalho com IA](docs/equipe/SKILL.md).
 
-```sh
-# 1. Comprimir uma imagem PGM com o VOLANTE (<= 1,0 bpp)
-./encoder caminho/imagem.pgm saidas/bitstreams/imagem.bin
+O registro histórico menciona contribuições de outras ferramentas. A equipe deve preencher a lista completa de ferramentas e versões, os prompts usados e a revisão humana efetivamente realizada antes da entrega.
 
-# 2. Reconstruir a imagem a partir do arquivo comprimido (P5 padrão; use --p2 para ASCII)
-./decoder saidas/bitstreams/imagem.bin saidas/reconstruidas/imagem.pgm
-
-# 3. Avaliar e registrar no CSV oficial
-./avaliador caminho/imagem.pgm saidas/reconstruidas/imagem.pgm saidas/bitstreams/imagem.bin \
-  --parametros volante --csv build/resultados.csv
-```
-
-### Reprodução rápida após clonar o repositório
-
-As **39 imagens PGM oficiais** já estão versionadas em `dados/oficiais/`. Após clonar o repositório, basta executar:
-
-```sh
-git clone https://github.com/ccauepereira/sensor-data.git
-cd sensor-data
-make check      # compila e executa todas as 7 suítes de teste em C
-make demo       # executa o fluxo completo em dados/oficiais/house.pgm (saída em build/demo/)
-make benchmark  # avalia todas as 39 imagens de dados/oficiais/ (saída em build/benchmark/)
-```
-
-Para demonstrar em outra imagem específica ou avaliar outro diretório:
-
-```sh
-make demo DEMO_IMG=dados/oficiais/ruler.512.pgm
-make benchmark BENCH_DIR=/caminho/das/imagens
-```
-
-Para conferir também todos os hashes SHA-256 dos 39 bitstreams e 39 reconstruções contra o manifesto oficial:
-
-```sh
-python3 scripts/avaliar_volante.py \
-  --dados dados/oficiais \
-  --saida build/benchmark \
-  --parametros volante \
-  --manifesto-bitstreams resultados/categoria_b/artefatos_v1_m01.sha256
-```
-
-### Fonte e condições do conjunto oficial (`dados/oficiais/`)
-
-- **Origem:** volume *Miscellaneous* do [USC-SIPI Image Database](https://sipi.usc.edu/database/database.php?volume=misc), convertido para PGM e distribuído em `imagens_pgm.zip` pelo prof. Daniel Ferreira na disciplina Laboratório de Programação (`04.505.23`, IFCE Maracanaú).
-- **Condições de uso:** a USC-SIPI disponibiliza essas imagens para uso acadêmico e de pesquisa não comercial e informa que não detém os direitos autorais da maior parte do volume *Miscellaneous* (com parte das imagens de origem/copyright desconhecidos ou de terceiros). As imagens são mantidas neste repositório exclusivamente para reprodutibilidade acadêmica do trabalho da disciplina.
-
----
-
-## Resultados oficiais (Categoria B — 39 imagens)
-
-Os resultados validados da entrega estão em [resultados/categoria_b/resultados.csv](resultados/categoria_b/resultados.csv) (com metadados em [resultados/metadados.txt](resultados/metadados.txt) e manifesto dos 39 bitstreams e 39 reconstruções em [resultados/categoria_b/artefatos_v1_m01.sha256](resultados/categoria_b/artefatos_v1_m01.sha256)).
-
-| Métrica nas 39 imagens oficiais | Valor medido com arquivos físicos |
-|---|---:|
-| Imagens dentro do limite de 1,0 bpp | **39 / 39** |
-| Tamanho total dos 39 arquivos `.bin` | **1.202.812 bytes** |
-| Taxa máxima física (`bpp`) | **1,000000 bpp** |
-| **PSNR médio exato (sobre SSE real)** | **31,896791506 dB** *(31,896792 dB)* |
-| PSNR médio a partir das 6 casas do CSV | 31,896791 dB |
-
-### Formato do CSV gerado
-
-```csv
-imagem,largura,altura,bytes,bpp,mse,psnr,parametros
-```
-
-### Métricas
-
-- **bpp (bits por pixel):** `8 × bytes_do_arquivo / (largura × altura)`, contando o arquivo físico inteiro em disco (cabeçalho, dados e preenchimento final).
-- **MSE:** erro quadrático médio entre os pixels originais e reconstruídos (`SSE / (largura × altura)`).
-- **PSNR:** `10 × log10(255² / MSE)` em decibéis, usando pico 255 conforme o enunciado (`inf` quando `MSE = 0`).
-
----
-
-## Estudo e documentação da equipe
-
-- [Notebook de estudos (AMBTC e VOLANTE)](docs/estudo/notebook_estudos.ipynb)
-- [Guia de uso de IA da equipe (SKILL.md)](docs/equipe/SKILL.md)
-- Guias individuais: [Ana Marcela](docs/equipe/marcela.md), [Bruno](docs/equipe/bruno.md), [Cauê](docs/equipe/caue.md) e [Ruan Fernandes](docs/equipe/fernandes.md).
-
-## Declaração de uso de IA
-
-A equipe utilizou assistentes de IA generativa (Antigravity/Gemini, ChatGPT e Codex) como apoio à organização modular, revisão de código, criação e execução de testes automatizados e documentação. Todas as decisões técnicas, validações nos dados oficiais e responsabilidade pelo código entregue são da equipe. Os registros detalhados estão em [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e na branch de desenvolvimento `trabalho-final`.
-
-## Pendências externas (laboratório e professor)
-
-- Confirmar o tempo de execução no computador do laboratório (limite de 60 s por imagem; medições locais ficaram bem abaixo de 1 s por imagem).
-- Confirmar validação nativa em Windows (além do suporte a `.exe` no `Makefile`).
-- Confirmar com o professor a política para `PSNR = inf`, pico 255 quando `maxval < 255`, `LF` final em `P5` e uso da interface adaptada de `pgm.c`.
-- Retirar comentários do corpo dos fontes na apresentação conforme a §6, preservando o cabeçalho de identificação.
+A leitura do PDF oficial e a regra de classificação com PSNR infinito dependem de confirmação. A equipe deve revisar o formato escolhido, validar os tempos no laboratório e preparar os fontes apresentados conforme o enunciado.

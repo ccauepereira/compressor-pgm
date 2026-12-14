@@ -2,9 +2,9 @@
 
 > Antes de começar qualquer tarefa ou abrir uma sessão com IA, leia o [SKILL.md](SKILL.md). Depois, consulte o documento do desafio e os arquivos relacionados à tarefa.
 
-Enunciado resumido no [documento do desafio](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/desafio.md). Consulte também a [arquitetura](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md) (contratos A0 em §3.1 e A1 em §3.2), a [documentação técnica do núcleo AMBTC](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/ambtc.md), a [documentação do bitstream](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/bitstream.md), a [documentação do PGM](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/pgm.md), o [guia do Cauê](caue.md) (inclui a [proposta do volante](caue.md#proposta-de-cauê-ambtc-com-volante-de-taxadistorção)), o [guia do Bruno](bruno.md) e o [README](../../README.md).
+Enunciado resumido no [documento do desafio](../desafio.md). Consulte também a [arquitetura](../arquitetura.md) (contratos A0 em §3.1 e A1 em §3.2), a [documentação técnica do núcleo AMBTC](../ambtc.md), a [documentação do bitstream](../bitstream.md), a [documentação do PGM](../pgm.md), o [guia do Cauê](caue.md) (inclui a [proposta do volante](caue.md#proposta-de-cauê-ambtc-com-volante-de-taxadistorção)), o [guia do Bruno](bruno.md) e o [README](../../README.md).
 
-Minha frente é **AMBTC e encoder**: entender, testar e conseguir explicar como cada bloco 4×4 vira tons e mapa, como esses dados são gravados nos formatos **A0** (referência) e **A1** ("bit fantasma") e como o [`encoder`](../../apps/encoder.c) escolhe o formato e grava o arquivo. O código já existe em [`include/ambtc.h`](../../include/ambtc/ambtc.h) / [`src/ambtc.c`](../../src/ambtc/ambtc.c), [`include/formato_a0.h`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a0.h) / [`src/formato_a0.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a0.c), [`include/formato_a1.h`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h) / [`src/formato_a1.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a1.c) e [`apps/encoder.c`](../../apps/encoder.c), com as suítes [`tests/test_ambtc.c`](../../tests/test_ambtc.c), [`tests/test_a0.c`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a0.c) e [`tests/test_a1.c`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a1.c). Este guia não altera código: ele explica o que está lá e registra o que eu verifiquei.
+Minha frente é **AMBTC e encoder**: entender, testar e conseguir explicar como cada bloco 4×4 vira tons e mapa, como esses dados são gravados nos formatos **A0** (referência) e **A1** ("bit fantasma") e como o [`encoder`](../../apps/encoder.c) escolhe o formato e grava o arquivo. O código já existe em [`include/ambtc.h`](../../include/ambtc.h) / [`src/ambtc.c`](../../src/ambtc.c), [`include/formato_a0.h`](../../include/formato_a0.h) / [`src/formato_a0.c`](../../src/formato_a0.c), [`include/formato_a1.h`](../../include/formato_a1.h) / [`src/formato_a1.c`](../../src/formato_a1.c) e [`apps/encoder.c`](../../apps/encoder.c), com as suítes [`tests/test_ambtc.c`](../../tests/test_ambtc.c), [`tests/test_a0.c`](../../tests/test_a0.c) e [`tests/test_a1.c`](../../tests/test_a1.c). Este guia não altera código: ele explica o que está lá e registra o que eu verifiquei.
 
 > Os números de linha abaixo foram conferidos no commit `a14377b` (branch `trabalho-final`). Se o código mudar, confira de novo com `grep -n`.
 
@@ -75,20 +75,20 @@ O decoder faz o caminho inverso e reconstrói **os mesmos 16 pixels** da Figura 
 
 Leitura (calculada à mão, **ainda não medida nas 39 imagens**):
 
-- A0 sempre passa do teto A pelos bytes do cabeçalho. A linha de base registrada em [`experimentos/a0/resumo.txt`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/a0/resumo.txt) confirma `0/39` em A e B, com bpp máximo `2,000244` nas 256×256.
+- A0 sempre passa do teto A pelos bytes do cabeçalho. A linha de base registrada em [`experimentos/a0/resumo.txt`](../../experimentos/a0/resumo.txt) confirma `0/39` em A e B, com bpp máximo `2,000244` nas 256×256.
 - A1 fica **abaixo do teto A em qualquer imagem de lado válido**, mesmo no pior caso (≈ `1,9375` bpp mais o cabeçalho; com `maxval` explícito, soma 1 byte e continua abaixo).
 - A1 **nunca** entra na categoria B: mesmo se todos os blocos forem de um tom, gasta exatamente `1,0` bpp nos blocos, mais o cabeçalho.
 - Como A1 reconstrói os mesmos pixels de A0, o MSE e o PSNR devem ser **iguais** aos de A0 imagem por imagem. Isso é o que o lote precisa confirmar.
 
 ### Validação de dimensões no encoder
 
-O encoder só aceita imagens **quadradas** de lado **128, 256, 512 ou 1024**. Quem decide é `pgm_dimensoes_trabalho` ([`src/pgm.c`, linha 324](../../src/imagem/pgm.c#L324-L330)), módulo do Bruno, chamada pelo [`encoder`](../../apps/encoder.c#L81-L88) logo depois de ler o PGM:
+O encoder só aceita imagens **quadradas** de lado **128, 256, 512 ou 1024**. Quem decide é `pgm_dimensoes_trabalho` ([`src/pgm.c`, linha 324](../../src/pgm.c#L324-L330)), módulo do Bruno, chamada pelo [`encoder`](../../apps/encoder.c#L81-L88) logo depois de ler o PGM:
 
 ```text
 Erro: dimensoes 256x512 fora do padrao do trabalho (apenas quadradas 128, 256, 512 ou 1024).
 ```
 
-A lista é fechada porque o cabeçalho guarda o lado em **2 bits** (`lado_para_codigo`, [`formato_a0.c`, linha 23](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a0.c#L23-L40)). Por isso `64×64` e `2048×2048` também são recusados, mesmo sendo potências de 2. O núcleo AMBTC em si só conhece blocos 4×4; ele não valida a imagem.
+A lista é fechada porque o cabeçalho guarda o lado em **2 bits** (`lado_para_codigo`, [`formato_a0.c`, linha 23](../../src/formato_a0.c#L23-L40)). Por isso `64×64` e `2048×2048` também são recusados, mesmo sendo potências de 2. O núcleo AMBTC em si só conhece blocos 4×4; ele não valida a imagem.
 
 ## 2. Como o código da minha frente funciona hoje
 
@@ -96,17 +96,17 @@ A lista é fechada porque o cabeçalho guarda o lado em **2 bits** (`lado_para_c
 
 | Tipo | Onde | Campos / valores |
 |---|---|---|
-| `BlocoAMBTC4x4` | [`ambtc.h`, 51–55](../../include/ambtc/ambtc.h#L51-L55) | `uint8_t tom_alto` (`a`), `uint8_t tom_baixo` (`b`), `uint16_t mapa` (pixel 0 no bit 15) |
-| `AmbtcErro` | [`ambtc.h`, 45–49](../../include/ambtc/ambtc.h#L45-L49) | `AMBTC_OK`, `AMBTC_ERR_ARGUMENTO`, `AMBTC_ERR_INDICE` |
-| `CabecalhoA0` | [`formato_a0.h`, 70–75](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a0.h#L70-L75) | `lado_imagem`, `lado_bloco`, `maxval`, `maxval_explicito` |
-| `A0Erro` | [`formato_a0.h`, 52–68](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a0.h#L52-L68) | `A0_OK`, `ARGUMENTO`, `ASSINATURA`, `VERSAO`, `BLOCO_NAO_SUPORTADO`, `MAXVAL`, `DIMENSOES`, `CABECALHO_TRUNCADO`, `PAYLOAD_TRUNCADO`, `TOM_FORA_FAIXA`, `ORDEM_TONS`, `MAPA_NAO_CANONICO`, `BYTES_EXTRAS`, `IO`, `MEMORIA` (todos com prefixo `A0_ERR_`) |
-| `CabecalhoA1` | [`formato_a1.h`, 83–89](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h#L83-L89) | `versao`, `lado_imagem`, `lado_bloco`, `maxval`, `maxval_explicito` |
-| `BlocoA1` | [`formato_a1.h`, 91–95](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h#L91-L95) | `tom_inicial` (`t0`), `tom_secundario` (`t1`), `mapa_15` |
-| `A1Erro` | [`formato_a1.h`, 64–81](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h#L64-L81) | os mesmos de A0 com prefixo `A1_ERR_`, mais `A1_ERR_PADDING` (bit 1 no preenchimento final) |
+| `BlocoAMBTC4x4` | [`ambtc.h`, 51–55](../../include/ambtc.h#L51-L55) | `uint8_t tom_alto` (`a`), `uint8_t tom_baixo` (`b`), `uint16_t mapa` (pixel 0 no bit 15) |
+| `AmbtcErro` | [`ambtc.h`, 45–49](../../include/ambtc.h#L45-L49) | `AMBTC_OK`, `AMBTC_ERR_ARGUMENTO`, `AMBTC_ERR_INDICE` |
+| `CabecalhoA0` | [`formato_a0.h`, 70–75](../../include/formato_a0.h#L70-L75) | `lado_imagem`, `lado_bloco`, `maxval`, `maxval_explicito` |
+| `A0Erro` | [`formato_a0.h`, 52–68](../../include/formato_a0.h#L52-L68) | `A0_OK`, `ARGUMENTO`, `ASSINATURA`, `VERSAO`, `BLOCO_NAO_SUPORTADO`, `MAXVAL`, `DIMENSOES`, `CABECALHO_TRUNCADO`, `PAYLOAD_TRUNCADO`, `TOM_FORA_FAIXA`, `ORDEM_TONS`, `MAPA_NAO_CANONICO`, `BYTES_EXTRAS`, `IO`, `MEMORIA` (todos com prefixo `A0_ERR_`) |
+| `CabecalhoA1` | [`formato_a1.h`, 83–89](../../include/formato_a1.h#L83-L89) | `versao`, `lado_imagem`, `lado_bloco`, `maxval`, `maxval_explicito` |
+| `BlocoA1` | [`formato_a1.h`, 91–95](../../include/formato_a1.h#L91-L95) | `tom_inicial` (`t0`), `tom_secundario` (`t1`), `mapa_15` |
+| `A1Erro` | [`formato_a1.h`, 64–81](../../include/formato_a1.h#L64-L81) | os mesmos de A0 com prefixo `A1_ERR_`, mais `A1_ERR_PADDING` (bit 1 no preenchimento final) |
 
-Constantes úteis: `AMBTC_PIXELS_BLOCO_4X4 = 16` ([`ambtc.h`, 23](../../include/ambtc/ambtc.h#L22-L23)); `A0_ASSINATURA = 0xAB`, `A0_VERSAO = 1`, `A0_BYTES_POR_BLOCO = 4` ([`formato_a0.h`, 27–32](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a0.h#L27-L32)); `A1_VERSAO = 2`, `A1_BITS_MAPA = 15`, `A1_BITS_BLOCO_UNIFORME = 16`, `A1_BITS_BLOCO_DOIS_TONS = 31` ([`formato_a1.h`, 29–37](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/include/formato_a1.h#L29-L37)).
+Constantes úteis: `AMBTC_PIXELS_BLOCO_4X4 = 16` ([`ambtc.h`, 23](../../include/ambtc.h#L22-L23)); `A0_ASSINATURA = 0xAB`, `A0_VERSAO = 1`, `A0_BYTES_POR_BLOCO = 4` ([`formato_a0.h`, 27–32](../../include/formato_a0.h#L27-L32)); `A1_VERSAO = 2`, `A1_BITS_MAPA = 15`, `A1_BITS_BLOCO_UNIFORME = 16`, `A1_BITS_BLOCO_DOIS_TONS = 31` ([`formato_a1.h`, 29–37](../../include/formato_a1.h#L29-L37)).
 
-### Núcleo AMBTC, função por função ([`src/ambtc.c`](../../src/ambtc/ambtc.c))
+### Núcleo AMBTC, função por função ([`src/ambtc.c`](../../src/ambtc.c))
 
 | Função (linha) | O que faz |
 |---|---|
@@ -120,7 +120,7 @@ Constantes úteis: `AMBTC_PIXELS_BLOCO_4X4 = 16` ([`ambtc.h`, 23](../../include/
 
 O núcleo não usa `FILE *`, não aloca memória e não tem variáveis globais. Os buffers de 16 pixels pertencem a quem chama.
 
-### Formato A0, função por função ([`src/formato_a0.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a0.c))
+### Formato A0, função por função ([`src/formato_a0.c`](../../src/formato_a0.c))
 
 | Função (linha) | O que faz | Erros principais |
 |---|---|---|
@@ -139,7 +139,7 @@ O núcleo não usa `FILE *`, não aloca memória e não tem variáveis globais. 
 | `a0_publicar_temporario` (560) | Reserva o destino com `"wbx"` (falha se ele já existe) e faz `rename` do temporário; em erro, remove os dois. | `IO` |
 | `a0_mensagem_erro` (583) | Texto de cada `A0Erro`. | — |
 
-### Formato A1, função por função ([`src/formato_a1.c`](https://github.com/ccauepereira/sensor-data/blob/bc5fce0/src/formato_a1.c))
+### Formato A1, função por função ([`src/formato_a1.c`](../../src/formato_a1.c))
 
 | Função (linha) | O que faz |
 |---|---|
@@ -187,8 +187,8 @@ Exemplo: 512×512 em A1 = `010 10 00 0` = `0101 0000` = `0x50`.
 
 ### Detalhes para saber explicar na apresentação
 
-1. **Ordem dos bits MSB → LSB.** No mapa, o pixel 0 é o bit 15 (`0x8000`) e o pixel 15 é o bit 0 (`0x0001`). No arquivo, o [bitstream](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/bitstream.md) escreve cada campo do bit mais significativo para o menos significativo (`escrever_bits`, [`bitstream.c`, linha 76](../../src/formato/bitstream.c#L76)). Por isso a primeira linha do bloco (`1100`) vira o primeiro nibble (`C`).
-2. **Divisão por zero.** O grupo 1 nunca está vazio. O grupo 0 só fica vazio no bloco uniforme, e o código desvia antes de dividir ([`ambtc.c`, linhas 76–78](../../src/ambtc/ambtc.c#L76-L78)).
+1. **Ordem dos bits MSB → LSB.** No mapa, o pixel 0 é o bit 15 (`0x8000`) e o pixel 15 é o bit 0 (`0x0001`). No arquivo, o [bitstream](../bitstream.md) escreve cada campo do bit mais significativo para o menos significativo (`escrever_bits`, [`bitstream.c`, linha 76](../../src/bitstream.c#L76)). Por isso a primeira linha do bloco (`1100`) vira o primeiro nibble (`C`).
+2. **Divisão por zero.** O grupo 1 nunca está vazio. O grupo 0 só fica vazio no bloco uniforme, e o código desvia antes de dividir ([`ambtc.c`, linhas 76–78](../../src/ambtc.c#L76-L78)).
 3. **Arredondamento só com inteiros.** `(soma_do_grupo + q/2) / q` evita `double` e define o empate (sobe). Como `soma_do_grupo ≤ 255 × q`, o resultado cabe em `uint8_t`.
 4. **Escrita via temporário.** O encoder grava em `<saida>.a0_enc_tmp_0` (ou `a1_enc_tmp_0`) com `"wbx"` (cria só se não existir). Se der erro no meio, o temporário é apagado e nenhum arquivo pela metade fica com o nome final.
 5. **Proteção contra sobrescrita.** A publicação reserva o destino com `"wbx"`: se `saida.bin` já existe — inclusive se for outro caminho para a própria entrada —, a publicação falha e nada é sobrescrito. Para repetir, é preciso apagar o arquivo antigo ou usar outro nome.
@@ -199,12 +199,12 @@ Exemplo: 512×512 em A1 = `010 10 00 0` = `0101 0000` = `0x50`.
 
 ### Objetivo
 
-Rodar `encoder → decoder → avaliador` nas 39 imagens oficiais em A1 e comparar com a linha de base A0 já salva em [`experimentos/a0/`](https://github.com/ccauepereira/sensor-data/tree/trabalho-final/experimentos/a0), **sem alterar** esses arquivos. Confirmar:
+Rodar `encoder → decoder → avaliador` nas 39 imagens oficiais em A1 e comparar com a linha de base A0 já salva em [`experimentos/a0/`](../../experimentos/a0/), **sem alterar** esses arquivos. Confirmar:
 
 - **Pixels:** a reconstrução A1 é **idêntica** à A0 em todas as 39 imagens (mesmo MSE e mesmo PSNR em cada linha do CSV).
 - **Taxa:** `bytes ≤ L²/4` em cada imagem (teto A em inteiros, sem arredondar bpp).
 - **`ruler.512.pgm`:** a previsão de `45.142` bytes (`9.786 × 16 + 6.598 × 31 = 361.114` bits úteis → `45.140` bytes de blocos + 2 de cabeçalho) confere com o arquivo real. Até agora é **só previsão**.
-- **Originais intactos:** SHA-256 dos 39 PGMs igual ao manifesto [`experimentos/a0/entradas.sha256`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/a0/entradas.sha256) antes e depois.
+- **Originais intactos:** SHA-256 dos 39 PGMs igual ao manifesto [`experimentos/a0/entradas.sha256`](../../experimentos/a0/entradas.sha256) antes e depois.
 
 ### Passo a passo
 
@@ -216,8 +216,8 @@ Rodar `encoder → decoder → avaliador` nas 39 imagens oficiais em A1 e compar
    ```
 
 2. Validar o ambiente antes do lote: `make check` e `python3 -B tests/test_avaliar_lote.py -v`. Para ASan/UBSan sem sujar `build/`, compilar numa cópia temporária (`git archive HEAD | tar -x -C "$tmp"`) com `make -C "$tmp" -B check CFLAGS="-Wall -Wextra -pedantic -std=c11 -Wconversion -Wsign-conversion -Wshadow -Werror -g -fsanitize=address,undefined"`.
-3. **Pendência no script do lote.** [`scripts/avaliar_lote.py`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/scripts/avaliar_lote.py) (feito pelo Cauê) ainda é fixo em A0: chama o encoder sem `--formato` (linha 305), nomeia os binários como `<nome>.a0.bin` (linhas 138 e 302) e usa `referencia=A0;...` como `--parametros` padrão (linha 206). Antes de rodar A1, combinar com a equipe uma mudança pequena (opção `--formato a0|a1`, A0 como padrão) com teste em [`tests/test_avaliar_lote.py`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_avaliar_lote.py).
-4. Compilar em **build isolado** e rodar o lote numa pasta nova, seguindo a receita da [arquitetura §2.7](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md#reprodução-do-lote) (`mktemp -d`, `git archive`, `build.log`, `--manifesto experimentos/a0/entradas.sha256`, `--saida "$rodada/lote-a1"`).
+3. **Pendência no script do lote.** [`scripts/avaliar_lote.py`](../../scripts/avaliar_lote.py) (feito pelo Cauê) ainda é fixo em A0: chama o encoder sem `--formato` (linha 305), nomeia os binários como `<nome>.a0.bin` (linhas 138 e 302) e usa `referencia=A0;...` como `--parametros` padrão (linha 206). Antes de rodar A1, combinar com a equipe uma mudança pequena (opção `--formato a0|a1`, A0 como padrão) com teste em [`tests/test_avaliar_lote.py`](../../tests/test_avaliar_lote.py).
+4. Compilar em **build isolado** e rodar o lote numa pasta nova, seguindo a receita da [arquitetura §2.7](../arquitetura.md#reprodução-do-lote) (`mktemp -d`, `git archive`, `build.log`, `--manifesto experimentos/a0/entradas.sha256`, `--saida "$rodada/lote-a1"`).
 5. Comparar com A0:
    - mesma lista de imagens e mesmos `mse` e `psnr` linha a linha entre `experimentos/a0/resultados.csv` e o novo CSV (as colunas `bytes`, `bpp` e `parametros` mudam de propósito, então não use `cmp` no arquivo inteiro);
    - reconstruções idênticas: `cmp` entre o PGM de A0 e o de A1 de cada imagem (os dois são gravados pelo mesmo escritor P5). Atenção: `experimentos/a0/` guarda só os CSVs, não as reconstruções; para o `cmp`, é preciso rodar também A0 numa outra pasta nova, com o mesmo build isolado;
@@ -230,12 +230,12 @@ Rodar `encoder → decoder → avaliador` nas 39 imagens oficiais em A1 e compar
 
 | Entrada | Esperado | Por quê | Onde já está coberto |
 |---|---|---|---|
-| Bloco da Figura 3 | `a = 194`, `b = 25`, `P = 0xC711`; A0 `C2 19 C7 11`; A1 `C2 19 71 DC` | seção 1 | [`test_ambtc.c`, 55](../../tests/test_ambtc.c#L55); [`test_a0.c`, 218](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a0.c#L218); [`test_a1.c`, 296](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a1.c#L296) |
-| 16 pixels `165` (`0xA5`) | `a = b = 165`, `P = 0xFFFF`; A0 `A5 A5 FF FF`; A1 `A5 A5` (16 bits) | caso uniforme, `q = m` | uniformes `0, 42, 128, 255` em [`test_ambtc.c`, 139](../../tests/test_ambtc.c#L139); `A5 A5` em sequência A1 em [`test_a1.c`, 381–424](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a1.c#L381-L424). Os 4 bytes A0 de `165` são conta à mão. |
-| Troca de tons em A1: `a = 194`, `b = 25`, `P = 0x38EE` (pixel 0 baixo) | `t0 = 25`, `t1 = 194`, `map15 = 0x38EE` → `19 C2 71 DC` | o pixel 0 usa `b`, então `t0 < t1` e o mapa não é invertido | [`test_a1.c`, 282 e 339](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a1.c#L282) |
+| Bloco da Figura 3 | `a = 194`, `b = 25`, `P = 0xC711`; A0 `C2 19 C7 11`; A1 `C2 19 71 DC` | seção 1 | [`test_ambtc.c`, 55](../../tests/test_ambtc.c#L55); [`test_a0.c`, 218](../../tests/test_a0.c#L218); [`test_a1.c`, 296](../../tests/test_a1.c#L296) |
+| 16 pixels `165` (`0xA5`) | `a = b = 165`, `P = 0xFFFF`; A0 `A5 A5 FF FF`; A1 `A5 A5` (16 bits) | caso uniforme, `q = m` | uniformes `0, 42, 128, 255` em [`test_ambtc.c`, 139](../../tests/test_ambtc.c#L139); `A5 A5` em sequência A1 em [`test_a1.c`, 381–424](../../tests/test_a1.c#L381-L424). Os 4 bytes A0 de `165` são conta à mão. |
+| Troca de tons em A1: `a = 194`, `b = 25`, `P = 0x38EE` (pixel 0 baixo) | `t0 = 25`, `t1 = 194`, `map15 = 0x38EE` → `19 C2 71 DC` | o pixel 0 usa `b`, então `t0 < t1` e o mapa não é invertido | [`test_a1.c`, 282 e 339](../../tests/test_a1.c#L282) |
 | Pixel igual à média: 6×`10`, 4×`20`, 6×`30` | soma `320`, média `20`; os `20` vão para o grupo 1; `a = 260/10 = 26`, `b = 60/6 = 10`, `P = 0x6DB5` | `16 × 20 = 320 ≥ 320` | [`test_ambtc.c`, 200](../../tests/test_ambtc.c#L200) |
 | Empate em `0,5`: `10, 11` e 7×`100`, 7×`101` | soma `1428`; `b = (21 + 1)/2 = 11`; `a = (1407 + 7)/14 = 101`; `P = 0x3FFF` | `10,5 → 11` e `100,5 → 101` | [`test_ambtc.c`, 295](../../tests/test_ambtc.c#L295) |
-| PGM 4×4 e PGM 128×256 no `./encoder` | código de saída ≠ 0 e nenhum `.bin` criado | fora da lista ou não quadrada | [`test_a0.c`, 908–935](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/testes_legados/test_a0.c#L908-L935) |
+| PGM 4×4 e PGM 128×256 no `./encoder` | código de saída ≠ 0 e nenhum `.bin` criado | fora da lista ou não quadrada | [`test_a0.c`, 908–935](../../tests/test_a0.c#L908-L935) |
 | Lados `0`, `64`, `300`, `2048` | `pgm_dimensoes_trabalho = 0` | fora da lista 128/256/512/1024 | [`test_pgm.c`, 375](../../tests/test_pgm.c#L375) (frente do Bruno) |
 
 Um caso novo que proponho, simples de conferir à mão: uma imagem 128×128 **toda uniforme** em A1 deve ter exatamente `2 + 1.024 × 2 = 2.050` bytes (`AB 40` seguido de 1.024 pares de tons, sem padding). Isso confere a conta do "melhor caso" da tabela da seção 1 com um arquivo real.
@@ -251,13 +251,13 @@ Um caso novo que proponho, simples de conferir à mão: uma imagem 128×128 **to
 | `make --version` | `GNU Make 4.4.1` |
 | `ls dados/oficiais dados/exemplos` | as duas pastas aparecem **vazias** (só o `.gitkeep`, que é oculto) |
 
-**Pendente:** extrair os ZIPs em `dados/oficiais/` e `dados/exemplos/`, rodar `make check`, a versão com ASan/UBSan e `tests/test_avaliar_lote.py`, e então o lote. Até lá, **nenhum teste é declarado aqui como "passou" nesta máquina**. Observação: a linha de base A0 foi compilada com GCC 13.3.0 ([`experimentos/a0/build.log`](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/a0/build.log)); esta máquina tem GCC 15.3.0, então o `build.log` da rodada A1 precisa registrar isso.
+**Pendente:** extrair os ZIPs em `dados/oficiais/` e `dados/exemplos/`, rodar `make check`, a versão com ASan/UBSan e `tests/test_avaliar_lote.py`, e então o lote. Até lá, **nenhum teste é declarado aqui como "passou" nesta máquina**. Observação: a linha de base A0 foi compilada com GCC 13.3.0 ([`experimentos/a0/build.log`](../../experimentos/a0/build.log)); esta máquina tem GCC 15.3.0, então o `build.log` da rodada A1 precisa registrar isso.
 
 ## 4. Perguntas que dependem de mim e o que falar na apresentação
 
 ### Perguntas para a equipe e o professor Daniel
 
-1. **PSNR infinito em `ruler.512.pgm`.** A0 reconstrói essa imagem sem erro (MSE 0), e A1 deve fazer o mesmo. Com isso, a média aritmética das 39 fica infinita. **Pergunta ao professor:** como registrar `inf` na planilha e como fica a média? (Já listada na [arquitetura §2.7](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/docs/arquitetura.md#questões-para-o-professor-daniel); aqui fica com a responsável pela frente.)
+1. **PSNR infinito em `ruler.512.pgm`.** A0 reconstrói essa imagem sem erro (MSE 0), e A1 deve fazer o mesmo. Com isso, a média aritmética das 39 fica infinita. **Pergunta ao professor:** como registrar `inf` na planilha e como fica a média? (Já listada na [arquitetura §2.7](../arquitetura.md#questões-para-o-professor-daniel); aqui fica com a responsável pela frente.)
 2. **A1 vira o padrão?** Pelas contas, A1 fica abaixo de 2,0 bpp em todas as imagens de lado válido e tem o mesmo PSNR de A0. **Pergunta à equipe:** depois do lote confirmar, trocamos o padrão do `encoder` para A1 (hoje é A0)? Isso muda `apps/encoder.c` e os testes, então precisa de acordo antes.
 3. **Corte de menor erro (A2).** Proposta para discutir antes de implementar:
    - candidatos: a média e os cortes entre intensidades distintas do bloco;

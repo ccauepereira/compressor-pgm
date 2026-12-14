@@ -184,7 +184,48 @@ static void testar_uniformes(void) {
     free(raster);
 }
 
+static void testar_preenchimento_marginal(void) {
+    VolanteOpcoesMacrobloco opcoes[2] = {
+        {.custo_uniforme=9U, .sse_uniforme=100U,
+         .custo_interpolado=19U, .sse_interpolado=60U, .interpolado_valido=true,
+         .custo_detalhado=34U, .sse_detalhado=40U, .detalhado_valido=true},
+        {.custo_uniforme=9U, .sse_uniforme=100U,
+         .custo_detalhado=24U, .sse_detalhado=70U, .detalhado_valido=true}
+    };
+    VolanteModo modos[2] = {VOLANTE_UM_TOM, VOLANTE_UM_TOM};
+    uint64_t bits = 0U;
+    size_t trocas = 0U;
+
+    /* Primeiro 40/10. Depois a prioridade do primeiro bloco muda para
+     * 20/15 e perde para 30/15. O cabeçalho e a reserva já usam 34 bits. */
+    CONFERE(volante_preencher_folga(opcoes, 2U, 16U, 59U, modos, &bits, &trocas) == VOLANTE_OK);
+    CONFERE(bits == 59U && trocas == 2U);
+    CONFERE(modos[0] == VOLANTE_INTERPOLADO && modos[1] == VOLANTE_DETALHADO_4X4);
+
+    modos[0] = modos[1] = VOLANTE_UM_TOM;
+    CONFERE(volante_preencher_folga(opcoes, 2U, 16U, 43U, modos, &bits, &trocas) == VOLANTE_OK);
+    CONFERE(bits == 34U && trocas == 0U);
+
+    opcoes[1] = opcoes[0];
+    CONFERE(volante_preencher_folga(opcoes, 2U, 16U, 44U, modos, &bits, &trocas) == VOLANTE_OK);
+    CONFERE(bits == 44U && trocas == 1U && modos[0] == VOLANTE_INTERPOLADO &&
+            modos[1] == VOLANTE_UM_TOM);
+    CONFERE(volante_preencher_folga(opcoes, 2U, UINT64_MAX-27U, UINT64_MAX,
+                                   modos, &bits, &trocas) == VOLANTE_ERR_ARGUMENTO);
+
+    /* Quando a opção mais eficiente do segundo bloco não cabe mais,
+     * a fila considera sua alternativa menor. */
+    modos[0] = modos[1] = VOLANTE_UM_TOM;
+    opcoes[1].custo_detalhado = 29U;
+    opcoes[1].custo_interpolado = 14U;
+    opcoes[1].sse_interpolado = 88U;
+    CONFERE(volante_preencher_folga(opcoes, 2U, 16U, 59U, modos, &bits, &trocas) == VOLANTE_OK);
+    CONFERE(bits == 49U && trocas == 2U && modos[0] == VOLANTE_INTERPOLADO &&
+            modos[1] == VOLANTE_INTERPOLADO);
+}
+
 int main(void) {
+    testar_preenchimento_marginal();
     testar_orcamento_zero();
     testar_razoes_identicas();
     testar_ganho_zero();
