@@ -10,6 +10,8 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 
 ## Reprodução e resultados
 
+A validação abaixo foi repetida depois do commit de nomenclatura `751203f` no módulo AMBTC: os testes e o benchmark mantiveram os resultados da referência `12f6bae`, incluindo CSV idêntico e 74/74 hashes. Essa edição alterou nomes locais, sem alterar expressões matemáticas, fluxo de controle ou formato.
+
 | Verificação | Evidência | Resultado | Classificação |
 | --- | --- | --- | --- |
 | Build estrito C11 | `make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'` | compilou encoder, decoder, avaliador e testes sem avisos | Aprovado |
