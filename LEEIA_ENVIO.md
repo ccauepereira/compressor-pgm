@@ -2,6 +2,8 @@
 
 Pacote montado em 14/12/2026 a partir da main do GitHub (commit `5b51517`), com as correções da auditoria. Antes de enviar, leia a seção "O que a equipe ainda deve preencher".
 
+**Escopo histórico:** a montagem e as verificações descritas neste arquivo pertencem ao checkout `compressor-pgm` no commit indicado; o checkout atual está no repositório `sensor-data`. Não trate os resultados abaixo como validação nova do HEAD atual sem repetir os comandos neste checkout.
+
 ## O que há no pacote
 
 | Pasta ou arquivo | Conteúdo |

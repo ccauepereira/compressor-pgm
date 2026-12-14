@@ -2,6 +2,8 @@
 
 Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-validacao`. Resultado limitado aos procedimentos abaixo; não declara conformidade integral enquanto houver testes humanos/laboratoriais pendentes.
 
+**Nota de escopo:** este documento registra medições do checkout `compressor-pgm` e dos commits explicitamente identificados aqui. O checkout atual é `sensor-data`, com `origin/main` em `3f88782`; os números históricos não substituem uma execução de `make verificar` neste HEAD. A seção de atualização abaixo descreve o estado observado naquela data, não o estado Git atual.
+
 ## Atualização de estado — 14/12/2026, tarde
 
 - A `main` avançou por fast-forward até `d760878319dba22bf167a4f4790351aaa2d1a883`, o mesmo commit da branch `entrega/main37-validacao`, sem merge e sem force push. As menções a `origin/main` em `f10f9a8` e a "publicação aguardando autorização" neste arquivo descrevem o momento em que ele foi escrito.

@@ -9,12 +9,12 @@ Categoria **B (alta compressão)**: **37/37 imagens em até 1 bpp, PSNR médio d
 
 | Integrante | Matrícula | Guia individual (no GitHub) |
 | --- | --- | --- |
-| Ana Marcela Lucena Pontes | 20261045050426 | [marcela.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/marcela.md) |
-| Bruno Vinicius Peregrino Bomfim | 20261045050043 | [bruno.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/bruno.md) |
-| Cauê Cavalcante Pereira | 20261045050612 | [caue.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/caue.md) |
-| Ruan Fernandes Azevedo | 20261045050353 | [fernandes.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/fernandes.md) |
+| Ana Marcela Lucena Pontes | 20261045050426 | [marcela.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/marcela.md) |
+| Bruno Vinicius Peregrino Bomfim | 20261045050043 | [bruno.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/bruno.md) |
+| Cauê Cavalcante Pereira | 20261045050612 | [caue.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/caue.md) |
+| Ruan Fernandes Azevedo | 20261045050353 | [fernandes.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/fernandes.md) |
 
-Os guias da equipe ([SKILL.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/SKILL.md), [roteiro](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/roteiro_trabalho_final.pdf)) e os relatórios internos de validação ([docs/entrega](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/entrega/)) ficam no GitHub. Os experimentos estão na branch [`trabalho-final`](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final).
+Os guias da equipe ([SKILL.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/SKILL.md), [roteiro](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/roteiro_trabalho_final.pdf)) e os relatórios internos de validação ([docs/entrega](https://github.com/ccauepereira/sensor-data/blob/main/docs/entrega/)) ficam no GitHub. Os experimentos estão na branch [`trabalho-final`](https://github.com/ccauepereira/sensor-data/tree/trabalho-final).
 
 ## 2. O que o projeto faz
 
@@ -261,7 +261,7 @@ Esta seção segue os itens pedidos no enunciado (§5): ferramentas e versões, 
 | Ana Marcela Lucena Pontes | ChatGPT e Codex | Não registrados nas sessões; nenhuma versão é presumida |
 | Bruno Vinicius Peregrino Bomfim | Claude (Anthropic) | Não registrados nas sessões; nenhuma versão é presumida |
 | Cauê Cavalcante Pereira | Informado em conjunto com Ruan: "agy", Claude e Codex. Quais dessas Cauê usou: **[CONFIRMAR COM CAUÊ]** | Não informadas |
-| Ruan Fernandes Azevedo | Codex (informado por Ruan em 14/12/2026). Se também usou "agy" ou Claude, citados no informe conjunto: **[CONFIRMAR COM RUAN]** | Não informada; nenhuma versão é presumida |
+| Ruan Fernandes Azevedo | Codex: execução de V1 nas imagens e no avaliador, análise da branch experimental e testes sintéticos, conforme a seção 11.6. A mensagem conjunta sobre ideação não separa as ferramentas por pessoa | Não informada; nenhuma versão é presumida |
 
 A declaração geral do projeto também cita **Antigravity (Gemini)**, sem atribuição individual confirmada. Bruno não usou essa ferramenta. Cauê e Ruan informaram o uso de "agy"; se "agy" for o Antigravity, isso responde em parte a essa pergunta. **[CONFIRMAR COM CAUÊ E RUAN]**: o nome exato da ferramenta "agy", quem a usou e em quais arquivos.
 
@@ -272,7 +272,7 @@ Apoio para pensar nos algoritmos (informado por Cauê e Ruan), revisão crítica
 ### 11.3 Arquivos e funções com contribuição assistida
 
 - **Código e testes:** predição, resíduo e seleção em [src/volante/misto.c](src/volante/misto.c), [src/volante/predicao.c](src/volante/predicao.c) e [src/volante/residual.c](src/volante/residual.c); despacho de cabeçalho em [src/volante/formato_volante.c](src/volante/formato_volante.c); CLI em [apps/encoder.c](apps/encoder.c); [ferramentas/remover_comentarios.c](ferramentas/remover_comentarios.c); testes [tests/test_misto.py](tests/test_misto.py), [tests/test_predicao.py](tests/test_predicao.py), [tests/test_mapa_ambtc.py](tests/test_mapa_ambtc.py) e [tests/test_remover_comentarios.py](tests/test_remover_comentarios.py).
-- **Refatoração de nomes no fechamento** (sessões de Marcela com Codex): `ambtc.c`, `interpolacao_mapa.c`, `metricas.c`, `pgm.c`, `bitstream.c`, `predicao.c`, `residual.c` e `misto.c` (ver [docs/entrega/CONTINUIDADE.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/entrega/CONTINUIDADE.md)).
+- **Refatoração de nomes no fechamento** (sessões de Marcela com Codex): `ambtc.c`, `interpolacao_mapa.c`, `metricas.c`, `pgm.c`, `bitstream.c`, `predicao.c`, `residual.c` e `misto.c` (ver [docs/entrega/CONTINUIDADE.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/entrega/CONTINUIDADE.md)).
 - **Documentação e infraestrutura:** `Makefile`, `README.md` e o [notebook de estudos](docs/estudo/notebook_estudos.ipynb). Com Claude, Bruno revisou este README e corrigiu as células 2, 8, 10, 28, 29 e 30 do notebook (detalhes na seção 11.6).
 - Contribuições de IA de Cauê: segundo o informe conjunto, IA para pensar nos algoritmos; arquivos e funções com apoio de IA: **[CONFIRMAR COM CAUÊ]**.
 - Contribuições de IA de Ruan: com o Codex, execução do V1 nas imagens e no avaliador, análise da branch experimental e testes e comparações experimentais, sempre em cópias temporárias fora das fontes oficiais (detalhes na seção 11.6). Se o commit do V1 (`4ffb009`) teve apoio de IA: **[CONFIRMAR COM RUAN]**.
@@ -283,11 +283,11 @@ Compilação com `-Wall -Wextra -Werror -pedantic -std=c11`, sanitizadores (`-fs
 
 ### 11.5 Exemplos de prompts
 
-- Regras de trabalho registradas em [docs/equipe/SKILL.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/SKILL.md), resumidas: *"Leia o enunciado e o código antes de editar; confira o contrato binário entre encoder e decoder e faça uma mudança pequena de cada vez."*
+- Regras de trabalho registradas em [docs/equipe/SKILL.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/SKILL.md), resumidas: *"Leia o enunciado e o código antes de editar; confira o contrato binário entre encoder e decoder e faça uma mudança pequena de cada vez."*
 - *"Confira cada mudança com um exemplo pequeno calculável à mão em C, com vetores de bytes esperados e testes de truncamento, padding e estouro de orçamento."*
 - *"Verifique casos-limite de continuação de linha com barra invertida na ferramenta de remoção de comentários e crie testes de regressão."*
 - Bruno (Claude, 14/12/2026): *"Faça o seguinte, faça essas tarefas para mim, e salve tudo numa pasta chamada entrega, essa pasta vai ficar dentro de task_14_12"*. As tarefas eram: limpar o README, revisar o notebook, conferir a declaração de IA, medir o tempo por imagem, rodar `make verificar` e escrever um relatório final.
-- **[A EQUIPE PRECISA INFORMAR]**: confirmar que o segundo e o terceiro prompt foram de fato usados (não há registro literal deles no repositório) e incluir exemplos de Cauê e Ruan (**[CONFIRMAR COM CAUÊ E RUAN]**; nenhum dos dois enviou prompts). Os guias [caue.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/caue.md) e [fernandes.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/fernandes.md) já têm prompts reais que podem ser citados.
+- **[A EQUIPE PRECISA INFORMAR]**: confirmar que o segundo e o terceiro prompt foram de fato usados (não há registro literal deles no repositório) e incluir exemplos de Cauê e Ruan (**[CONFIRMAR COM CAUÊ E RUAN]**; nenhum dos dois enviou prompts). Os guias [caue.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/caue.md) e [fernandes.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/fernandes.md) já têm prompts reais que podem ser citados.
 
 ### 11.6 Registros individuais
 
@@ -295,7 +295,7 @@ Compilação com `-Wall -Wextra -Werror -pedantic -std=c11`, sanitizadores (`-fs
 
 Nos registros das sessões, Marcela usou o **ChatGPT** como tutor técnico, para formular hipóteses, pedir revisão crítica e elaborar prompts de investigação, e o **Codex** para implementação experimental, experimentos, testes, auditoria e refatoração. Os registros não identificam modelo ou versão; nenhuma versão é presumida. Na Sessão 15, simplificou o Makefile (regra genérica com dependências automáticas, aliases em português, modo verboso opcional, benchmark/verificação compartilhados e limpeza restrita), validado com build incremental, testes C/Python, sanitizadores, benchmark, CSV e hashes.
 
-Contribuições de pesquisa registradas: M01 (viabilidade da seleção por lambda e regressões da heurística); M2 (bancada e oráculo exato, auditoria adversarial da dominância de Pareto e campanha determinística); S1 (simplificação experimental do seletor); sessões AMBTC, bases residuais, tons/mapas/limiares, inconsistência metodológica S10/S11 e hipóteses para 40 dB. Os arquivos estão na branch experimental [`trabalho-final`](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final): [M01/M2/S1](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final/experimentos/marcela_volante_b), [relatório cumulativo AMBTC](https://github.com/ccauepereira/compressor-pgm/blob/trabalho-final/experimentos/ambtc_continuidade.md), [S09–S12 AMBTC](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final/experimentos/ambtc_s09) e [Operação 40 dB](https://github.com/ccauepereira/compressor-pgm/blob/trabalho-final/experimentos/ambtc_s12_operacao_40db/RELATORIO_OPERACAO_40DB.md).
+Contribuições de pesquisa registradas: M01 (viabilidade da seleção por lambda e regressões da heurística); M2 (bancada e oráculo exato, auditoria adversarial da dominância de Pareto e campanha determinística); S1 (simplificação experimental do seletor); sessões AMBTC, bases residuais, tons/mapas/limiares, inconsistência metodológica S10/S11 e hipóteses para 40 dB. Os arquivos estão na branch experimental [`trabalho-final`](https://github.com/ccauepereira/sensor-data/tree/trabalho-final): [M01/M2/S1](https://github.com/ccauepereira/sensor-data/tree/trabalho-final/experimentos/marcela_volante_b), [relatório cumulativo AMBTC](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/ambtc_continuidade.md), [S09–S12 AMBTC](https://github.com/ccauepereira/sensor-data/tree/trabalho-final/experimentos/ambtc_s09) e [Operação 40 dB](https://github.com/ccauepereira/sensor-data/blob/trabalho-final/experimentos/ambtc_s12_operacao_40db/RELATORIO_OPERACAO_40DB.md).
 
 **Resultados negativos e limites:** a integração direta de Pareto foi rejeitada após regressões; a auditoria S11 encontrou limitação na cobertura da DP experimental, então não justifica rejeitar H1/H1T em geral e não avaliou H2/H2T; H3 ainda carecia de validação pelo decoder; H4B aumentou custos nas variantes examinadas; a simulação a 2 bpp não é elegível para a Categoria B; o piloto H4A reportou ganho médio de 0,0151 dB, com risco computacional. São resultados experimentais, não métricas da versão final. Os patches M01/Pareto/H1/H2 e as variantes AMBTC não fazem parte do código entregue.
 
@@ -313,7 +313,7 @@ Segundo informação repassada em conjunto por Cauê e Ruan em 14/12/2026, os do
 
 Contribuições registradas no histórico do Git:
 - **Base do compressor (05 a 07/12):** adaptação do módulo de bits e do PGM (incluindo a interface do professor); núcleo AMBTC 4×4; formatos A0 e A1; avaliador de métricas; corte ótimo A2; formato V0, Base B e seletor VOLENTE BTV guloso; maratona de testes B2 (`experimentos/b2_maratona/`).
-- **Guias:** guia de estudo e notebook (10 e 11/12). [docs/equipe/caue.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/caue.md) traz a auditoria da `trabalho-final`, exemplos do bitstream e da Figura 3, a proposta do volante de taxa-distorção com referências (Lema e Mitchell, Delp e Mitchell, Yang et al.) e prompts pessoais.
+- **Guias:** guia de estudo e notebook (10 e 11/12). [docs/equipe/caue.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/caue.md) traz a auditoria da `trabalho-final`, exemplos do bitstream e da Figura 3, a proposta do volante de taxa-distorção com referências (Lema e Mitchell, Delp e Mitchell, Yang et al.) e prompts pessoais.
 - **Experimentos de 13/12:** release 1.0 integrando o VOLANTE V1 com a correção M01 (`bc5fce0`), busca local PASSARINHO, VOLANTE misto (V5), predição de tons e bordas, resíduo cosseno e o preparo da versão com mapa compacto (`147c0c7`).
 - **Organização da entrega (14/12):** organização da `main`, do README e do Makefile e correção da ferramenta de remoção de comentários (`24e6a5b`).
 
@@ -327,12 +327,12 @@ Contribuições registradas no histórico do Git:
 
 #### Ruan
 
-Segundo o próprio Ruan (mensagem de 14/12/2026), ele usou o **Codex** para executar o V1 nas imagens e no avaliador; analisar a branch experimental, seus documentos e experimentos; e conduzir testes sintéticos de seleção e comparações experimentais, incluindo análises relacionadas ao PDF do enunciado. O Codex trabalhou em cópias temporárias, fora das fontes oficiais. A cópia temporária da branch, os diretórios e os scripts auxiliares criados para essas análises foram removidos a pedido dele, então não estão no repositório. A mensagem não informa modelo nem versão; nenhuma versão é presumida. O informe conjunto com Cauê citava também "agy" e Claude; se Ruan usou essas ferramentas: **[CONFIRMAR COM RUAN]**. Exemplos de prompts: **[CONFIRMAR COM RUAN]**.
+Ruan usou o **Codex** para executar V1 nas imagens e no avaliador, analisar a branch experimental, seus documentos e experimentos, e conduzir testes sintéticos de seleção e comparações, incluindo análises relacionadas ao PDF do enunciado. O trabalho experimental ocorreu em cópias temporárias, fora das fontes oficiais; essas cópias e scripts auxiliares foram removidos a pedido. Esse registro das tarefas não associa ferramentas às atividades anteriores de ideação algorítmica. A mensagem conjunta de Cauê e Ruan cita "agy", Claude e Codex, mas não separa qual pessoa usou cada ferramenta. Modelo, versão e prompts usados nessas tarefas não foram registrados.
 
-No repositório, Ruan (conta `Fe0072007`) tem 2 commits, na frente de decoder e avaliador e no formato V1.
+No histórico consultado, Ruan (conta `Fe0072007`) tem 2 commits, na frente de decoder e avaliador e no formato V1.
 
 Contribuições registradas no histórico do Git:
-- **Guia individual (07/12, `27faa86`):** [docs/equipe/fernandes.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/fernandes.md), sobre decoder e avaliador. Explica as fórmulas de SSE, MSE, PSNR e bpp, as categorias e o CSV, os testes e as perguntas para a apresentação, e traz um prompt inicial para tarefas com IA. O mesmo commit acrescentou a matrícula dele no README.
+- **Guia individual (07/12, `27faa86`):** [docs/equipe/fernandes.md](https://github.com/ccauepereira/sensor-data/blob/main/docs/equipe/fernandes.md), sobre decoder e avaliador. Explica as fórmulas de SSE, MSE, PSNR e bpp, as categorias e o CSV, os testes e as perguntas para a apresentação, e traz um prompt inicial para tarefas com IA. O mesmo commit acrescentou a matrícula dele no README.
 - **Formato V1 (11/12, `4ffb009`):** 14 arquivos e 4.401 linhas acrescentadas.
   - Interpolação de mapas binários 4×4 para 8×8 (`interpolacao_mapa.c/.h`), com a seleção entre um tom, mapa interpolado, mapa completo e quatro blocos AMBTC 4×4.
   - Leitura automática pelo decoder via versão 4 do cabeçalho e a suíte `test_v1.c`.

@@ -2,14 +2,14 @@
 
 Este guia orienta o uso responsável e produtivo de ferramentas de IA no desenvolvimento do compressor AMBTC para imagens PGM em C.
 
-> **Nota sobre guias específicos:** os guias individuais de **PGM**, **encoder**, **decoder** e **avaliador** serão escritos após a equipe distribuir formalmente as funções e fechar o contrato binário inicial em [`docs/arquitetura.md`](../arquitetura.md).
+> **Nota de contexto:** este guia foi escrito numa etapa anterior do projeto. `docs/arquitetura.md` e parte dos módulos citados nos exemplos abaixo não existem mais neste checkout. Para a arquitetura e os comandos atuais, use o [README](../../README.md) e consulte os headers e fontes que estão presentes.
 
 ---
 
 ## 1. Regras de trabalho com IA
 
 1. **Leia o enunciado e o código antes de editar**
-   - Sempre confira os requisitos do PDF do enunciado, [`docs/arquitetura.md`](../arquitetura.md) e os headers existentes em `include/` antes de pedir qualquer código.
+   - Sempre confira os requisitos do PDF do enunciado, o [README atual](../../README.md) e os headers existentes em `include/` antes de pedir qualquer código.
    - Nunca peça para a IA inventar formatos, flags de CLI ou regras de cálculo sem conferir se já foram combinados pela equipe.
 
 2. **Peça uma mudança de cada vez**
@@ -37,7 +37,7 @@ Copie e adapte o bloco abaixo sempre que iniciar uma nova sessão com IA neste r
 Você está trabalhando no repositório do trabalho final de compressão de imagens PGM com AMBTC em C (C11), na branch `trabalho-final`.
 
 Antes de propor ou editar qualquer arquivo:
-1. Leia `README.md`, `docs/arquitetura.md` e os headers/fontes relacionados à minha tarefa.
+1. Leia `README.md` e os headers/fontes relacionados à tarefa no checkout atual.
 2. Confira o contrato técnico combinado pela equipe (especialmente o formato binário entre encoder e decoder, quando aplicável).
 3. Não altere arquivos em `legacy/` nem crie dependências fora da biblioteca padrão C (exceto `-lm` quando necessário).
 

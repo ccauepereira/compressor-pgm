@@ -2,11 +2,15 @@
 
 Para: Ruan · Data: 14/12/2026
 
+## Escopo desta evidência
+
+Este relatório registra uma validação histórica feita no checkout `compressor-pgm`, no commit `5b51517`, conforme os caminhos e branches descritos abaixo. O repositório aberto agora é `sensor-data`, integrado localmente com `origin/main` em `3f88782`; os números a seguir não são uma nova execução nem uma validação independente desse HEAD. Antes de usar este relatório como evidência final do checkout atual, rode `make verificar` nele e atualize os hashes e o log.
+
 ## Resumo
 
-A versão da entrega está na `main` e foi verificada de novo: **37 imagens, PSNR médio 36,647659 dB, 1.163.264 bytes, máximo 1,000000 bpp, CSV idêntico ao oficial e 74/74 hashes iguais.** O tempo local mais alto foi de 10,8 s por imagem, bem abaixo dos 60 s, mas a medição oficial ainda precisa ser feita no laboratório.
+No checkout histórico descrito neste relatório, a versão da entrega foi verificada: **37 imagens, PSNR médio 36,647659 dB, 1.163.264 bytes, máximo 1,000000 bpp, CSV idêntico ao oficial e 74/74 hashes iguais.** O tempo local mais alto foi de 10,8 s por imagem. A medição no computador do laboratório continua pendente.
 
-## Estado da main
+## Estado da main no checkout validado (registro histórico)
 
 - A `main` avançou por fast-forward até `d760878` (mesmo commit da branch `entrega/main37-validacao`, da Marcela), sem merge e sem force push.
 - Depois disso, Bruno subiu só documentação: o `README.md` reorganizado, o notebook corrigido e os arquivos desta pasta.
@@ -43,7 +47,7 @@ A versão da entrega está na `main` e foi verificada de novo: **37 imagens, PSN
 3. **Professor:** confirmar a política de `maxval` não atingido e do LF final em P5.
 4. **Notebook no Jupyter:** a visualização no Jupyter ainda não foi registrada.
 5. **Declaração de IA:** Cauê e Ruan já informaram que usaram IA para pensar nos algoritmos, com "agy", Claude e Codex (registrado no README). Faltam, marcados como **[CONFIRMAR COM CAUÊ E RUAN]**: o nome completo de "agy", quem usou cada ferramenta, as versões, os prompts e os arquivos.
-6. **Bitstreams e reconstruções:** os 37 `.bin` e os 37 `.pgm` não ficam no repositório (`saidas/` só tem `.gitkeep`). Eles são gerados por `make benchmark` em `build/benchmark/` e conferidos pelo manifesto. Decidir se precisam ser versionados.
+6. **Bitstreams e reconstruções:** o commit `origin/main` integrado neste checkout versiona 37 `.bin` e 37 `.pgm` em `saidas/`. As reconstruções locais que estavam marcadas como removidas foram restauradas da versão do commit. O `make verificar` também gera uma cópia em `build/benchmark/` e confere seus 74 artefatos pelo manifesto.
 7. **Revisão final da equipe** e ensaio da defesa.
 
 ## Onde está cada arquivo no repositório

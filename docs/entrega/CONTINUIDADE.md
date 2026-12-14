@@ -2,6 +2,8 @@
 
 Atualizado em 14/12/2026 (horário de Fortaleza). Este arquivo descreve um checkpoint reproduzível para Bruno.
 
+**Registro histórico:** os caminhos, branches e instruções abaixo referem-se ao checkout `compressor-pgm` e aos checkpoints anotados em cada seção. O checkout atual desta pasta é `sensor-data`; não use os estados de `main`, `trabalho-final` ou worktrees descritos aqui como estado Git atual sem conferi-los primeiro.
+
 ## Atualização de estado — 14/12/2026, tarde
 
 - A `main` avançou por fast-forward até `d760878319dba22bf167a4f4790351aaa2d1a883`, o mesmo commit da branch `entrega/main37-validacao`, sem merge e sem force push. As menções a `origin/main` em `f10f9a8` e a "publicação aguardando autorização" neste arquivo descrevem o momento em que ele foi escrito.
