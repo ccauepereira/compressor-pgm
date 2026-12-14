@@ -22,26 +22,26 @@
 
 #define PGM_P2_MAX_LINHA 70U
 
-static ErroPGM consumir_lf_se_presente(FILE *arquivo, bool *encontrou) {
-    int c = fgetc(arquivo);
-    *encontrou = c == '\n';
-    if (c == EOF) {
+static ErroPGM consumir_lf_se_presente(FILE *arquivo, bool *encontrou_lf) {
+    int caractere_lido = fgetc(arquivo);
+    *encontrou_lf = caractere_lido == '\n';
+    if (caractere_lido == EOF) {
         return ferror(arquivo) != 0 ? PGM_IO : PGM_OK;
     }
-    if (!*encontrou && ungetc(c, arquivo) == EOF) {
+    if (!*encontrou_lf && ungetc(caractere_lido, arquivo) == EOF) {
         return PGM_IO;
     }
     return PGM_OK;
 }
 
 static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha, int *fim) {
-    int c;
+    int caractere_lido;
 
     do {
-        c = fgetc(arquivo);
-    } while (c != '\n' && c != '\r' && c != EOF);
+        caractere_lido = fgetc(arquivo);
+    } while (caractere_lido != '\n' && caractere_lido != '\r' && caractere_lido != EOF);
 
-    if (c == EOF) {
+    if (caractere_lido == EOF) {
         if (ferror(arquivo) != 0) {
             return PGM_IO;
         }
@@ -49,52 +49,52 @@ static ErroPGM pular_comentario(FILE *arquivo, bool exigir_fim_linha, int *fim) 
     }
 
     if (fim != NULL) {
-        *fim = c;
+        *fim = caractere_lido;
     }
     return PGM_OK;
 }
 
-static ErroPGM pular_espacos_e_comentarios(FILE *arquivo, int *primeiro_char) {
-    int c;
+static ErroPGM pular_espacos_e_comentarios(FILE *arquivo, int *primeiro_caractere) {
+    int caractere_lido;
 
     for (;;) {
-        c = fgetc(arquivo);
-        if (c == '#') {
+        caractere_lido = fgetc(arquivo);
+        if (caractere_lido == '#') {
             ErroPGM erro = pular_comentario(arquivo, true, NULL);
             if (erro != PGM_OK) {
                 return erro;
             }
             continue;
         }
-        if (c == EOF) {
+        if (caractere_lido == EOF) {
             return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
         }
-        if (!isspace((unsigned char)c)) {
-            *primeiro_char = c;
+        if (!isspace((unsigned char)caractere_lido)) {
+            *primeiro_caractere = caractere_lido;
             return PGM_OK;
         }
     }
 }
 
 static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida, bool *cabecalho_crlf) {
-    int c = 0;
-    int segundo;
+    int caractere_lido = 0;
+    int digito_formato;
     int separador;
     ErroPGM erro;
 
-    erro = pular_espacos_e_comentarios(arquivo, &c);
+    erro = pular_espacos_e_comentarios(arquivo, &caractere_lido);
     if (erro != PGM_OK) {
         return erro;
     }
-    if (c != 'P') {
+    if (caractere_lido != 'P') {
         return PGM_FORMATO;
     }
 
-    segundo = fgetc(arquivo);
-    if (segundo == EOF) {
+    digito_formato = fgetc(arquivo);
+    if (digito_formato == EOF) {
         return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
     }
-    if (segundo != '2' && segundo != '5') {
+    if (digito_formato != '2' && digito_formato != '5') {
         return PGM_FORMATO;
     }
 
@@ -111,7 +111,7 @@ static ErroPGM ler_assinatura(FILE *arquivo, int *formato_saida, bool *cabecalho
         return PGM_FORMATO;
     }
 
-    *formato_saida = segundo - '0';
+    *formato_saida = digito_formato - '0';
     if (separador == '\r') {
         return consumir_lf_se_presente(arquivo, cabecalho_crlf);
     }
@@ -123,53 +123,53 @@ static ErroPGM ler_numero(FILE *arquivo,
                           ErroPGM erro_estouro,
                           bool exigir_separador,
                           int *separador_saida) {
-    int c = 0;
-    size_t valor = 0U;
+    int caractere_lido = 0;
+    size_t valor_numero = 0U;
     bool estouro = false;
-    bool invalido = false;
+    bool contem_caractere_invalido = false;
     ErroPGM erro;
 
-    erro = pular_espacos_e_comentarios(arquivo, &c);
+    erro = pular_espacos_e_comentarios(arquivo, &caractere_lido);
     if (erro != PGM_OK) {
         return erro;
     }
 
-    while (c != EOF && !isspace((unsigned char)c) && c != '#') {
-        if (c < '0' || c > '9') {
-            invalido = true;
+    while (caractere_lido != EOF && !isspace((unsigned char)caractere_lido) && caractere_lido != '#') {
+        if (caractere_lido < '0' || caractere_lido > '9') {
+            contem_caractere_invalido = true;
         } else if (!estouro) {
-            unsigned int digito = (unsigned int)(c - '0');
-            if (valor > (SIZE_MAX - digito) / 10U) {
+            unsigned int digito = (unsigned int)(caractere_lido - '0');
+            if (valor_numero > (SIZE_MAX - digito) / 10U) {
                 estouro = true;
             } else {
-                valor = valor * 10U + digito;
+                valor_numero = valor_numero * 10U + digito;
             }
         }
-        c = fgetc(arquivo);
+        caractere_lido = fgetc(arquivo);
     }
 
-    if (c == EOF && ferror(arquivo) != 0) {
+    if (caractere_lido == EOF && ferror(arquivo) != 0) {
         return PGM_IO;
     }
-    if (invalido) {
+    if (contem_caractere_invalido) {
         return PGM_FORMATO;
     }
     if (estouro) {
         return erro_estouro;
     }
 
-    if (c == '#') {
-        erro = pular_comentario(arquivo, exigir_separador, &c);
+    if (caractere_lido == '#') {
+        erro = pular_comentario(arquivo, exigir_separador, &caractere_lido);
         if (erro != PGM_OK) {
             return erro;
         }
-    } else if (c == EOF && exigir_separador) {
+    } else if (caractere_lido == EOF && exigir_separador) {
         return PGM_TRUNCADO;
     }
 
-    *valor_saida = valor;
+    *valor_saida = valor_numero;
     if (separador_saida != NULL) {
-        *separador_saida = c;
+        *separador_saida = caractere_lido;
     }
     return PGM_OK;
 }
@@ -177,7 +177,7 @@ static ErroPGM ler_numero(FILE *arquivo,
 static ErroPGM ler_cabecalho_pgm(FILE *arquivo, struct pgm *imagem) {
     size_t colunas = 0U;
     size_t linhas = 0U;
-    size_t maximo = 0U;
+    size_t valor_maxval = 0U;
     bool cabecalho_crlf = false;
     int separador = 0;
     ErroPGM erro = ler_assinatura(arquivo, &imagem->tipo, &cabecalho_crlf);
@@ -198,17 +198,17 @@ static ErroPGM ler_cabecalho_pgm(FILE *arquivo, struct pgm *imagem) {
         return PGM_DIMENSOES;
     }
 
-    erro = ler_numero(arquivo, &maximo, PGM_MAXVAL, true, &separador);
+    erro = ler_numero(arquivo, &valor_maxval, PGM_MAXVAL, true, &separador);
     if (erro != PGM_OK) {
         return erro;
     }
-    if (maximo == 0U || maximo > 255U) {
+    if (valor_maxval == 0U || valor_maxval > 255U) {
         return PGM_MAXVAL;
     }
 
     imagem->c = (int)colunas;
     imagem->r = (int)linhas;
-    imagem->mv = (int)maximo;
+    imagem->mv = (int)valor_maxval;
 
     if (imagem->tipo == PGM_FORMATO_P5 && cabecalho_crlf && separador == '\r') {
         bool encontrou_lf;
@@ -217,36 +217,36 @@ static ErroPGM ler_cabecalho_pgm(FILE *arquivo, struct pgm *imagem) {
     return PGM_OK;
 }
 
-static ErroPGM ler_raster_p5(FILE *arquivo, struct pgm *imagem, size_t quantidade) {
-    size_t i;
+static ErroPGM ler_raster_p5(FILE *arquivo, struct pgm *imagem, size_t quantidade_pixels) {
+    size_t indice_pixel;
 
-    for (i = 0U; i < quantidade; i++) {
-        int c = fgetc(arquivo);
-        if (c == EOF) {
+    for (indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        int amostra_lida = fgetc(arquivo);
+        if (amostra_lida == EOF) {
             return ferror(arquivo) != 0 ? PGM_IO : PGM_TRUNCADO;
         }
-        if (c > imagem->mv) {
+        if (amostra_lida > imagem->mv) {
             return PGM_AMOSTRA;
         }
-        imagem->pData[i] = (uint8_t)c;
+        imagem->pData[indice_pixel] = (uint8_t)amostra_lida;
     }
 
     return PGM_OK;
 }
 
-static ErroPGM ler_raster_p2(FILE *arquivo, struct pgm *imagem, size_t quantidade) {
-    size_t i;
+static ErroPGM ler_raster_p2(FILE *arquivo, struct pgm *imagem, size_t quantidade_pixels) {
+    size_t indice_pixel;
 
-    for (i = 0U; i < quantidade; i++) {
-        size_t valor = 0U;
-        ErroPGM erro = ler_numero(arquivo, &valor, PGM_AMOSTRA, false, NULL);
+    for (indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        size_t valor_amostra = 0U;
+        ErroPGM erro = ler_numero(arquivo, &valor_amostra, PGM_AMOSTRA, false, NULL);
         if (erro != PGM_OK) {
             return erro;
         }
-        if (valor > (size_t)imagem->mv) {
+        if (valor_amostra > (size_t)imagem->mv) {
             return PGM_AMOSTRA;
         }
-        imagem->pData[i] = (uint8_t)valor;
+        imagem->pData[indice_pixel] = (uint8_t)valor_amostra;
     }
 
     return PGM_OK;
@@ -254,12 +254,12 @@ static ErroPGM ler_raster_p2(FILE *arquivo, struct pgm *imagem, size_t quantidad
 
 static ErroPGM verificar_excedente_p5(FILE *arquivo) {
 
-    int c = fgetc(arquivo);
+    int caractere_lido = fgetc(arquivo);
 
-    if (c == '\n') {
-        c = fgetc(arquivo);
+    if (caractere_lido == '\n') {
+        caractere_lido = fgetc(arquivo);
     }
-    if (c != EOF) {
+    if (caractere_lido != EOF) {
         return PGM_EXCEDENTE;
     }
     if (ferror(arquivo) != 0) {
@@ -270,15 +270,15 @@ static ErroPGM verificar_excedente_p5(FILE *arquivo) {
 }
 
 static ErroPGM verificar_excedente_p2(FILE *arquivo) {
-    int c;
+    int caractere_lido;
 
-    while ((c = fgetc(arquivo)) != EOF) {
-        if (c == '#') {
+    while ((caractere_lido = fgetc(arquivo)) != EOF) {
+        if (caractere_lido == '#') {
             ErroPGM erro = pular_comentario(arquivo, false, NULL);
             if (erro != PGM_OK) {
                 return erro;
             }
-        } else if (!isspace((unsigned char)c)) {
+        } else if (!isspace((unsigned char)caractere_lido)) {
             return PGM_EXCEDENTE;
         }
     }
@@ -292,8 +292,8 @@ static ErroPGM verificar_excedente_p2(FILE *arquivo) {
 
 static ErroPGM escrever_raster_p5(FILE *arquivo,
                                   const struct pgm *imagem,
-                                  size_t quantidade) {
-    if (fwrite(imagem->pData, 1U, quantidade, arquivo) != quantidade) {
+                                  size_t quantidade_pixels) {
+    if (fwrite(imagem->pData, 1U, quantidade_pixels, arquivo) != quantidade_pixels) {
         return PGM_IO;
     }
     return PGM_OK;
@@ -301,16 +301,16 @@ static ErroPGM escrever_raster_p5(FILE *arquivo,
 
 static ErroPGM escrever_raster_p2(FILE *arquivo,
                                   const struct pgm *imagem,
-                                  size_t quantidade) {
-    size_t i;
+                                  size_t quantidade_pixels) {
+    size_t indice_pixel;
     unsigned int largura_linha = 0U;
 
-    for (i = 0U; i < quantidade; i++) {
-        unsigned int pixel = imagem->pData[i];
-        unsigned int digitos = pixel >= 100U ? 3U : (pixel >= 10U ? 2U : 1U);
-        bool fim_fileira = ((i + 1U) % (size_t)imagem->c) == 0U;
+    for (indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        unsigned int valor_pixel = imagem->pData[indice_pixel];
+        unsigned int quantidade_digitos = valor_pixel >= 100U ? 3U : (valor_pixel >= 10U ? 2U : 1U);
+        bool fim_da_linha = ((indice_pixel + 1U) % (size_t)imagem->c) == 0U;
 
-        if (largura_linha > 0U && largura_linha + 1U + digitos > PGM_P2_MAX_LINHA) {
+        if (largura_linha > 0U && largura_linha + 1U + quantidade_digitos > PGM_P2_MAX_LINHA) {
             if (fputc('\n', arquivo) == EOF) {
                 return PGM_IO;
             }
@@ -322,12 +322,12 @@ static ErroPGM escrever_raster_p2(FILE *arquivo,
             largura_linha++;
         }
 
-        if (fprintf(arquivo, "%u", pixel) < 0) {
+        if (fprintf(arquivo, "%u", valor_pixel) < 0) {
             return PGM_IO;
         }
-        largura_linha += digitos;
+        largura_linha += quantidade_digitos;
 
-        if (fim_fileira) {
+        if (fim_da_linha) {
             if (fputc('\n', arquivo) == EOF) {
                 return PGM_IO;
             }
@@ -356,7 +356,7 @@ int pgm_dimensoes_trabalho(const struct pgm *imagem) {
 ErroPGM pgm_ler(const char *caminho, struct pgm *imagem) {
     FILE *arquivo;
     struct pgm nova = {0};
-    size_t quantidade;
+    size_t quantidade_pixels;
     ErroPGM erro;
 
     if (caminho == NULL || imagem == NULL) {
@@ -373,20 +373,20 @@ ErroPGM pgm_ler(const char *caminho, struct pgm *imagem) {
         goto fim;
     }
 
-    quantidade = (size_t)nova.c * (size_t)nova.r;
-    nova.pData = malloc(quantidade);
+    quantidade_pixels = (size_t)nova.c * (size_t)nova.r;
+    nova.pData = malloc(quantidade_pixels);
     if (nova.pData == NULL) {
         erro = PGM_MEMORIA;
         goto fim;
     }
 
     if (nova.tipo == PGM_FORMATO_P5) {
-        erro = ler_raster_p5(arquivo, &nova, quantidade);
+        erro = ler_raster_p5(arquivo, &nova, quantidade_pixels);
         if (erro == PGM_OK) {
             erro = verificar_excedente_p5(arquivo);
         }
     } else {
-        erro = ler_raster_p2(arquivo, &nova, quantidade);
+        erro = ler_raster_p2(arquivo, &nova, quantidade_pixels);
         if (erro == PGM_OK) {
             erro = verificar_excedente_p2(arquivo);
         }
@@ -405,8 +405,8 @@ fim:
 }
 
 static ErroPGM validar_escrita(const struct pgm *imagem, int formato) {
-    size_t quantidade;
-    size_t i;
+    size_t quantidade_pixels;
+    size_t indice_pixel;
 
     if (imagem == NULL || imagem->pData == NULL) {
         return PGM_ARGUMENTO;
@@ -422,9 +422,9 @@ static ErroPGM validar_escrita(const struct pgm *imagem, int formato) {
         return PGM_MAXVAL;
     }
 
-    quantidade = (size_t)imagem->c * (size_t)imagem->r;
-    for (i = 0U; i < quantidade; i++) {
-        if (imagem->pData[i] > imagem->mv) {
+    quantidade_pixels = (size_t)imagem->c * (size_t)imagem->r;
+    for (indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        if (imagem->pData[indice_pixel] > imagem->mv) {
             return PGM_AMOSTRA;
         }
     }
@@ -501,17 +501,17 @@ void writePGMImage(struct pgm *imagem, char *caminho) {
 }
 
 void viewPGMImage(struct pgm *imagem) {
-    size_t quantidade;
+    size_t quantidade_pixels;
 
     if (validar_escrita(imagem, imagem != NULL ? imagem->tipo : 0) != PGM_OK) {
         return;
     }
     printf("Tipo: %d\nDimensoes: [%d %d]\nMax: %d\n",
            imagem->tipo, imagem->c, imagem->r, imagem->mv);
-    quantidade = (size_t)imagem->c * (size_t)imagem->r;
-    for (size_t i = 0U; i < quantidade; i++) {
-        printf("%u%c", (unsigned int)imagem->pData[i],
-               (i + 1U) % (size_t)imagem->c == 0U ? '\n' : ' ');
+    quantidade_pixels = (size_t)imagem->c * (size_t)imagem->r;
+    for (size_t indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        printf("%u%c", (unsigned int)imagem->pData[indice_pixel],
+               (indice_pixel + 1U) % (size_t)imagem->c == 0U ? '\n' : ' ');
     }
 }
 
