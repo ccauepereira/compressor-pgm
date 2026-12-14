@@ -42,6 +42,12 @@ O harness gera P2 e P5, dimensões quadradas 128, 256, 512 e 1024, maxval reduzi
 
 **Limites:** campanha sintética finita, apenas uma seed aleatória explícita e sem prova formal de ausência de falhas; tempo local não certifica o laboratório. Nenhum defeito foi observado. Não foi alterada lógica do algoritmo.
 
+## Limpeza de comentários nos fontes
+
+A ferramenta versionada `ferramentas/remover_comentarios.c`, compilada como `build/remover_comentarios`, foi executada sobre todos os 34 arquivos `.c/.h` rastreados (`apps`, `ferramentas`, `include`, `src` e `tests`). A ferramenta preservou byte a byte os blocos iniciais de identificação. Uma segunda passagem gerou saídas idênticas às primeiras. As primeiras saídas também coincidiram byte a byte com os fontes versionados: não havia comentários no corpo a remover, então nenhum `.c/.h` foi regravado. Essa é uma verificação de estado, não uma alegação de que a limpeza alterou código.
+
+Após essa auditoria: build C11 estrito sem warnings; 53.310 verificações C e 24 testes Python; ASan/UBSan com `detect_leaks=1` sem relatórios; benchmark integral nas 37 entradas; CSV igual por `cmp`; manifesto com 74/74 hashes; `git diff --check` sem erros. O benchmark manteve 1.163.264 bytes, média 36,647659 dB, bpp máximo 1,000000 e zero imagens acima do teto.
+
 ## Auditoria estrutural do notebook
 
 `docs/estudo/notebook_estudos.ipynb` parseia como JSON nbformat 4.5, contém 31 células Markdown, zero células de código e zero outputs salvos. Foram encontrados 25 links locais e todos os destinos existem, incluindo `figuras/house_comparacao.png` e links aos módulos. A imagem foi inspecionada como arquivo estático; isso não valida sua renderização dentro do notebook.

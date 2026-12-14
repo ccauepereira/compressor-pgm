@@ -10,8 +10,8 @@ Atualizado em 14/12/2026 (horário de Fortaleza). Este arquivo descreve um check
 - Base da validação: `12f6bae3cf467e774f812b83ced8f24d69cf4dac` (bundle `main37.bundle`).
 - `origin/main` observado: `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66`. Esse commit é ancestral de `12f6bae`; a relação foi confirmada com `git merge-base --is-ancestor`.
 - Para ver o HEAD mais recente publicado: `git fetch origin && git rev-parse HEAD && git rev-parse origin/entrega/main37-validacao`.
-- O checkpoint inicial da branch foi publicado com upstream configurado. Checkpoints publicados: `cf822683f2a227f99e5ce519194d30504460bfab` (auditoria/harness), `751203f7c479c49520537b268d8a45f297b49ff4` (nomes locais do AMBTC) e `5d7d782b48d714ca7a9efa72ab40a1534a35209c` (interpolação de mapas).
-- O último checkpoint de código refatorado validado é `5d7d782b48d714ca7a9efa72ab40a1534a35209c`; o HEAD publicado atual deve ser obtido com `git rev-parse HEAD`. A branch de validação contém o bundle como ancestral. Os fontes refatorados não são textualmente idênticos ao bundle: `src/ambtc/ambtc.c` e `src/volante/interpolacao_mapa.c` diferem apenas nos nomes locais e nas constantes derivadas; testes, CSV e hashes sustentam o comportamento observável nas entradas medidas. A `main` não foi alterada.
+- O checkpoint inicial da branch foi publicado com upstream configurado. Checkpoints publicados: `cf822683f2a227f99e5ce519194d30504460bfab` (auditoria/harness), `751203f7c479c49520537b268d8a45f297b49ff4` (AMBTC), `5d7d782b48d714ca7a9efa72ab40a1534a35209c` (interpolação), `cfce917a91ed8b5068dec97f8b449a6fff2b0243` (correções documentais/notebook) e `048fae2d5bc420f6d159606aeef7c95d1f34b1c0` (métricas).
+- O último checkpoint de código refatorado validado é `048fae2d5bc420f6d159606aeef7c95d1f34b1c0`; o HEAD publicado atual deve ser obtido com `git rev-parse HEAD`. A branch de validação contém o bundle como ancestral. Os fontes refatorados não são textualmente idênticos ao bundle: `src/ambtc/ambtc.c` e `src/volante/interpolacao_mapa.c` diferem apenas nos nomes locais e nas constantes derivadas; testes, CSV e hashes sustentam o comportamento observável nas entradas medidas. A `main` não foi alterada.
 
 ## Bruno: obter e reproduzir
 
@@ -56,10 +56,11 @@ A suíte existente cobre vetores de padding malformado, bitstreams truncados/exc
 - `cf82268` adicionou relatório e harness independente.
 - `751203f` refatorou identificadores locais de `src/ambtc/ambtc.c`.
 - `5d7d782` esclareceu coordenadas/cantos e constantes derivadas em `src/volante/interpolacao_mapa.c`, mantendo fórmula e ordem dos termos.
-- Módulos refatorados e validados: `ambtc.c` e `interpolacao_mapa.c`.
-- Módulos restantes, nesta ordem: `src/avaliacao/metricas.c`, `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c`, `src/volante/misto.c`.
+- Módulos refatorados e validados: `src/ambtc/ambtc.c`, `src/volante/interpolacao_mapa.c` e `src/avaliacao/metricas.c`.
+- Módulos restantes, nesta ordem: `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c`, `src/volante/misto.c`.
 - Após ambos: testes estritos e ASan/UBSan passaram (53.310 verificações C + 24 Python); benchmark completo preservou CSV byte a byte e 74/74 hashes. Os arquivos C diferem textualmente da referência; o resultado observado permaneceu equivalente nas 37 imagens e nos testes executados.
 - Para os resultados exatos do HEAD: `git log -1 --oneline`; para alterações locais: `git status --short`.
+- **Limpeza de comentários:** a ferramenta `build/remover_comentarios` foi aplicada a todos os 34 `.c/.h` rastreados, inclusive testes e a própria ferramenta; os cabeçalhos de identificação ficaram byte a byte íntegros, as 34 saídas foram idempotentes e coincidiram byte a byte com os fontes. Isso confirma que os fontes já não tinham comentários no corpo; nenhum `.c/.h` precisou mudar. A validação pós-limpeza passou build estrito, 53.310 checks C, 24 Python, ASan/UBSan com leak detection, benchmark, CSV, 74 hashes e `git diff --check`. O commit separado registra essa auditoria.
 - O harness independente fica em `scripts/auditar_robustez.py`; arquivos gerados são ignorados em `build/`.
 - Nenhuma lógica do algoritmo, formato binário ou decoder foi alterada. A refatoração dos demais módulos permanece pendente e deve ser feita em commits pequenos, cada qual com regressão de hashes/CSV. Não misturar mudança não validada ao checkpoint de entrega.
 
@@ -79,6 +80,6 @@ A matriz detalhada e procedimentos estão em [RELATORIO_VALIDACAO.md](RELATORIO_
 
 Não foi encontrado contraexemplo de segurança funcional na auditoria executada. Risco remanescente: cobertura finita de imagens e sementes, diferença de máquina/compilador e limite de tempo de laboratório ainda não medido. A repetição redundante do benchmark no diretório `build/benchmark` foi interrompida após 24 arquivos produzidos; ela não foi usada como resultado. O checkpoint completo permanece preservado em `build/reference-12f6bae/` local, e uma reprodução limpa é `make benchmark` (o alvo recria `build/benchmark`).
 
-Próxima tarefa recomendada para Bruno: clonar esta branch e repetir a sequência acima. A Marcela pode prosseguir pelos seis módulos restantes apenas até 10h45, fazendo commit isolado, testes pertinentes e CSV/74 hashes por módulo; após 10h45, consolidar/documentar, sem iniciar nova refatoração. Atualizar este arquivo a cada checkpoint.
+Próxima tarefa recomendada para Bruno: clonar esta branch e repetir a sequência acima. A Marcela pode prosseguir pelos cinco módulos restantes apenas até 10h45, fazendo commit isolado, testes pertinentes e CSV/74 hashes por módulo; após 10h45, consolidar/documentar, sem iniciar nova refatoração. Atualizar este arquivo a cada checkpoint.
 
 Condições para integração final na `main`: `12f6bae` já é fast-forward de `origin/main` no estado verificado; publicar somente após autorização explícita da Marcela, nova consulta das refs, confirmação de ancestralidade e push fast-forward sem force. Não publicar os commits de refatoração como parte da versão estável sem validação completa e autorização separada. Bruno deve reproduzir a branch e a equipe deve revisar as pendências humanas/laboratoriais. A branch de continuidade pode receber checkpoints validados; nenhuma refatoração pode ser publicada na `main` sem essas condições.
