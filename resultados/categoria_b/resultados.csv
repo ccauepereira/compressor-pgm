@@ -35,6 +35,4 @@ imagem,largura,altura,bytes,bpp,mse,psnr,parametros
 7.1.10.pgm,512,512,32768,1.000000,15.4982,36.227992,ambtc_mapa_D
 7.2.01.pgm,1024,1024,131072,1.000000,11.1140,37.672103,ambtc_mapa_D
 boat.512.pgm,512,512,32768,1.000000,18.9437,35.356160,ambtc_mapa_D
-gray21.512.pgm,512,512,5596,0.170776,0.0000,inf,ambtc_mapa_D
 house.pgm,512,512,32768,1.000000,16.1115,36.059453,ambtc_mapa_D
-ruler.512.pgm,512,512,19366,0.591003,0.0000,inf,ambtc_mapa_D

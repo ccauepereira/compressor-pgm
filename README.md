@@ -162,7 +162,7 @@ Com folga no orçamento, o VOLANTE decide até onde vale investir nesse macroblo
 
 ```text
 apps/          Pontos de entrada de CLI (encoder.c, decoder.c, avaliador.c)
-dados/         Conjunto oficial versionado (39 imagens PGM em dados/oficiais/)
+dados/         Conjunto oficial versionado (37 imagens PGM em dados/oficiais/)
 docs/          Guias da equipe (docs/equipe/) e material de estudo (docs/estudo/)
 ferramentas/   Utilitário C para remover comentários do corpo na apresentação
 include/       Interfaces públicas (.h) separadas por domínio
@@ -208,24 +208,24 @@ make run
 make benchmark
 ```
 
-Para conferir também o manifesto SHA-256 dos 78 artefatos gerados (39 `.bin` + 39 `.pgm`):
+Para conferir também o manifesto SHA-256 dos 74 artefatos gerados (37 `.bin` + 37 `.pgm`):
 
 ```sh
 python3 scripts/avaliar_volante.py --manifesto-bitstreams resultados/categoria_b/artefatos.sha256
 ```
 
-Os 39 bitstreams e reconstruções gerados para conferência foram preservados fora do Git em `../sensor-data-artefatos-entrega/` e podem ser regenerados integralmente a qualquer momento por `make benchmark` ou pelo comando acima (em `build/benchmark/`).
+O comando `make benchmark` grava os 37 bitstreams e as 37 reconstruções em `build/benchmark/`.
 
-### Tabela de evolução (39 imagens oficiais, teto de 1 bpp)
+### Tabela de evolução (37 imagens oficiais, teto de 1 bpp)
 
-Todas as médias auxiliares abaixo são calculadas sobre as **mesmas 37 imagens finitas**, já que nas três configurações com resíduo as imagens `gray21.512.pgm` e `ruler.512.pgm` são reconstruídas exatamente (`SSE = 0`, `PSNR = inf`).
+Conforme o comunicado de 14/12/2026, excluímos `gray21.512.pgm` e `ruler.512.pgm` do trabalho. Calculamos a média aritmética dos PSNRs das 37 imagens restantes sem converter valores infinitos. **Categoria B — 36,65 dB e máximo de 1,0000 bpp.**
 
-| Configuração | Flags do encoder | Conjunto e teto 1 bpp | Bytes totais | Média auxiliar (37 finitas) | Observação |
+| Configuração | Flags do encoder | Conjunto e teto 1 bpp | Bytes totais | PSNR médio (37 imagens) | Observação |
 | --- | --- | --- | ---: | ---: | --- |
-| Referência histórica (4 modos `8×8`) | *(sem flags)* | 39/39 oficiais | 1.202.812 | 31,123974 dB | Média das 39: 31,896791 dB ([resultados_v4_historico.csv](resultados/categoria_b/resultados_v4_historico.csv)) |
-| Preditivo com resíduo ajustado | `--preditivo=95 --residuo-ajustado` | 39/39 oficiais | — | 36,566664 dB | Experimento auditado (`64490d0`, preservado em `trabalho-final`) |
-| Resíduo com flag final implícita | `--preditivo=95 --residuo-ajustado --omitir-flag-final` | 39/39 oficiais | 1.189.293 | 36,621602 dB | Experimento auditado (`26ce1fb`, preservado em `trabalho-final`) |
-| **Mapa compacto com resíduo (entrega)** | `--preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos` | **39/39 oficiais** | **1.188.226** | **36,647659 dB** | **Confirmado nesta branch** ([resultados.csv](resultados/categoria_b/resultados.csv)); `gray21` e `ruler` exatas (`inf`) |
+| Referência histórica (4 modos `8×8`) | *(sem flags)* | 37/37 oficiais | 1.161.701 | 31,123774 dB | ([resultados_v4_historico.csv](resultados/categoria_b/resultados_v4_historico.csv)) |
+| Preditivo com resíduo ajustado | `--preditivo=95 --residuo-ajustado` | 37/37 oficiais | — | 36,566664 dB | Experimento auditado (`64490d0`, preservado em `trabalho-final`) |
+| Resíduo com flag final implícita | `--preditivo=95 --residuo-ajustado --omitir-flag-final` | 37/37 oficiais | — | 36,621602 dB | Experimento auditado (`26ce1fb`, preservado em `trabalho-final`) |
+| **Mapa compacto com resíduo (entrega)** | `--preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos` | **37/37 oficiais** | **1.163.264** | **36,647659 dB** | **Confirmado nesta branch** ([resultados.csv](resultados/categoria_b/resultados.csv)) |
 
 Metadados completos da medição: [resultados/metadados.txt](resultados/metadados.txt). Detalhes dos experimentos intermediários, ablações e relatórios de auditoria permanecem preservados na branch `trabalho-final` e no histórico do Git.
 
@@ -247,7 +247,7 @@ Conforme exigido pelo enunciado do trabalho final (§5):
 - **Ferramentas utilizadas:** assistentes de IA de programação (incluindo **Codex**, utilizado no desenho, implementação, testes e documentação do formato com flag final implícita e do mapa compacto, além de revisão assistida na organização final da `main`). *Pendência da equipe:* completar a lista exata de todas as ferramentas e versões utilizadas por cada integrante ao longo do semestre antes do envio final da planilha.
 - **Propósito do uso:** revisão crítica de hipóteses de taxa-distorção, escrita e refatoração modular de código C11, criação de vetores de teste manuais e negativos, diagnóstico de casos-limite de pré-processamento na ferramenta de remoção de comentários e revisão de documentação técnica.
 - **Arquivos e funções com contribuição assistida:** módulos de predição, resíduo e seleção em [src/volante/misto.c](src/volante/misto.c), [src/volante/predicao.c](src/volante/predicao.c), [src/volante/residual.c](src/volante/residual.c), despacho de cabeçalho em [src/volante/formato_volante.c](src/volante/formato_volante.c), CLI em [apps/encoder.c](apps/encoder.c), ferramenta [ferramentas/remover_comentarios.c](ferramentas/remover_comentarios.c), suítes [tests/test_misto.py](tests/test_misto.py), [tests/test_predicao.py](tests/test_predicao.py), [tests/test_mapa_ambtc.py](tests/test_mapa_ambtc.py) e [tests/test_remover_comentarios.py](tests/test_remover_comentarios.py), além do `Makefile`, `README.md` e notebook de estudos.
-- **Como a equipe verificou e adaptou as sugestões:** compilação com avisos estritos (`-Wall -Wextra -Werror -pedantic -std=c11`), execução de sanitizadores (`-fsanitize=address,undefined`) em verificações direcionadas, decodificação independente sem acesso ao PGM original, conferência de SSE/PSNR e tamanho físico em disco nas 39 imagens oficiais e verificação de determinismo por SHA-256.
+- **Como a equipe verificou e adaptou as sugestões:** compilação com avisos estritos (`-Wall -Wextra -Werror -pedantic -std=c11`), execução de sanitizadores (`-fsanitize=address,undefined`) em verificações direcionadas, decodificação independente sem acesso ao PGM original, conferência de SSE/PSNR e tamanho físico em disco nas 37 imagens oficiais e verificação de determinismo por SHA-256.
 - **Exemplos de prompts utilizados:**
   - *"Leia o enunciado e o código antes de editar; confira o contrato binário entre encoder e decoder e faça uma mudança pequena de cada vez."* (registrado em [docs/equipe/SKILL.md](docs/equipe/SKILL.md))
   - *"Confira cada mudança com um exemplo pequeno calculável à mão em C, com vetores de bytes esperados e testes de truncamento, padding e estouro de orçamento."*
@@ -258,7 +258,7 @@ Todo integrante da equipe é responsável pelo código entregue e deve saber exp
 ## 15. Limitações e validações pendentes
 
 1. **Tempo de execução no computador do laboratório:** o limite de 60 segundos por imagem oficial precisa ser medido na máquina real do laboratório; medições locais (em máquina pessoal com GCC 13.3.0 e `-O2`) não substituem essa verificação.
-2. **PSNR infinito no ranking:** `gray21.512.pgm` e `ruler.512.pgm` têm `SSE = 0` e `PSNR = inf`. A média aritmética matemática das 39 imagens é infinita; o valor `36,647659 dB` é a média auxiliar das 37 imagens finitas. A forma de registro na planilha/ranking depende de confirmação com o professor.
-3. **Política de `maxval` e LF final em imagens surpresa:** o leitor PGM trata `maxval` como limite superior permitido (conforme Netpbm e 29 imagens oficiais) e tolera um único LF final após o raster P5 (presente em 4 imagens oficiais). Confirmar com o professor para eventuais imagens surpresa.
+
+2. **Política de `maxval` e LF final em imagens surpresa:** o leitor PGM trata `maxval` como limite superior permitido (conforme Netpbm e 29 imagens oficiais) e tolera um único LF final após o raster P5 (presente em 4 imagens oficiais). Confirmar com o professor para eventuais imagens surpresa.
 4. **Inspeção visual do notebook:** confirmar a renderização visual de fórmulas LaTeX, tabelas e diagramas de [docs/estudo/notebook_estudos.ipynb](docs/estudo/notebook_estudos.ipynb) no Jupyter e no GitHub.
 5. **Conferência final da equipe:** preencher a versão exata do compilador do laboratório nos cabeçalhos dos arquivos (atualmente marcados com `[CONFERIR NA ENTREGA]`), completar a lista de versões de ferramentas de IA e registrar a revisão humana final antes da entrega.

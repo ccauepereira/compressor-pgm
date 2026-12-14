@@ -116,7 +116,7 @@ def main() -> int:
         )
         return 1
 
-    imagens = sorted(args.dados.glob("*.pgm"))
+    imagens = sorted(p for p in args.dados.glob("*.pgm") if p.name not in {"gray21.512.pgm", "ruler.512.pgm"})
     if not imagens:
         print(
             f"Erro: nenhuma imagem .pgm encontrada em '{args.dados}'.",

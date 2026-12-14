@@ -215,17 +215,19 @@ benchmark: $(PROGRAMAS)
 	@set -e; \
 	encontradas=0; \
 	for img in "$(BENCH_DIR)"/*.pgm; do \
+		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
 		[ -f "$$img" ] || continue; \
 		encontradas=$$((encontradas + 1)); \
 	done; \
 	if [ "$$encontradas" -eq 0 ]; then \
 		echo "Nenhuma imagem PGM encontrada em $(BENCH_DIR)/."; \
-		echo "Coloque as 39 imagens oficiais em dados/oficiais/ ou informe BENCH_DIR=caminho/das/imagens."; \
+		echo "Coloque as 37 imagens oficiais em dados/oficiais/ ou informe BENCH_DIR=caminho/das/imagens."; \
 		exit 1; \
 	fi; \
 	rm -rf $(BUILD_DIR)/benchmark; \
 	mkdir -p $(BUILD_DIR)/benchmark/bitstreams $(BUILD_DIR)/benchmark/reconstruidas; \
 	for img in "$(BENCH_DIR)"/*.pgm; do \
+		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
 		[ -f "$$img" ] || continue; \
 		base=$$(basename "$$img" .pgm); \
 		./encoder$(EXE) "$$img" "$(BUILD_DIR)/benchmark/bitstreams/$$base.bin" $(ENCODER_FLAGS); \
@@ -267,6 +269,7 @@ benchmark-v4: $(PROGRAMAS)
 	@set -e; \
 	encontradas=0; \
 	for img in "$(BENCH_DIR)"/*.pgm; do \
+		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
 		[ -f "$$img" ] || continue; \
 		encontradas=$$((encontradas + 1)); \
 	done; \
@@ -276,6 +279,7 @@ benchmark-v4: $(PROGRAMAS)
 	rm -rf $(BUILD_DIR)/benchmark-v4; \
 	mkdir -p $(BUILD_DIR)/benchmark-v4/bitstreams $(BUILD_DIR)/benchmark-v4/reconstruidas; \
 	for img in "$(BENCH_DIR)"/*.pgm; do \
+		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
 		[ -f "$$img" ] || continue; \
 		base=$$(basename "$$img" .pgm); \
 		./encoder$(EXE) "$$img" "$(BUILD_DIR)/benchmark-v4/bitstreams/$$base.bin"; \
