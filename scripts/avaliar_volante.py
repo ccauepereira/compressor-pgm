@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Avalia um conjunto de imagens PGM usando ./encoder, ./decoder e ./avaliador (VOLANTE)."""
+"""Avalia um conjunto de imagens PGM usando ./encoder, ./decoder e ./avaliador."""
 
 from __future__ import annotations
 
@@ -10,6 +10,13 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+
+FLAGS_CONFIG_ESCOLHIDA = [
+    "--preditivo=95",
+    "--residuo-ajustado",
+    "--omitir-flag-final",
+    "--mapa-ambtc=ambos",
+]
 
 
 def sha256_arquivo(caminho: Path) -> str:
@@ -57,7 +64,10 @@ def ler_pgm_pixels(caminho: Path) -> tuple[int, int, int, bytes]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Executa encoder, decoder e avaliador VOLANTE em lote e gera resultados.csv."
+        description=(
+            "Executa encoder, decoder e avaliador em lote (por padrao na "
+            "configuracao escolhida com mapa compacto e residuo) e gera resultados.csv."
+        )
     )
     parser.add_argument(
         "--dados",
@@ -79,8 +89,13 @@ def main() -> int:
     )
     parser.add_argument(
         "--parametros",
-        default="volante",
-        help="Valor da coluna parametros no CSV (padrao: volante).",
+        default=None,
+        help="Valor da coluna parametros no CSV (padrao: ambtc_mapa_D, ou volante com --referencia-v4).",
+    )
+    parser.add_argument(
+        "--referencia-v4",
+        action="store_true",
+        help="Executa o encoder sem flags adicionais (referencia historica anterior).",
     )
     parser.add_argument("--encoder", type=Path, default=Path("./encoder"))
     parser.add_argument("--decoder", type=Path, default=Path("./decoder"))
@@ -109,6 +124,9 @@ def main() -> int:
         )
         return 1
 
+    encoder_flags = [] if args.referencia_v4 else list(FLAGS_CONFIG_ESCOLHIDA)
+    parametros = args.parametros or ("volante" if args.referencia_v4 else "ambtc_mapa_D")
+
     dir_bin = args.saida / "bitstreams"
     dir_rec = args.saida / "reconstruidas"
     csv_path = args.csv or (args.saida / "resultados.csv")
@@ -132,7 +150,10 @@ def main() -> int:
         if out_rec.exists():
             out_rec.unlink()
 
-        subprocess.run([str(args.encoder.resolve()), str(img), str(out_bin)], check=True)
+        subprocess.run(
+            [str(args.encoder.resolve()), str(img), str(out_bin), *encoder_flags],
+            check=True,
+        )
         subprocess.run([str(args.decoder.resolve()), str(out_bin), str(out_rec)], check=True)
         subprocess.run(
             [
@@ -141,7 +162,7 @@ def main() -> int:
                 str(out_rec),
                 str(out_bin),
                 "--parametros",
-                args.parametros,
+                parametros,
                 "--csv",
                 str(csv_path),
             ],
@@ -180,7 +201,10 @@ def main() -> int:
     )
     if infs > 0:
         media_fin = sum(psnrs_exatos) / len(psnrs_exatos) if psnrs_exatos else 0.0
-        print(f"PSNR medio: inf ({infs} sem erro; media finita: {media_fin:.9f} dB)")
+        print(
+            f"PSNR medio: inf ({infs} sem erro; "
+            f"media auxiliar das {len(psnrs_exatos)} finitas: {media_fin:.9f} dB)"
+        )
     else:
         print(
             f"PSNR medio exato: {sum(psnrs_exatos) / len(psnrs_exatos):.9f} dB "
