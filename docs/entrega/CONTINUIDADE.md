@@ -10,8 +10,8 @@ Atualizado em 14/12/2026 (horário de Fortaleza). Este arquivo descreve um check
 - Base da validação: `12f6bae3cf467e774f812b83ced8f24d69cf4dac` (bundle `main37.bundle`).
 - `origin/main` observado: `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66`.
 - Para ver o HEAD mais recente publicado: `git fetch origin && git rev-parse HEAD && git rev-parse origin/entrega/main37-validacao`.
-- O checkpoint inicial da branch foi publicado com upstream configurado. Checkpoints publicados: `cf822683f2a227f99e5ce519194d30504460bfab` (auditoria/harness) e `751203f7c479c49520537b268d8a45f297b49ff4` (nomes locais do módulo AMBTC).
-- O último checkpoint de código validado é `751203f7c479c49520537b268d8a45f297b49ff4`. Para obter o HEAD mais recente (incluindo atualizações deste documento), execute `git rev-parse HEAD`; compare com `git rev-parse origin/entrega/main37-validacao`. A `main` não foi alterada. Nenhuma lógica ou fonte oficial de algoritmo foi modificada; somente nomes locais em AMBTC mudaram.
+- O checkpoint inicial da branch foi publicado com upstream configurado. Checkpoints publicados: `cf822683f2a227f99e5ce519194d30504460bfab` (auditoria/harness), `751203f7c479c49520537b268d8a45f297b49ff4` (nomes locais do AMBTC) e `5d7d782b48d714ca7a9efa72ab40a1534a35209c` (interpolação de mapas).
+- O último checkpoint de código validado é `5d7d782b48d714ca7a9efa72ab40a1534a35209c`. Para obter o HEAD mais recente (incluindo atualizações deste documento), execute `git rev-parse HEAD`; compare com `git rev-parse origin/entrega/main37-validacao`. A `main` não foi alterada. Nenhuma lógica ou fonte oficial de algoritmo foi modificada; somente nomes locais em AMBTC mudaram.
 
 ## Bruno: obter e reproduzir
 
@@ -47,7 +47,8 @@ A suíte existente cobre vetores de padding malformado, bitstreams truncados/exc
 
 - `cf82268` adicionou o relatório de validação/continuidade e harness sintético independente.
 - `751203f` refatorou somente identificadores locais do módulo `src/ambtc/ambtc.c` (`i/j`, `c`, `dif`, nomes de acumuladores), sem mudar expressões ou contrato.
-- Após esse commit: suíte estrita passou (53.310 verificações C + 24 Python); benchmark completo preservou CSV byte a byte e 74/74 hashes.
+- `5d7d782` esclareceu nomes de linha/coluna/cantos e substituiu `7`/`49` por constantes derivadas no módulo `src/volante/interpolacao_mapa.c`; a fórmula e a ordem dos termos permanecem iguais.
+- Após ambos: testes estritos e ASan/UBSan passaram (53.310 verificações C + 24 Python); o benchmark completo preservou CSV byte a byte e 74/74 hashes.
 - Para os resultados exatos do HEAD: `git log -1 --oneline`; para alterações locais: `git status --short`.
 - O harness independente fica em `scripts/auditar_robustez.py`; arquivos gerados são ignorados em `build/`.
 - Nenhuma lógica do algoritmo, formato binário ou decoder foi alterada. A refatoração dos demais módulos permanece pendente e deve ser feita em commits pequenos, cada qual com regressão de hashes/CSV. Não misturar mudança não validada ao checkpoint de entrega.

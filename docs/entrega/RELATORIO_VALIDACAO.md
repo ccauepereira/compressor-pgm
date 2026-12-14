@@ -10,7 +10,7 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 
 ## Reprodução e resultados
 
-A validação abaixo foi repetida depois do commit de nomenclatura `751203f` no módulo AMBTC: os testes e o benchmark mantiveram os resultados da referência `12f6bae`, incluindo CSV idêntico e 74/74 hashes. Essa edição alterou nomes locais, sem alterar expressões matemáticas, fluxo de controle ou formato.
+A validação foi repetida depois dos commits de nomenclatura `751203f` (AMBTC) e `5d7d782` (interpolação do mapa): testes estritos e ASan/UBSan passaram; o benchmark manteve o resultado de referência `12f6bae`, incluindo CSV idêntico e 74/74 hashes. As edições não alteraram fluxo algorítmico ou formato; a interpolação preservou a fórmula e ordem dos termos.
 
 | Verificação | Evidência | Resultado | Classificação |
 | --- | --- | --- | --- |
