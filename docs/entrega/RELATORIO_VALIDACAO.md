@@ -13,10 +13,10 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 ## Rodadas de benchmark e relação com a referência
 
 1. **Baseline exato:** worktree detached no commit `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; build estrito, `make test` (53.310 verificações C e 24 testes Python), `make benchmark`, `cmp` do CSV e verificação integral do manifesto: 74/74 hashes aprovados. Resultado: média `36,647659 dB`, bytes `1.163.264`, bpp máximo `1,000000`, 0/37 acima do teto.
-2. **Após refatorações:** branch de continuidade após `751203f` e `5d7d782`; build e testes estritos, benchmark completo, CSV idêntico e 74/74 hashes aprovados. ASan/UBSan com leak detection também passaram nos testes. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
+2. **Após refatorações:** branch de continuidade até `8c599fd`; build e testes estritos (53.310 verificações C e 24 testes Python), benchmark completo, CSV idêntico e 74/74 hashes aprovados. ASan/UBSan com leak detection passaram após a limpeza de comentários. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
 3. **Execução interrompida:** uma repetição redundante de `make benchmark` foi cancelada após 24 bitstreams; não foi considerada benchmark completo e não embasa métricas, CSV ou hashes.
 
-Os dois arquivos C refatorados diferem textualmente do bundle apenas nos nomes locais/constantes descritivas e na substituição de `7`/`49` por constantes derivadas na interpolação; nenhuma alteração foi intencionalmente feita a sintaxe binária, CLI, expressões matemáticas ou desempates.
+Até `8c599fd`, quatro módulos C foram refatorados: `src/ambtc/ambtc.c`, `src/volante/interpolacao_mapa.c`, `src/avaliacao/metricas.c` e `src/imagem/pgm.c`. Os diffs revisados tratam de nomes locais e constantes descritivas (incluindo a substituição dos literais `7`/`49` por constantes derivadas na interpolação); nenhuma alteração foi intencionalmente feita à sintaxe binária, CLI, lógica matemática ou critérios de desempate. A comparação de saída cobre a suíte e as 37 imagens oficiais.
 
 | Verificação | Evidência | Resultado | Classificação |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ Os dois arquivos C refatorados diferem textualmente do bundle apenas nos nomes l
 | Taxa física | bytes reais dos 37 `.bin` | total 1.163.264; máximo 1.000000 bpp; zero acima de 1 bpp | Aprovado |
 | Hashes/artefatos | manifesto `resultados/categoria_b/artefatos.sha256` | 74/74 (37 bitstreams + 37 reconstruções) idênticos | Aprovado |
 | Intensivo sintético independente | `python3 scripts/auditar_robustez.py --saida build/auditoria-robustez` | 17 casos completos, 8 PGMs inválidos rejeitados, orçamento/dimensões/maxval/SSE conferidos | Aprovado no escopo executado |
+| Refatoração de PGM (`8c599fd`) | build/testes C e Python estritos; benchmark; `cmp` CSV; manifesto SHA-256 | 53.310 verificações C, 24 testes Python, 37/37 sob teto, CSV idêntico, 74/74 hashes | Aprovado no escopo executado |
 | Apresentação sem comentários no corpo | `make apresentacao`; teste no makefile gerado | 53.310 checks C + 24 Python passaram | Aprovado |
 | 60 s por imagem no laboratório | precisa executar na máquina do laboratório | não medido aqui | Pendente de teste no laboratório |
 | Confirmações sobre PGM, notebook, declaração de IA e revisão final | itens listados no README §15 | dependem de responsáveis humanos/professor | Pendente de verificação humana |
