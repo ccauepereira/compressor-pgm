@@ -21,12 +21,12 @@ A solução parte do **AMBTC básico** e usa o seletor **VOLANTE** para escolher
 
 | Integrante | Matrícula | Guia individual |
 | --- | --- | --- |
-| Ana Marcela Lucena Pontes | 20261045050426 | [docs/equipe/marcela.md](docs/equipe/marcela.md) |
-| Bruno Vinicius Peregrino Bomfim | 20261045050043 | [docs/equipe/bruno.md](docs/equipe/bruno.md) |
-| Cauê Cavalcante Pereira | 20261045050612 | [docs/equipe/caue.md](docs/equipe/caue.md) |
-| Ruan Fernandes Azevedo | 20261045050353 | [docs/equipe/fernandes.md](docs/equipe/fernandes.md) |
+| Ana Marcela Lucena Pontes | 20261045050426 | [docs/equipe/marcela.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/marcela.md) |
+| Bruno Vinicius Peregrino Bomfim | 20261045050043 | [docs/equipe/bruno.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/bruno.md) |
+| Cauê Cavalcante Pereira | 20261045050612 | [docs/equipe/caue.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/caue.md) |
+| Ruan Fernandes Azevedo | 20261045050353 | [docs/equipe/fernandes.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/fernandes.md) |
 
-Guias gerais: [docs/equipe/SKILL.md](docs/equipe/SKILL.md) e [docs/equipe/roteiro_trabalho_final.pdf](docs/equipe/roteiro_trabalho_final.pdf).
+Os guias da equipe e os relatórios internos de validação ficam no repositório do GitHub (pastas `docs/equipe/` e `docs/entrega/`), fora deste pacote. Guias gerais: [docs/equipe/SKILL.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/SKILL.md) e [docs/equipe/roteiro_trabalho_final.pdf](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/roteiro_trabalho_final.pdf).
 
 ## 3. Compilar, testar e reproduzir
 
@@ -161,11 +161,11 @@ O VOLANTE decide até onde vale investir nesse bloco comparando esse ganho margi
 ```text
 apps/          CLIs (encoder.c, decoder.c, avaliador.c)
 dados/         37 imagens oficiais versionadas em dados/oficiais/
-docs/          Guias da equipe (docs/equipe/), estudo (docs/estudo/) e entrega (docs/entrega/)
+docs/          Notebook de estudo do algoritmo (docs/estudo/)
 ferramentas/   Utilitário C que remove comentários do corpo para a apresentação
 include/       Interfaces (.h) por domínio: ambtc, avaliacao, formato, imagem, volante
 resultados/    CSV oficial da Categoria B, metadados, manifesto SHA-256 e histórico
-saidas/        Diretórios reservados para saídas locais
+saidas/        37 bitstreams (.bin) e 37 reconstruções (.pgm) da versão entregue
 scripts/       Scripts Python de benchmark, demonstração, verificação e auditoria
 src/           Implementações (.c), na mesma divisão de include/
 tests/         8 suítes em C e 5 módulos de teste em Python (unittest)
@@ -216,6 +216,14 @@ Conforme o comunicado de 14/12/2026, `gray21.512.pgm` e `ruler.512.pgm` foram ex
 
 **Nota sobre a referência histórica:** a primeira linha é o resultado arquivado. Hoje, `make benchmark-v4` produz 31,124067 dB, 1.161.699 bytes e máximo de 0,999985 bpp, e 18 dos 74 hashes do manifesto histórico não conferem. A mesma divergência aparece com o Makefile anterior (`f30936a`), então ela não veio da simplificação do Makefile; a causa não foi investigada. Os arquivos históricos foram preservados. Isso não afeta a versão entregue, conferida por `make verificar`.
 
+Os 37 bitstreams e as 37 imagens reconstruídas da versão entregue estão em [saidas/bitstreams/](saidas/bitstreams/) e [saidas/reconstruidas/](saidas/reconstruidas/), conferidos pelo manifesto [artefatos.sha256](resultados/categoria_b/artefatos.sha256) (74/74). Para conferir sem recomprimir:
+
+```sh
+python3 scripts/verificar_benchmark.py --csv-gerado resultados/categoria_b/resultados.csv \
+  --csv-referencia resultados/categoria_b/resultados.csv --artefatos saidas \
+  --manifesto resultados/categoria_b/artefatos.sha256
+```
+
 Metadados da medição: [resultados/metadados.txt](resultados/metadados.txt). Experimentos intermediários e relatórios de auditoria estão na branch `trabalho-final`.
 
 ## 10. Cópia limpa para a apresentação
@@ -238,11 +246,9 @@ Esta seção segue os itens pedidos no enunciado (§5): ferramentas e versões, 
 | Integrante | Ferramentas | Modelo/versão |
 | --- | --- | --- |
 | Ana Marcela Lucena Pontes | ChatGPT e Codex | Não registrados nas sessões; nenhuma versão é presumida |
-| Bruno Vinicius Peregrino Bomfim | Claude (Anthropic) | Não registrados nas sessões; nenhuma versão é presumida |
-| Cauê Cavalcante Pereira | Modelos de IA para análise crítica adversarial das ideias (citado no notebook de estudos); ferramentas: **[A EQUIPE PRECISA INFORMAR]** | **[A EQUIPE PRECISA INFORMAR]** |
-| Ruan Fernandes Azevedo | **[A EQUIPE PRECISA INFORMAR]** | **[A EQUIPE PRECISA INFORMAR]** |
-
-A declaração geral do projeto também cita **Antigravity (Gemini)**, sem atribuição individual confirmada. Bruno não usou essa ferramenta. **[A EQUIPE PRECISA INFORMAR]** quem a usou e em quais arquivos.
+| Bruno Vinicius Peregrino Bomfim | Claude | Não registrados nas sessões; nenhuma versão é presumida |
+| Cauê Cavalcante Pereira | Claude, Codex e Gemini | Não registrados nas sessões; nenhuma versão é presumida |
+| Ruan Fernandes Azevedo | Claude, Codex e Gemini | Não registrados nas sessões; nenhuma versão é presumida |
 
 ### 11.2 Propósito do uso
 
@@ -251,7 +257,7 @@ Revisão crítica de hipóteses de taxa-distorção, escrita e refatoração mod
 ### 11.3 Arquivos e funções com contribuição assistida
 
 - **Código e testes:** predição, resíduo e seleção em [src/volante/misto.c](src/volante/misto.c), [src/volante/predicao.c](src/volante/predicao.c) e [src/volante/residual.c](src/volante/residual.c); despacho de cabeçalho em [src/volante/formato_volante.c](src/volante/formato_volante.c); CLI em [apps/encoder.c](apps/encoder.c); [ferramentas/remover_comentarios.c](ferramentas/remover_comentarios.c); testes [tests/test_misto.py](tests/test_misto.py), [tests/test_predicao.py](tests/test_predicao.py), [tests/test_mapa_ambtc.py](tests/test_mapa_ambtc.py) e [tests/test_remover_comentarios.py](tests/test_remover_comentarios.py).
-- **Refatoração de nomes no fechamento** (sessões de Marcela com Codex): `ambtc.c`, `interpolacao_mapa.c`, `metricas.c`, `pgm.c`, `bitstream.c`, `predicao.c`, `residual.c` e `misto.c` (ver [docs/entrega/CONTINUIDADE.md](docs/entrega/CONTINUIDADE.md)).
+- **Refatoração de nomes no fechamento** (sessões de Marcela com Codex): `ambtc.c`, `interpolacao_mapa.c`, `metricas.c`, `pgm.c`, `bitstream.c`, `predicao.c`, `residual.c` e `misto.c` (ver [docs/entrega/CONTINUIDADE.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/entrega/CONTINUIDADE.md)).
 - **Documentação e infraestrutura:** `Makefile`, `README.md` e o [notebook de estudos](docs/estudo/notebook_estudos.ipynb). Com Claude, Bruno revisou este README e corrigiu as células 2, 8, 10, 28, 29 e 30 do notebook (detalhes na seção 11.6).
 - Contribuições de IA de Cauê e Ruan: **[A EQUIPE PRECISA INFORMAR]**.
 
@@ -261,11 +267,11 @@ Compilação com `-Wall -Wextra -Werror -pedantic -std=c11`, sanitizadores (`-fs
 
 ### 11.5 Exemplos de prompts
 
-- Regras de trabalho registradas em [docs/equipe/SKILL.md](docs/equipe/SKILL.md), resumidas: *"Leia o enunciado e o código antes de editar; confira o contrato binário entre encoder e decoder e faça uma mudança pequena de cada vez."*
+- Regras de trabalho registradas em [docs/equipe/SKILL.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/SKILL.md), resumidas: *"Leia o enunciado e o código antes de editar; confira o contrato binário entre encoder e decoder e faça uma mudança pequena de cada vez."*
 - *"Confira cada mudança com um exemplo pequeno calculável à mão em C, com vetores de bytes esperados e testes de truncamento, padding e estouro de orçamento."*
 - *"Verifique casos-limite de continuação de linha com barra invertida na ferramenta de remoção de comentários e crie testes de regressão."*
 - Bruno (Claude, 14/12/2026): *"Faça o seguinte, faça essas tarefas para mim, e salve tudo numa pasta chamada entrega, essa pasta vai ficar dentro de task_14_12"*. As tarefas eram: limpar o README, revisar o notebook, conferir a declaração de IA, medir o tempo por imagem, rodar `make verificar` e escrever um relatório final.
-- **[A EQUIPE PRECISA INFORMAR]**: confirmar que o segundo e o terceiro prompt foram de fato usados (não há registro literal deles no repositório) e incluir exemplos de Cauê e Ruan. Os guias [caue.md](docs/equipe/caue.md) e [fernandes.md](docs/equipe/fernandes.md) já têm prompts reais que podem ser citados.
+- **[A EQUIPE PRECISA INFORMAR]**: confirmar que o segundo e o terceiro prompt foram de fato usados (não há registro literal deles no repositório) e incluir exemplos de Cauê e Ruan. Os guias [caue.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/caue.md) e [fernandes.md](https://github.com/ccauepereira/compressor-pgm/blob/main/docs/equipe/fernandes.md) já têm prompts reais que podem ser citados.
 
 ### 11.6 Registros individuais
 
@@ -285,9 +291,40 @@ Contribuições de pesquisa registradas: guia PGM (formato, maxval, LF final do 
 
 Resultados negativos e limites: o MinGW do computador falhou, então tudo rodou no WSL. A tabela de imagens oficiais da validação B ficou a preencher. As sugestões dos histogramas não foram implementadas nem medidas. Os resultados de 13/12 são de versões antigas e não são métricas da versão final. Os patches 0001 a 0006 não foram aplicados como propostos. Fazem parte do código entregue apenas test_maxval.c e a ferramenta remover_comentarios.c (ampliada depois); o restante não faz parte da entrega. O Claude não alterou o algoritmo, o formato binário nem o decoder entregues.
 
-#### Cauê e Ruan
+#### Cauê
 
-**[A EQUIPE PRECISA INFORMAR]**: registro individual de cada um, no mesmo formato.
+o Cauê usou IA como apoio para pensar nos algoritmos, com Gemini, Claude e Codex. Cauê é o autor da ideia e do nome do VOLANTE (notebook de estudos, células 0 e 23) e quem mais fez commits no repositório: 69 commits a partir de 04/12/2026.
+
+Contribuições registradas no histórico do Git:
+
+Base do compressor (05 a 07/12): adaptação do módulo de bits e do PGM (incluindo a interface do professor); núcleo AMBTC 4×4; formatos A0 e A1; avaliador de métricas; corte ótimo A2; formato V0, Base B e seletor VOLENTE BTV guloso; maratona de testes B2 (experimentos/b2_maratona/).
+Guias: guia de estudo e notebook (10 e 11/12). docs/equipe/caue.md traz a auditoria da trabalho-final, exemplos do bitstream e da Figura 3, a proposta do volante de taxa-distorção com referências (Lema e Mitchell, Delp e Mitchell, Yang et al.) e prompts pessoais.
+Experimentos de 13/12: release 1.0 integrando o VOLANTE V1 com a correção M01 (bc5fce0), busca local PASSARINHO, VOLANTE misto (V5), predição de tons e bordas, resíduo cosseno e o preparo da versão com mapa compacto (147c0c7).
+Organização da entrega (14/12): organização da main, do README e do Makefile e correção da ferramenta de remoção de comentários (24e6a5b).
+
+Resultados negativos e limites:
+
+O filtro de restauração das emendas, proposto em caue.md, não tem commit de implementação nem medição.
+As variantes V5 misto (34,123737 dB) e V6 (36,258681 dB) ficaram abaixo da configuração final. O limite dual de 36,258709 dB mostrou que outro seletor, sozinho, não chegaria a 40 dB naquele recorte.
+O PASSARINHO ficou fora da entrega.
+Autoria de commit não é autoria exclusiva: Cauê integrou trabalho de outras pessoas por merge (por exemplo, arquivos-bruno e experimento/marcela-volante-b). Este registro não separa o que é dele do que ele só integrou.
+
+
+#### Ruan
+
+Ele usou o Codex para executar o V1 nas imagens e no avaliador; analisar a branch experimental, seus documentos e experimentos; e conduzir testes sintéticos de seleção e comparações experimentais, incluindo análises relacionadas ao PDF do enunciado. O Codex trabalhou em cópias temporárias, fora das fontes oficiais. A cópia temporária da branch, os diretórios e os scripts auxiliares criados para essas análises foram removidos a pedido dele, então não estão no repositório. A mensagem não informa modelo nem versão; nenhuma versão é presumida. No repositório, Ruan (conta Fe0072007) tem 2 commits, na frente de decoder e avaliador e no formato V1.
+
+Contribuições registradas no histórico do Git:
+
+Guia individual (07/12, 27faa86): docs/equipe/fernandes.md, sobre decoder e avaliador. Explica as fórmulas de SSE, MSE, PSNR e bpp, as categorias e o CSV, os testes e as perguntas para a apresentação, e traz um prompt inicial para tarefas com IA. O mesmo commit acrescentou a matrícula dele no README.
+Formato V1 (11/12, 4ffb009): 14 arquivos e 4.401 linhas acrescentadas. Interpolação de mapas binários 4×4 para 8×8 (interpolacao_mapa.c/.h), com a seleção entre um tom, mapa interpolado, mapa completo e quatro blocos AMBTC 4×4; leitura automática pelo decoder via versão 4 do cabeçalho e a suíte test_v1.c. Segundo a anotação do commit (docs/anotacao_commit_v1.md), a suíte passou com 184 verificações e 0 falhas, e o lote das 39 imagens deu 31,896791 dB e 0,976297 bpp. O V1 foi a base da versão 1.0 da main.
+
+Resultados negativos e limites:
+
+Os arquivos gerados pelo lote do V1 foram apagados antes do commit, então o número de 31,896791 dB se apoia na anotação. O mesmo valor foi reproduzido depois na auditoria da main feita por Bruno em 13/12.
+As análises e os testes conduzidos com o Codex foram feitos em cópias temporárias que foram removidas, então não podem ser conferidos no repositório.
+O resultado do V1 é de uma versão antiga, com 39 imagens, e não é métrica da versão final.
+O guia fernandes.md ainda fala de A0/A1, que não existem mais na main.
 
 ### 11.7 Responsabilidade
 
@@ -297,9 +334,6 @@ A referência `12f6bae` contém o fluxo final de mapa compacto com resíduo; est
 
 | # | Pendência | Situação em 14/12/2026 | Quem resolve |
 | --- | --- | --- | --- |
-| 1 | Tempo de até 60 s por imagem no computador do laboratório | Medição local feita (notebook pessoal, i5-1334U, WSL2, GCC 15.2.0, `-O2`): maior tempo 10,8 s (`7.2.01.pgm`, 1024×1024, encoder + decoder). **Não substitui a medição no laboratório.** | Equipe, no laboratório |
+| 1 | Tempo de até 60 s por imagem no computador do laboratório | Medição local feita (notebook pessoal, i5-1334U, WSL2, GCC 15.2.0, `-O2`): maior tempo 10,8 s (`7.2.01.pgm`, 1024×1024, encoder + decoder). Na auditoria de 14/12 à tarde, o encoder levou de 4,4 a 5,6 s nessa imagem (uma rodada com o notebook sobrecarregado chegou a 30,4 s). **Não substitui a medição no laboratório.** | Equipe, no laboratório |
 | 2 | Política de `maxval` e LF final em imagens surpresa | O leitor trata `maxval` como limite permitido (Netpbm; 29 imagens oficiais não o atingem) e aceita um único LF após o raster P5 (4 imagens oficiais). Falta a confirmação do professor. | Professor |
-| 3 | Renderização visual do notebook | Estrutura conferida (JSON válido, 31 células Markdown, links e figura existem). Falta abrir no Jupyter e no GitHub. | Equipe |
-| 4 | Versão do compilador do laboratório nos cabeçalhos | Os fontes ainda têm `[CONFERIR NA ENTREGA]`; preencher só com o `gcc --version` real do laboratório. | Equipe, no laboratório |
-| 5 | Declaração de IA completa | Ver os itens **[A EQUIPE PRECISA INFORMAR]** na seção 11. | Cada integrante |
-| 6 | Revisão humana final, defesa e regras de apresentação | Não registrada. | Toda a equipe |
+| 3 | Revisão humana final, defesa e regras de apresentação | Não registrada. | Toda a equipe |
