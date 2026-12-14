@@ -252,6 +252,8 @@ Conforme o comunicado de 14/12/2026, excluímos `gray21.512.pgm` e `ruler.512.pg
 | Resíduo com flag final implícita | `--preditivo=95 --residuo-ajustado --omitir-flag-final` | 37/37 oficiais | — | 36,621602 dB | Experimento auditado (`26ce1fb`, preservado em `trabalho-final`) |
 | **Mapa compacto com resíduo (entrega)** | `--preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos` | **37/37 oficiais** | **1.163.264** | **36,647659 dB** | **Confirmado nesta branch** ([resultados.csv](resultados/categoria_b/resultados.csv)) |
 
+**Nota sobre a referência V4:** a linha da tabela acima registra o resultado arquivado (31,123974 dB e 1.161.701 bytes) e não deve ser confundida com a reprodução atual. O comando make benchmark-v4 produziu 31,124067 dB, 1.161.699 bytes e máximo de 0,999985 bpp; o CSV produzido difere do CSV arquivado e 18/74 hashes do manifesto V4 não conferem. A receita do Makefile original f30936a reproduziu o mesmo CSV atual, então a divergência antecede a simplificação do Makefile. Os CSVs e manifestos históricos foram preservados sem alterações. Essa divergência não se aplica à configuração escolhida, cujo CSV e 74 hashes são conferidos por make verificar.
+
 Metadados completos da medição: [resultados/metadados.txt](resultados/metadados.txt). Detalhes dos experimentos intermediários, ablações e relatórios de auditoria permanecem preservados na branch `trabalho-final` e no histórico do Git.
 
 ### Cópia limpa para apresentação

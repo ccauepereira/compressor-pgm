@@ -10,13 +10,36 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 
 ## Reprodução e resultados
 
+### Atualização de encerramento — checkpoint acb3c1b
+
+Validação humana informada por Marcela: ela executou pessoalmente make executar e make verificar. Confirmou 53.310 verificações C sem falhas, 24 testes Python aprovados, 37/37 imagens dentro de 1 bpp, PSNR médio 36,647659 dB, 1.163.264 bytes, CSV idêntico ao versionado e 74/74 hashes SHA-256 idênticos. Como fontes, scripts e configuração não mudaram após esse checkpoint, a suíte completa não foi repetida nesta etapa de encerramento.
+
+Também foi executado novamente o verificador sobre os artefatos do benchmark já existentes, sem recomprimir as imagens: CSV idêntico e 74/74 hashes aprovados. A branch de continuidade estava no checkpoint acb3c1b e limpa antes das alterações documentais; origin/main (f10f9a8) é ancestral da branch, assim como o bundle 12f6bae.
+
+Os oito módulos prioritários foram concluídos: ambtc.c, interpolacao_mapa.c, metricas.c, pgm.c, bitstream.c, predicao.c, residual.c e misto.c. A Sessão 15 simplificou o Makefile de 338 para 238 linhas, preservou os alvos existentes e adicionou aliases em português e verificação consolidada. A limpeza da ferramenta de comentários foi auditada em 34 fontes C/H; nenhuma diferença foi encontrada, pois os corpos já estavam sem comentários.
+
+### Divergência da referência V4
+
+Os valores históricos arquivados permanecem sem alteração. A execução atual de make benchmark-v4 produziu 31,124067 dB, 1.161.699 bytes e máximo de 0,999985 bpp, com divergência em 18/74 hashes do manifesto histórico. A regra do Makefile original f30936a reproduziu o mesmo CSV atual, portanto a divergência não foi introduzida pela refatoração do Makefile; a causa específica não foi investigada. A validação da configuração escolhida continua aprovada pelo CSV e manifesto próprios, conferidos separadamente.
+
+### Pendências para transferência
+
+- Medir o limite de 60 segundos por imagem na máquina do laboratório.
+- Confirmar com o professor a política para maxval não atingido e LF final após raster P5.
+- Registrar as versões exatas das ferramentas de IA por integrante; não presumir modelo ou versão de Codex/ChatGPT.
+- Confirmar o compilador do laboratório e resolver os marcadores de cabeçalho usando evidência real.
+- Inspecionar visualmente fórmulas, tabelas, figura e fluxograma do notebook no Jupyter e GitHub.
+- Fazer a revisão humana final da equipe, defesa e requisitos de apresentação.
+
+Bruno deve clonar entrega/main37-validacao, conferir o HEAD, executar make executar IMAGEM=dados/oficiais/house.pgm e make verificar, e consultar esta lista antes de propor integração. O candidato estável isolado para a main é 12f6bae3cf467e774f812b83ced8f24d69cf4dac; o HEAD refatorado acb3c1b só poderá ser publicado na main com autorização expressa da Marcela. Não houve publicação na main nesta sessão.
+
 ## Rodadas de benchmark e relação com a referência
 
 1. **Baseline exato:** worktree detached no commit `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; build estrito, `make test` (53.310 verificações C e 24 testes Python), `make benchmark`, `cmp` do CSV e verificação integral do manifesto: 74/74 hashes aprovados. Resultado: média `36,647659 dB`, bytes `1.163.264`, bpp máximo `1,000000`, 0/37 acima do teto.
-2. **Após refatorações:** branch de continuidade até `dd2404b`; build e testes estritos (53.310 verificações C e 24 testes Python), benchmark completo, CSV idêntico e 74/74 hashes aprovados. Uma rodada final isolada ASan/UBSan sobre todos os módulos, com LeakSanitizer ativo, também passou nas suítes sem relatório. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
+2. **Refatorações C até `dd2404b`:** branch de continuidade até esse checkpoint; build e testes estritos (53.310 verificações C e 24 testes Python), benchmark completo, CSV idêntico e 74/74 hashes aprovados. Uma rodada final isolada ASan/UBSan sobre todos os módulos, com LeakSanitizer ativo, também passou nas suítes sem relatório. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
 3. **Execução interrompida:** uma repetição redundante de `make benchmark` foi cancelada após 24 bitstreams; não foi considerada benchmark completo e não embasa métricas, CSV ou hashes.
 
-Até `dd2404b`, oito módulos C foram refatorados: `src/ambtc/ambtc.c`, `src/volante/interpolacao_mapa.c`, `src/avaliacao/metricas.c`, `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c` e `src/volante/misto.c`. Os diffs revisados tratam de nomes locais e constantes descritivas (incluindo a substituição dos literais `7`/`49` por constantes derivadas na interpolação); nenhuma alteração foi intencionalmente feita à sintaxe binária, CLI, lógica matemática ou critérios de desempate. A comparação de saída cobre a suíte e as 37 imagens oficiais.
+Até `dd2404b`, os oito módulos C prioritários já estavam refatorados: `src/ambtc/ambtc.c`, `src/volante/interpolacao_mapa.c`, `src/avaliacao/metricas.c`, `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c` e `src/volante/misto.c`. Os diffs revisados tratam de nomes locais e constantes descritivas (incluindo a substituição dos literais `7`/`49` por constantes derivadas na interpolação); nenhuma alteração foi intencionalmente feita à sintaxe binária, CLI, lógica matemática ou critérios de desempate. A comparação de saída cobre a suíte e as 37 imagens oficiais. O checkpoint mais recente de código e configuração é acb3c1bfa60224c51d90f5980574434edd540ab7, que inclui a simplificação do Makefile; a limpeza de comentários também foi concluída sem alterações nos 34 fontes C/H.
 
 | Verificação | Evidência | Resultado | Classificação |
 | --- | --- | --- | --- |
