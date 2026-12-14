@@ -2,6 +2,9 @@
 
 Trabalho final da disciplina **Laboratório de Programação** (`04.505.23` — 2026.2, IFCE, Prof. Daniel Ferreira).
 
+**Categoria B · 36,65 dB · 37/37 imagens em até 1,0000 bpp**
+[CSV oficial](resultados/categoria_b/resultados.csv) · [Estudo do algoritmo](docs/estudo/notebook_estudos.ipynb) · [Reprodução](#13-testes-resultados-e-reprodução)
+
 ## 1. Objetivo e Categoria B
 
 O projeto implementa, em C padrão (C11), um compressor de imagens em tons de cinza no formato **PGM** (`P2` e `P5`) com três programas independentes: `encoder`, `decoder` e `avaliador`.
@@ -46,7 +49,7 @@ Execução manual completa (`encoder` → `decoder` → `avaliador`) usando a co
   --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos --estatisticas
 ./decoder house.bin house-reconstruida.pgm
 ./avaliador dados/oficiais/house.pgm house-reconstruida.pgm house.bin \
-  --parametros ambtc_mapa_D --csv resultados-demo.csv
+  --parametros 'preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos' --csv resultados-demo.csv
 ```
 
 Papel de cada opção do `encoder` nessa configuração:
@@ -195,7 +198,7 @@ Práticas de Engenharia de Software aplicadas diretamente no código:
 - **Quando o resíduo usa uma base de dois tons?** Na configuração escolhida (`--mapa-ambtc=ambos`), quando o candidato gerado em `gerar_mapa_ambtc` ([src/volante/misto.c](src/volante/misto.c)) combina o mapa compacto de dois tons com o resíduo cosseno (`gerar_residuo_base`) e é escolhido pelo VOLANTE. Nos demais casos residuais dessa configuração, a base é uniforme (um único tom).
 - **Como o decoder identifica o modo?** Primeiro lê a assinatura e a versão no cabeçalho em `volante_ler_cabecalho` ([src/volante/formato_volante.c](src/volante/formato_volante.c)) — `0xAC` com subversão `0` para a configuração escolhida. Depois, para cada macrobloco `8×8`, `volante_ler_preditivo_versao` ([src/volante/misto.c](src/volante/misto.c)) lê 3 bits de modo; no código de borda/resíduo (`111`), lê 1 bit que separa resíduo sobre base uniforme de borda/mapa compacto, e o escape `111` no início da borda ([src/volante/predicao.c](src/volante/predicao.c)) distingue o mapa compacto (com seu bit de resíduo) de uma faixa de borda comum.
 - **Como verificamos o teto de 1 bpp?** Em três camadas: reserva de orçamento e checagem final em `codificar` ([src/volante/misto.c](src/volante/misto.c)), rejeição de excesso em `volante_decodificar_payload` ([src/volante/formato_volante.c](src/volante/formato_volante.c)) e conferência física `8 × bytes <= largura × altura` no `avaliador` ([src/avaliacao/metricas.c](src/avaliacao/metricas.c)) e no `make benchmark`.
-- **O que os testes cobrem?** As 8 suítes C em [tests/](tests/) cobrem bitstream (202 verificações), PGM P2/P5 (109), AMBTC `4×4` e Figura 3 (119), formato/VOLANTE (193), regressão lambda (1.369), métricas/CSV (135), preservação de `maxval < 255` (434) e busca por trocas (50.749). As 4 suítes Python cobrem vetores binários manuais, teto físico exato e +1 bit, padding/truncamento/erros, determinismo do encoder e a ferramenta de remoção de comentários (23 testes).
+- **O que os testes cobrem?** As 8 suítes C em [tests/](tests/) cobrem bitstream (202 verificações), PGM P2/P5 (109), AMBTC `4×4` e Figura 3 (119), formato/VOLANTE (193), regressão lambda (1.369), métricas/CSV (135), preservação de `maxval < 255` (434) e busca por trocas (50.749). As 5 suítes Python cobrem vetores binários manuais, teto físico exato e +1 bit, padding/truncamento/erros, determinismo do encoder a ferramenta de remoção de comentários e o formato do CSV oficial (24 testes).
 
 ## 13. Testes, resultados e reprodução
 
@@ -216,13 +219,24 @@ python3 scripts/avaliar_volante.py --manifesto-bitstreams resultados/categoria_b
 
 O comando `make benchmark` grava os 37 bitstreams e as 37 reconstruções em `build/benchmark/`.
 
+### Como conferir o CSV da seção 3.3 do enunciado
+
+O avaliador grava uma linha por imagem em `build/benchmark/resultados.csv`. O arquivo usa ponto decimal e vírgula entre os oito campos. Em `parametros`, o ponto e vírgula separa opções e o valor 1 indica uma opção ativa.
+
+```csv
+imagem,largura,altura,bytes,bpp,mse,psnr,parametros
+4.1.01.pgm,256,256,8192,1.000000,8.0538,39.070794,preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos
+```
+
+Para conferir a reprodução, rode `cmp build/benchmark/resultados.csv resultados/categoria_b/resultados.csv` depois de `make benchmark`. A planilha usa a média dos 37 valores de PSNR arredondada ao final para duas casas decimais. O teto é conferido pelos bytes físicos de cada arquivo.
+
 ### Tabela de evolução (37 imagens oficiais, teto de 1 bpp)
 
 Conforme o comunicado de 14/12/2026, excluímos `gray21.512.pgm` e `ruler.512.pgm` do trabalho. Calculamos a média aritmética dos PSNRs das 37 imagens restantes sem converter valores infinitos. **Categoria B — 36,65 dB e máximo de 1,0000 bpp.**
 
 | Configuração | Flags do encoder | Conjunto e teto 1 bpp | Bytes totais | PSNR médio (37 imagens) | Observação |
 | --- | --- | --- | ---: | ---: | --- |
-| Referência histórica (4 modos `8×8`) | *(sem flags)* | 37/37 oficiais | 1.161.701 | 31,123774 dB | ([resultados_v4_historico.csv](resultados/categoria_b/resultados_v4_historico.csv)) |
+| Referência histórica (4 modos `8×8`) | *(sem flags)* | 37/37 oficiais | 1.161.701 | 31,123974 dB | ([resultados_v4_historico.csv](resultados/categoria_b/resultados_v4_historico.csv)) |
 | Preditivo com resíduo ajustado | `--preditivo=95 --residuo-ajustado` | 37/37 oficiais | — | 36,566664 dB | Experimento auditado (`64490d0`, preservado em `trabalho-final`) |
 | Resíduo com flag final implícita | `--preditivo=95 --residuo-ajustado --omitir-flag-final` | 37/37 oficiais | — | 36,621602 dB | Experimento auditado (`26ce1fb`, preservado em `trabalho-final`) |
 | **Mapa compacto com resíduo (entrega)** | `--preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos` | **37/37 oficiais** | **1.163.264** | **36,647659 dB** | **Confirmado nesta branch** ([resultados.csv](resultados/categoria_b/resultados.csv)) |
@@ -244,7 +258,7 @@ Para estudar o funcionamento matemático e o código passo a passo, consulte tam
 
 Conforme exigido pelo enunciado do trabalho final (§5):
 
-- **Ferramentas utilizadas:** assistentes de IA de programação (incluindo **Codex**, utilizado no desenho, implementação, testes e documentação do formato com flag final implícita e do mapa compacto, além de revisão assistida na organização final da `main`). *Pendência da equipe:* completar a lista exata de todas as ferramentas e versões utilizadas por cada integrante ao longo do semestre antes do envio final da planilha.
+- **Ferramentas utilizadas:** ChatGPT, Antigravity (Gemini) e **Codex** (utilizado no desenho, implementação, testes e documentação do formato com flag final implícita e do mapa compacto, além de revisão assistida na organização final da `main`). *Pendência da equipe:* completar a lista exata de todas as ferramentas e versões utilizadas por cada integrante ao longo do semestre para o registro final.
 - **Propósito do uso:** revisão crítica de hipóteses de taxa-distorção, escrita e refatoração modular de código C11, criação de vetores de teste manuais e negativos, diagnóstico de casos-limite de pré-processamento na ferramenta de remoção de comentários e revisão de documentação técnica.
 - **Arquivos e funções com contribuição assistida:** módulos de predição, resíduo e seleção em [src/volante/misto.c](src/volante/misto.c), [src/volante/predicao.c](src/volante/predicao.c), [src/volante/residual.c](src/volante/residual.c), despacho de cabeçalho em [src/volante/formato_volante.c](src/volante/formato_volante.c), CLI em [apps/encoder.c](apps/encoder.c), ferramenta [ferramentas/remover_comentarios.c](ferramentas/remover_comentarios.c), suítes [tests/test_misto.py](tests/test_misto.py), [tests/test_predicao.py](tests/test_predicao.py), [tests/test_mapa_ambtc.py](tests/test_mapa_ambtc.py) e [tests/test_remover_comentarios.py](tests/test_remover_comentarios.py), além do `Makefile`, `README.md` e notebook de estudos.
 - **Como a equipe verificou e adaptou as sugestões:** compilação com avisos estritos (`-Wall -Wextra -Werror -pedantic -std=c11`), execução de sanitizadores (`-fsanitize=address,undefined`) em verificações direcionadas, decodificação independente sem acesso ao PGM original, conferência de SSE/PSNR e tamanho físico em disco nas 37 imagens oficiais e verificação de determinismo por SHA-256.
@@ -260,5 +274,5 @@ Todo integrante da equipe é responsável pelo código entregue e deve saber exp
 1. **Tempo de execução no computador do laboratório:** o limite de 60 segundos por imagem oficial precisa ser medido na máquina real do laboratório; medições locais (em máquina pessoal com GCC 13.3.0 e `-O2`) não substituem essa verificação.
 
 2. **Política de `maxval` e LF final em imagens surpresa:** o leitor PGM trata `maxval` como limite superior permitido (conforme Netpbm e 29 imagens oficiais) e tolera um único LF final após o raster P5 (presente em 4 imagens oficiais). Confirmar com o professor para eventuais imagens surpresa.
-4. **Inspeção visual do notebook:** confirmar a renderização visual de fórmulas LaTeX, tabelas e diagramas de [docs/estudo/notebook_estudos.ipynb](docs/estudo/notebook_estudos.ipynb) no Jupyter e no GitHub.
-5. **Conferência final da equipe:** preencher a versão exata do compilador do laboratório nos cabeçalhos dos arquivos (atualmente marcados com `[CONFERIR NA ENTREGA]`), completar a lista de versões de ferramentas de IA e registrar a revisão humana final antes da entrega.
+3. **Inspeção visual do notebook:** confirmar a renderização visual de fórmulas LaTeX, tabelas e diagramas de [docs/estudo/notebook_estudos.ipynb](docs/estudo/notebook_estudos.ipynb) no Jupyter e no GitHub.
+4. **Conferência final da equipe:** preencher a versão exata do compilador do laboratório nos cabeçalhos dos arquivos (atualmente marcados com `[CONFERIR NA ENTREGA]`), completar a lista de versões de ferramentas de IA e registrar a revisão humana final antes da entrega.

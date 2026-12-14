@@ -7,7 +7,7 @@ build=make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'
 imagens=37 (dados/oficiais)
 comando_encoder=./encoder IMG BIN --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos
 comando_decoder=./decoder BIN PGM
-comando_avaliador=./avaliador IMG PGM BIN --parametros ambtc_mapa_D --csv resultados.csv
+comando_avaliador=./avaliador IMG PGM BIN --parametros 'preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos' --csv resultados.csv
 categoria_b_resumo=37/37 <= 1.0 bpp | bytes_totais=1163264 | bpp_max=1.000000 | psnr_medio=36.647659 dB
 csv=resultados/categoria_b/resultados.csv
 manifesto=resultados/categoria_b/artefatos.sha256 (74 entradas)

@@ -90,7 +90,7 @@ def main() -> int:
     parser.add_argument(
         "--parametros",
         default=None,
-        help="Valor da coluna parametros no CSV (padrao: ambtc_mapa_D, ou volante com --referencia-v4).",
+        help="Valor da coluna parametros no CSV (padrao: preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos, ou volante com --referencia-v4).",
     )
     parser.add_argument(
         "--referencia-v4",
@@ -125,7 +125,7 @@ def main() -> int:
         return 1
 
     encoder_flags = [] if args.referencia_v4 else list(FLAGS_CONFIG_ESCOLHIDA)
-    parametros = args.parametros or ("volante" if args.referencia_v4 else "ambtc_mapa_D")
+    parametros = args.parametros or ("volante" if args.referencia_v4 else "preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos")
 
     dir_bin = args.saida / "bitstreams"
     dir_rec = args.saida / "reconstruidas"

@@ -10,7 +10,7 @@ INC_DIR = include
 PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
 
 ENCODER_FLAGS ?= --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos
-BENCH_PARAM ?= ambtc_mapa_D
+BENCH_PARAM ?= preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos
 
 OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
 OBJETOS_VOLANTE = $(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/formato_volante.o \
