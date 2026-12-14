@@ -71,18 +71,19 @@ typedef struct {
     unsigned int escolhida;
 } BlocoMisto;
 
-static uint32_t erro_quadratico(unsigned int a, unsigned int b) {
-    int d = (int)a - (int)b;
-    return (uint32_t)(d * d);
+static uint32_t erro_quadratico(unsigned int pixel_original, unsigned int pixel_reconstruido) {
+    int diferenca = (int)pixel_original - (int)pixel_reconstruido;
+    return (uint32_t)(diferenca * diferenca);
 }
 
-static int dividir_arredondado(int n, int d) {
-    return n < 0 ? -((-n + d / 2) / d) : (n + d / 2) / d;
+static int dividir_arredondado(int numerador, int divisor) {
+    return numerador < 0 ? -((-numerador + divisor / 2) / divisor)
+                         : (numerador + divisor / 2) / divisor;
 }
 
-static int limitar(int x, int inferior, int superior) {
-    if (x < inferior) return inferior;
-    return x > superior ? superior : x;
+static int limitar(int valor, int limite_inferior, int limite_superior) {
+    if (valor < limite_inferior) return limite_inferior;
+    return valor > limite_superior ? limite_superior : valor;
 }
 
 static uint8_t pixel_plano(const uint8_t tons[4], int lado, int x, int y, int maxval) {
@@ -152,44 +153,47 @@ static unsigned int grupo_hibrido(uint32_t mapa, unsigned int x, unsigned int y)
     return 2U * altos > total;
 }
 
-static void reconstruir_quadrante(const Quadrante *q, unsigned int tipo,
-                                   uint8_t pixels[16], int maxval) {
-    uint32_t ternario = q->mapa;
+static void reconstruir_quadrante(const Quadrante *quadrante, unsigned int representacao,
+                                  uint8_t pixels_reconstruidos[16], int maxval) {
+    uint32_t mapa_ternario = quadrante->mapa;
     for (unsigned int i = 0U; i < 16U; i++) {
-        switch (tipo) {
+        switch (representacao) {
             case QUAD_UNIFORME:
-                pixels[i] = q->tons[0];
+                pixels_reconstruidos[i] = quadrante->tons[0];
                 break;
             case QUAD_AMBTC:
-                pixels[i] = q->tons[(q->mapa >> (15U - i)) & 1U];
+                pixels_reconstruidos[i] = quadrante->tons[(quadrante->mapa >> (15U - i)) & 1U];
                 break;
             case QUAD_HIBRIDO: {
-                unsigned int grupo = grupo_hibrido(q->mapa, i % 4U, i / 4U);
-                pixels[i] = grupo == 2U ? (uint8_t)((q->tons[0] + q->tons[1] + 1U) / 2U)
-                                       : q->tons[grupo];
+                unsigned int grupo = grupo_hibrido(quadrante->mapa, i % 4U, i / 4U);
+                pixels_reconstruidos[i] = grupo == 2U
+                                              ? (uint8_t)((quadrante->tons[0] +
+                                                           quadrante->tons[1] + 1U) / 2U)
+                                              : quadrante->tons[grupo];
                 break;
             }
             case QUAD_QUATRO:
-                pixels[i] = q->tons[(q->mapa >> (30U - 2U * i)) & 3U];
+                pixels_reconstruidos[i] = quadrante->tons[(quadrante->mapa >> (30U - 2U * i)) & 3U];
                 break;
             case QUAD_PLANO:
-                pixels[i] = pixel_plano(q->tons, 4, (int)(i % 4U), (int)(i / 4U), maxval);
+                pixels_reconstruidos[i] = pixel_plano(quadrante->tons, 4, (int)(i % 4U),
+                                                      (int)(i / 4U), maxval);
                 break;
             case QUAD_TRES:
-                pixels[15U - i] = q->tons[ternario % 3U];
-                ternario /= 3U;
+                pixels_reconstruidos[15U - i] = quadrante->tons[mapa_ternario % 3U];
+                mapa_ternario /= 3U;
                 break;
         }
     }
 }
 
-static void medir_quadrante(const uint8_t pixels[16], Quadrante *q,
-                             unsigned int tipo, int maxval) {
-    uint8_t reconstruidos[16];
-    reconstruir_quadrante(q, tipo, reconstruidos, maxval);
-    q->sse = 0U;
+static void medir_quadrante(const uint8_t pixels[16], Quadrante *quadrante,
+                            unsigned int representacao, int maxval) {
+    uint8_t pixels_reconstruidos[16];
+    reconstruir_quadrante(quadrante, representacao, pixels_reconstruidos, maxval);
+    quadrante->sse = 0U;
     for (unsigned int i = 0U; i < 16U; i++) {
-        q->sse += erro_quadratico(pixels[i], reconstruidos[i]);
+        quadrante->sse += erro_quadratico(pixels[i], pixels_reconstruidos[i]);
     }
 }
 
