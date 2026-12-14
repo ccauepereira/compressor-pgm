@@ -1,338 +1,238 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -pedantic -O2 -std=c11
-LDFLAGS = -lm
-EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
-.DEFAULT_GOAL := all
-
+LDFLAGS =
+LDLIBS = -lm
 BUILD_DIR = build
 INC_DIR = include
-
-PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
+EXE := $(if $(filter Windows_NT,$(OS)),.exe,)
 
 ENCODER_FLAGS ?= --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos
 BENCH_PARAM ?= preditivo=95;residuo-ajustado=1;omitir-flag-final=1;mapa-ambtc=ambos
-
-OBJETOS_BASE = $(BUILD_DIR)/bitstream.o $(BUILD_DIR)/pgm.o $(BUILD_DIR)/ambtc.o
-OBJETOS_VOLANTE = $(BUILD_DIR)/interpolacao_mapa.o $(BUILD_DIR)/formato_volante.o \
-	$(BUILD_DIR)/volante.o $(BUILD_DIR)/passarinho.o $(BUILD_DIR)/misto.o $(BUILD_DIR)/predicao.o $(BUILD_DIR)/residual.o
-OBJETOS_TESTES = $(BUILD_DIR)/test_bitstream $(BUILD_DIR)/test_pgm \
-	$(BUILD_DIR)/test_ambtc $(BUILD_DIR)/test_volante \
-	$(BUILD_DIR)/test_volante_lambda $(BUILD_DIR)/test_metricas \
-	$(BUILD_DIR)/test_maxval $(BUILD_DIR)/test_passarinho
-OBJETOS_COMPILADOS = $(OBJETOS_BASE) $(OBJETOS_VOLANTE) \
-	$(BUILD_DIR)/metricas.o $(BUILD_DIR)/encoder.o $(BUILD_DIR)/decoder.o \
-	$(BUILD_DIR)/avaliador.o $(patsubst %,%.o,$(OBJETOS_TESTES))
-
-DEMO_IMG ?= $(if $(wildcard dados/oficiais/house.pgm),dados/oficiais/house.pgm,$(firstword $(wildcard dados/oficiais/*.pgm dados/exemplos/*.pgm)))
 BENCH_DIR ?= dados/oficiais
+DEMO_IMG ?= $(if $(wildcard dados/oficiais/house.pgm),dados/oficiais/house.pgm,$(firstword $(wildcard dados/oficiais/*.pgm dados/exemplos/*.pgm)))
+IMAGEM ?= $(DEMO_IMG)
 IMAGENS_VALIDACAO = $(wildcard dados/oficiais/*.pgm) $(wildcard dados/exemplos/*.pgm)
 
-.PHONY: all run test check demo demo-v4 benchmark benchmark-v4 apresentacao clean help \
-	check-bitstream check-pgm check-ambtc check-volante \
-	check-volante-lambda check-metricas check-maxval check-passarinho validar-imagens
+FONTES_BASE = src/formato/bitstream.c src/imagem/pgm.c src/ambtc/ambtc.c
+FONTES_VOLANTE = src/volante/interpolacao_mapa.c src/volante/formato_volante.c \
+	src/volante/volante.c src/volante/passarinho.c src/volante/misto.c \
+	src/volante/predicao.c src/volante/residual.c
+FONTES_TESTES = tests/test_bitstream.c tests/test_pgm.c tests/test_ambtc.c \
+	tests/test_volante.c tests/test_volante_lambda.c tests/test_metricas.c \
+	tests/test_maxval.c tests/test_passarinho.c
 
-all: $(PROGRAMAS)
+OBJETOS_BASE = $(patsubst %.c,$(BUILD_DIR)/%.o,$(FONTES_BASE))
+OBJETOS_VOLANTE = $(patsubst %.c,$(BUILD_DIR)/%.o,$(FONTES_VOLANTE))
+OBJETOS_TESTES = $(patsubst %.c,$(BUILD_DIR)/%.o,$(FONTES_TESTES))
+OBJETO_METRICAS = $(BUILD_DIR)/src/avaliacao/metricas.o
+OBJETO_ENCODER = $(BUILD_DIR)/apps/encoder.o
+OBJETO_DECODER = $(BUILD_DIR)/apps/decoder.o
+OBJETO_AVALIADOR = $(BUILD_DIR)/apps/avaliador.o
 
-help:
-	@echo "Comandos principais:"
-	@echo "  make            - compila encoder, decoder e avaliador (com -O2)"
-	@echo "  make run        - demonstra a configuracao escolhida em uma imagem (nova pasta em build/)"
-	@echo "  make test       - executa todas as suites de teste em C e Python"
-	@echo "  make benchmark  - avalia as imagens de BENCH_DIR com a configuracao escolhida em build/benchmark/"
-	@echo "  make clean      - remove executaveis, objetos e temporarios em build/ (preserva dados/ e resultados/)"
-	@echo "  make help       - exibe esta ajuda"
-	@echo ""
-	@echo "Comandos auxiliares:"
-	@echo "  make check           - compila e executa apenas as 8 suites de teste em C"
-	@echo "  make demo            - alias de demonstracao da configuracao escolhida em build/demo/"
-	@echo "  make apresentacao    - gera copia sem comentarios no corpo em build/apresentacao/"
-	@echo "  make benchmark-v4    - avalia a referencia historica sem flags adicionais em build/benchmark-v4/"
-	@echo "  make demo-v4         - demonstra a referencia historica sem flags adicionais em build/demo-v4/"
-	@echo "  make validar-imagens - valida leitura PGM e preservacao de maxval nas imagens em dados/"
+NOMES_TESTES = bitstream pgm ambtc volante volante_lambda metricas maxval passarinho
+BINARIOS_TESTES = $(addprefix $(BUILD_DIR)/tests/test_,$(addsuffix $(EXE),$(NOMES_TESTES)))
+PROGRAMAS = encoder$(EXE) decoder$(EXE) avaliador$(EXE)
+OBJETOS = $(OBJETOS_BASE) $(OBJETOS_VOLANTE) $(OBJETOS_TESTES) \
+	$(OBJETO_METRICAS) $(OBJETO_ENCODER) $(OBJETO_DECODER) $(OBJETO_AVALIADOR)
+DEPENDENCIAS = $(patsubst %.o,%.d,$(OBJETOS)) $(BUILD_DIR)/ferramentas/remover_comentarios.d
 
-$(BUILD_DIR):
-	mkdir -p $@
-
-$(BUILD_DIR)/pgm.o: src/imagem/pgm.c include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/ambtc.o: src/ambtc/ambtc.c include/ambtc/ambtc.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/bitstream.o: src/formato/bitstream.c include/formato/bitstream.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/interpolacao_mapa.o: src/volante/interpolacao_mapa.c include/volante/interpolacao_mapa.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/formato_volante.o: src/volante/formato_volante.c include/volante/predicao.h include/volante/formato_volante.h include/volante/misto.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/volante.o: src/volante/volante.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/passarinho.o: src/volante/passarinho.c include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/misto.o: src/volante/misto.c include/volante/residual.h include/volante/predicao.h include/volante/misto.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/predicao.o: src/volante/predicao.c include/volante/predicao.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/residual.o: src/volante/residual.c include/volante/residual.h include/volante/predicao.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/metricas.o: src/avaliacao/metricas.c include/avaliacao/metricas.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/encoder.o: apps/encoder.c include/volante/predicao.h include/volante/volante.h include/volante/misto.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/decoder.o: apps/decoder.c include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/avaliador.o: apps/avaliador.c include/avaliacao/metricas.h include/imagem/pgm.h | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/test_%.o: tests/test_%.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I$(INC_DIR) -c $< -o $@
-
-$(BUILD_DIR)/test_bitstream.o: include/formato/bitstream.h
-$(BUILD_DIR)/test_pgm.o: include/imagem/pgm.h
-$(BUILD_DIR)/test_ambtc.o: include/ambtc/ambtc.h
-$(BUILD_DIR)/test_volante.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/volante/interpolacao_mapa.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
-$(BUILD_DIR)/test_volante_lambda.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
-$(BUILD_DIR)/test_metricas.o: include/avaliacao/metricas.h include/imagem/pgm.h
-$(BUILD_DIR)/test_maxval.o: include/avaliacao/metricas.h include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/imagem/pgm.h
-$(BUILD_DIR)/test_passarinho.o: include/volante/volante.h include/volante/passarinho.h include/volante/formato_volante.h include/ambtc/ambtc.h include/formato/bitstream.h include/imagem/pgm.h
-
-encoder$(EXE): $(BUILD_DIR)/encoder.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@
-
-decoder$(EXE): $(BUILD_DIR)/decoder.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@
-
-avaliador$(EXE): $(BUILD_DIR)/avaliador.o $(BUILD_DIR)/metricas.o $(BUILD_DIR)/pgm.o
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-$(BUILD_DIR)/remover_comentarios$(EXE): ferramentas/remover_comentarios.c | $(BUILD_DIR)
-	$(CC) $(CFLAGS) $< -o $@
-
-ifneq ($(EXE),)
-.PHONY: encoder decoder avaliador
-encoder: encoder$(EXE)
-decoder: decoder$(EXE)
-avaliador: avaliador$(EXE)
+ifeq ($(V),1)
+SILENCIAR =
+else
+SILENCIAR = @
 endif
 
-$(BUILD_DIR)/test_bitstream: $(BUILD_DIR)/test_bitstream.o $(BUILD_DIR)/bitstream.o
-	$(CC) $(CFLAGS) $^ -o $@
-
-$(BUILD_DIR)/test_pgm: $(BUILD_DIR)/test_pgm.o $(BUILD_DIR)/pgm.o
-	$(CC) $(CFLAGS) $^ -o $@
-
-$(BUILD_DIR)/test_ambtc: $(BUILD_DIR)/test_ambtc.o $(BUILD_DIR)/ambtc.o
-	$(CC) $(CFLAGS) $^ -o $@
-
-$(BUILD_DIR)/test_volante: $(BUILD_DIR)/test_volante.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@
-
-$(BUILD_DIR)/test_volante_lambda: $(BUILD_DIR)/test_volante_lambda.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@
-
-$(BUILD_DIR)/test_metricas: $(BUILD_DIR)/test_metricas.o $(BUILD_DIR)/metricas.o $(BUILD_DIR)/pgm.o
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-$(BUILD_DIR)/test_maxval: $(BUILD_DIR)/test_maxval.o $(BUILD_DIR)/metricas.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
-
-$(BUILD_DIR)/test_passarinho: $(BUILD_DIR)/test_passarinho.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
-	$(CC) $(CFLAGS) $^ -o $@
-
-check-passarinho: $(BUILD_DIR)/test_passarinho
-	./$<
-
-check-bitstream: $(BUILD_DIR)/test_bitstream
-	./$<
-
-check-pgm: $(BUILD_DIR)/test_pgm
-	./$<
-
-check-ambtc: $(BUILD_DIR)/test_ambtc
-	./$<
-
-check-volante: $(PROGRAMAS) $(BUILD_DIR)/test_volante
-	./$(BUILD_DIR)/test_volante
-
-check-volante-lambda: $(PROGRAMAS) $(BUILD_DIR)/test_volante_lambda
-	./$(BUILD_DIR)/test_volante_lambda
-
-check-metricas: $(PROGRAMAS) $(BUILD_DIR)/test_metricas
-	./$(BUILD_DIR)/test_metricas
-
-check-maxval: $(BUILD_DIR)/test_maxval
-	./$<
-
-check: check-bitstream check-pgm check-ambtc check-volante check-volante-lambda \
+.DEFAULT_GOAL := all
+.PHONY: all compilar run executar test testar check verificar verify avaliar demo demo-v4 \
+	benchmark benchmark-v4 apresentacao clean limpar help ajuda validar-imagens \
+	validar-build-dir \
+	check-bitstream check-pgm check-ambtc check-volante check-volante-lambda \
 	check-metricas check-maxval check-passarinho
 
-test: check
+all: $(PROGRAMAS)
+compilar: all
+
+help ajuda:
+	@echo "Comandos disponíveis:"
+	@echo "  make compilar             compila encoder, decoder e avaliador"
+	@echo "  make executar [IMAGEM=..] codifica, decodifica e avalia uma imagem"
+	@echo "  make testar               executa os testes C e Python"
+	@echo "  make avaliar              processa as imagens de BENCH_DIR (padrão: dados/oficiais)"
+	@echo "  make verificar            testes + benchmark + CSV + 74 hashes SHA-256"
+	@echo "  make limpar               remove apenas saídas conhecidas do build"
+	@echo "  make ajuda                mostra esta lista"
+	@echo "  make demo                 demonstração em build/demo/"
+	@echo "  make demo-v4              demonstração da referência histórica V4"
+	@echo "  make benchmark-v4         benchmark completo da referência V4"
+	@echo "  make check                apenas as oito suítes C"
+	@echo "  make validar-imagens      valida PGM e maxval nas imagens locais"
+	@echo "  make apresentacao         gera cópia sem comentários em build/apresentacao/"
+	@echo "Variáveis: V=1 mostra comandos; BUILD_DIR, CFLAGS, LDFLAGS, LDLIBS,"
+	@echo "           IMAGEM (ou DEMO_IMG), BENCH_DIR, ENCODER_FLAGS, BENCH_PARAM."
+
+$(BUILD_DIR):
+	$(SILENCIAR)mkdir -p "$@"
+
+$(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
+	$(SILENCIAR)mkdir -p "$(dir $@)"
+	@if [ "$(V)" != "1" ]; then printf '[COMPILANDO] %s\n' "$<"; fi
+	$(SILENCIAR)$(CC) $(CFLAGS) -MMD -MP -MF "$(patsubst %.o,%.d,$@)" \
+		-I$(INC_DIR) -c "$<" -o "$@"
+
+encoder$(EXE) decoder$(EXE): %$(EXE): $(BUILD_DIR)/apps/%.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+avaliador$(EXE): $(OBJETO_AVALIADOR) $(OBJETO_METRICAS) $(BUILD_DIR)/src/imagem/pgm.o
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/ferramentas/remover_comentarios$(EXE): ferramentas/remover_comentarios.c | $(BUILD_DIR)
+	$(SILENCIAR)mkdir -p "$(dir $@)"
+	@if [ "$(V)" != "1" ]; then printf '[COMPILANDO] %s\n' "$<"; fi
+	$(SILENCIAR)$(CC) $(CFLAGS) -MMD -MP -c "$<" -o "$(BUILD_DIR)/ferramentas/remover_comentarios.o"
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) "$(BUILD_DIR)/ferramentas/remover_comentarios.o" -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_bitstream$(EXE): $(BUILD_DIR)/tests/test_bitstream.o $(BUILD_DIR)/src/formato/bitstream.o
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_pgm$(EXE): $(BUILD_DIR)/tests/test_pgm.o $(BUILD_DIR)/src/imagem/pgm.o
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_ambtc$(EXE): $(BUILD_DIR)/tests/test_ambtc.o $(BUILD_DIR)/src/ambtc/ambtc.o
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_volante$(EXE) $(BUILD_DIR)/tests/test_volante_lambda$(EXE): \
+	$(BUILD_DIR)/tests/%$(EXE): $(BUILD_DIR)/tests/%.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_metricas$(EXE): $(BUILD_DIR)/tests/test_metricas.o $(OBJETO_METRICAS) $(BUILD_DIR)/src/imagem/pgm.o
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_maxval$(EXE): $(BUILD_DIR)/tests/test_maxval.o $(OBJETO_METRICAS) $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+$(BUILD_DIR)/tests/test_passarinho$(EXE): $(BUILD_DIR)/tests/test_passarinho.o $(OBJETOS_VOLANTE) $(OBJETOS_BASE)
+	@printf '[GERANDO] %s\n' "$@"
+	$(SILENCIAR)$(CC) $(CFLAGS) $(LDFLAGS) $^ -o "$@" $(LDLIBS)
+
+check-bitstream: $(BUILD_DIR)/tests/test_bitstream$(EXE)
+	@"$<"
+check-pgm: $(BUILD_DIR)/tests/test_pgm$(EXE)
+	@"$<"
+check-ambtc: $(BUILD_DIR)/tests/test_ambtc$(EXE)
+	@"$<"
+check-volante: $(BUILD_DIR)/tests/test_volante$(EXE)
+	@"$<"
+check-volante-lambda: $(BUILD_DIR)/tests/test_volante_lambda$(EXE)
+	@"$<"
+check-metricas: $(BUILD_DIR)/tests/test_metricas$(EXE)
+	@"$<"
+check-maxval: $(BUILD_DIR)/tests/test_maxval$(EXE)
+	@"$<"
+check-passarinho: $(BUILD_DIR)/tests/test_passarinho$(EXE)
+	@"$<"
+
+check: $(BINARIOS_TESTES) $(PROGRAMAS)
+	@set -e; for teste in $(BINARIOS_TESTES); do "$$teste"; done
+
+test testar: check
 	python3 -m unittest discover -s tests -v
 
-run: $(PROGRAMAS)
-	@if [ -z "$(DEMO_IMG)" ] || [ ! -f "$(DEMO_IMG)" ]; then \
-		echo "Nenhuma imagem PGM encontrada. Coloque imagens em dados/oficiais/ ou informe DEMO_IMG=caminho/imagem.pgm."; \
-		exit 1; \
-	fi; \
-	pasta=$$(mktemp -d "$(BUILD_DIR)/execucao.XXXXXX") || exit 1; \
-	echo "Demonstracao (configuracao escolhida) com: $(DEMO_IMG)"; \
-	./encoder$(EXE) "$(DEMO_IMG)" "$$pasta/imagem.bin" $(ENCODER_FLAGS) --estatisticas && \
-	./decoder$(EXE) "$$pasta/imagem.bin" "$$pasta/reconstruida.pgm" && \
-	./avaliador$(EXE) "$(DEMO_IMG)" "$$pasta/reconstruida.pgm" "$$pasta/imagem.bin" \
-		--parametros "$(BENCH_PARAM)" --csv "$$pasta/resultados.csv" && \
-	echo "Arquivos produzidos em $$pasta:" && \
-	echo "  - $$pasta/imagem.bin" && \
-	echo "  - $$pasta/reconstruida.pgm" && \
-	echo "  - $$pasta/resultados.csv"
+run executar: $(PROGRAMAS)
+	@python3 scripts/rodar_demo.py --imagem "$(IMAGEM)" --build-dir "$(BUILD_DIR)" \
+		--temporaria --encoder ./encoder$(EXE) --decoder ./decoder$(EXE) \
+		--avaliador ./avaliador$(EXE) --flags "$(ENCODER_FLAGS)" \
+		--parametros "$(BENCH_PARAM)" --estatisticas
 
 demo: $(PROGRAMAS)
-	@if [ -z "$(DEMO_IMG)" ] || [ ! -f "$(DEMO_IMG)" ]; then \
-		echo "Nenhuma imagem PGM encontrada para demonstracao."; \
-		echo "Coloque as imagens oficiais em dados/oficiais/ ou informe DEMO_IMG=caminho/imagem.pgm."; \
-		exit 1; \
-	fi
-	@rm -rf $(BUILD_DIR)/demo
-	@mkdir -p $(BUILD_DIR)/demo
-	@echo "Demonstracao (configuracao escolhida) com: $(DEMO_IMG)"
-	./encoder$(EXE) "$(DEMO_IMG)" "$(BUILD_DIR)/demo/comprimida.bin" $(ENCODER_FLAGS) --estatisticas
-	./decoder$(EXE) "$(BUILD_DIR)/demo/comprimida.bin" "$(BUILD_DIR)/demo/reconstruida.pgm"
-	./avaliador$(EXE) "$(DEMO_IMG)" "$(BUILD_DIR)/demo/reconstruida.pgm" "$(BUILD_DIR)/demo/comprimida.bin" \
-		--parametros "$(BENCH_PARAM)" --csv "$(BUILD_DIR)/demo/resultados.csv"
-	@echo "Saidas salvas em $(BUILD_DIR)/demo/"
-
-benchmark: $(PROGRAMAS)
-	@set -e; \
-	encontradas=0; \
-	for img in "$(BENCH_DIR)"/*.pgm; do \
-		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
-		[ -f "$$img" ] || continue; \
-		encontradas=$$((encontradas + 1)); \
-	done; \
-	if [ "$$encontradas" -eq 0 ]; then \
-		echo "Nenhuma imagem PGM encontrada em $(BENCH_DIR)/."; \
-		echo "Coloque as 37 imagens oficiais em dados/oficiais/ ou informe BENCH_DIR=caminho/das/imagens."; \
-		exit 1; \
-	fi; \
-	rm -rf $(BUILD_DIR)/benchmark; \
-	mkdir -p $(BUILD_DIR)/benchmark/bitstreams $(BUILD_DIR)/benchmark/reconstruidas; \
-	for img in "$(BENCH_DIR)"/*.pgm; do \
-		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
-		[ -f "$$img" ] || continue; \
-		base=$$(basename "$$img" .pgm); \
-		./encoder$(EXE) "$$img" "$(BUILD_DIR)/benchmark/bitstreams/$$base.bin" $(ENCODER_FLAGS); \
-		./decoder$(EXE) "$(BUILD_DIR)/benchmark/bitstreams/$$base.bin" "$(BUILD_DIR)/benchmark/reconstruidas/$$base.pgm"; \
-		./avaliador$(EXE) "$$img" "$(BUILD_DIR)/benchmark/reconstruidas/$$base.pgm" \
-			"$(BUILD_DIR)/benchmark/bitstreams/$$base.bin" \
-			--parametros "$(BENCH_PARAM)" --csv "$(BUILD_DIR)/benchmark/resultados.csv" >/dev/null; \
-	done; \
-	LC_ALL=C awk -F, 'NR > 1 { \
-		n++; \
-		bytes_totais += $$4 + 0; \
-		if ($$5 + 0 > max_bpp) max_bpp = $$5 + 0; \
-		if ($$4 * 8 <= $$2 * $$3) ok_b++; \
-		if ($$7 == "inf") { infs++; } else { soma_psnr += $$7 + 0; finitos++; } \
-	} END { \
-		printf "Avaliadas: %d imagens (%s)\n", n, "$(BENCH_DIR)"; \
-		printf "Dentro do limite de 1.0 bpp: %d/%d | bytes totais: %d | bpp maximo: %.6f\n", ok_b, n, bytes_totais, max_bpp; \
-		if (infs > 0) \
-			printf "PSNR medio: inf (%d sem erro; media auxiliar das %d finitas: %.6f dB)\n", infs, finitos, (finitos > 0 ? soma_psnr / finitos : 0); \
-		else \
-			printf "PSNR medio: %.6f dB\n", (n > 0 ? soma_psnr / n : 0); \
-		printf "CSV completo: %s\n", "$(BUILD_DIR)/benchmark/resultados.csv"; \
-	}' "$(BUILD_DIR)/benchmark/resultados.csv"
+	@python3 scripts/rodar_demo.py --imagem "$(IMAGEM)" --build-dir "$(BUILD_DIR)" \
+		--saida "$(BUILD_DIR)/demo" --encoder ./encoder$(EXE) --decoder ./decoder$(EXE) \
+		--avaliador ./avaliador$(EXE) --flags "$(ENCODER_FLAGS)" \
+		--parametros "$(BENCH_PARAM)" --estatisticas
 
 demo-v4: $(PROGRAMAS)
-	@if [ -z "$(DEMO_IMG)" ] || [ ! -f "$(DEMO_IMG)" ]; then \
-		echo "Nenhuma imagem PGM encontrada para demonstracao."; exit 1; \
-	fi
-	@rm -rf $(BUILD_DIR)/demo-v4
-	@mkdir -p $(BUILD_DIR)/demo-v4
-	@echo "Demonstracao da referencia historica (sem flags adicionais) com: $(DEMO_IMG)"
-	./encoder$(EXE) "$(DEMO_IMG)" "$(BUILD_DIR)/demo-v4/comprimida.bin"
-	./decoder$(EXE) "$(BUILD_DIR)/demo-v4/comprimida.bin" "$(BUILD_DIR)/demo-v4/reconstruida.pgm"
-	./avaliador$(EXE) "$(DEMO_IMG)" "$(BUILD_DIR)/demo-v4/reconstruida.pgm" "$(BUILD_DIR)/demo-v4/comprimida.bin" \
-		--parametros "volante" --csv "$(BUILD_DIR)/demo-v4/resultados.csv"
-	@echo "Saidas salvas em $(BUILD_DIR)/demo-v4/"
+	@python3 scripts/rodar_demo.py --imagem "$(IMAGEM)" --build-dir "$(BUILD_DIR)" \
+		--saida "$(BUILD_DIR)/demo-v4" --encoder ./encoder$(EXE) --decoder ./decoder$(EXE) \
+		--avaliador ./avaliador$(EXE) --parametros volante
+
+benchmark: $(PROGRAMAS)
+	@python3 scripts/rodar_benchmark.py --imagens "$(BENCH_DIR)" \
+		--saida "$(BUILD_DIR)/benchmark" --build-dir "$(BUILD_DIR)" \
+		--encoder ./encoder$(EXE) --decoder ./decoder$(EXE) \
+		--avaliador ./avaliador$(EXE) --flags "$(ENCODER_FLAGS)" --parametros "$(BENCH_PARAM)"
 
 benchmark-v4: $(PROGRAMAS)
-	@set -e; \
-	encontradas=0; \
-	for img in "$(BENCH_DIR)"/*.pgm; do \
-		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
-		[ -f "$$img" ] || continue; \
-		encontradas=$$((encontradas + 1)); \
-	done; \
-	if [ "$$encontradas" -eq 0 ]; then \
-		echo "Nenhuma imagem PGM encontrada em $(BENCH_DIR)/."; exit 1; \
-	fi; \
-	rm -rf $(BUILD_DIR)/benchmark-v4; \
-	mkdir -p $(BUILD_DIR)/benchmark-v4/bitstreams $(BUILD_DIR)/benchmark-v4/reconstruidas; \
-	for img in "$(BENCH_DIR)"/*.pgm; do \
-		case "$${img##*/}" in gray21.512.pgm|ruler.512.pgm) continue;; esac; \
-		[ -f "$$img" ] || continue; \
-		base=$$(basename "$$img" .pgm); \
-		./encoder$(EXE) "$$img" "$(BUILD_DIR)/benchmark-v4/bitstreams/$$base.bin"; \
-		./decoder$(EXE) "$(BUILD_DIR)/benchmark-v4/bitstreams/$$base.bin" "$(BUILD_DIR)/benchmark-v4/reconstruidas/$$base.pgm"; \
-		./avaliador$(EXE) "$$img" "$(BUILD_DIR)/benchmark-v4/reconstruidas/$$base.pgm" \
-			"$(BUILD_DIR)/benchmark-v4/bitstreams/$$base.bin" \
-			--parametros "volante" --csv "$(BUILD_DIR)/benchmark-v4/resultados.csv" >/dev/null; \
-	done; \
-	LC_ALL=C awk -F, 'NR > 1 { \
-		n++; \
-		bytes_totais += $$4 + 0; \
-		if ($$5 + 0 > max_bpp) max_bpp = $$5 + 0; \
-		if ($$4 * 8 <= $$2 * $$3) ok_b++; \
-		if ($$7 == "inf") { infs++; } else { soma_psnr += $$7 + 0; finitos++; } \
-	} END { \
-		printf "Referencia historica avaliada: %d imagens (%s)\n", n, "$(BENCH_DIR)"; \
-		printf "Dentro do limite de 1.0 bpp: %d/%d | bytes totais: %d | bpp maximo: %.6f\n", ok_b, n, bytes_totais, max_bpp; \
-		if (infs > 0) \
-			printf "PSNR medio: inf (%d sem erro; media auxiliar das %d finitas: %.6f dB)\n", infs, finitos, (finitos > 0 ? soma_psnr / finitos : 0); \
-		else \
-			printf "PSNR medio: %.6f dB\n", (n > 0 ? soma_psnr / n : 0); \
-		printf "CSV completo: %s\n", "$(BUILD_DIR)/benchmark-v4/resultados.csv"; \
-	}' "$(BUILD_DIR)/benchmark-v4/resultados.csv"
+	@python3 scripts/rodar_benchmark.py --imagens "$(BENCH_DIR)" \
+		--saida "$(BUILD_DIR)/benchmark-v4" --build-dir "$(BUILD_DIR)" \
+		--encoder ./encoder$(EXE) --decoder ./decoder$(EXE) --avaliador ./avaliador$(EXE) \
+		--parametros volante --historico-v4
 
-apresentacao: $(BUILD_DIR)/remover_comentarios$(EXE)
-	@set -e; \
-	rm -rf $(BUILD_DIR)/apresentacao; \
-	mkdir -p $(BUILD_DIR)/apresentacao/apps $(BUILD_DIR)/apresentacao/ferramentas $(BUILD_DIR)/apresentacao/tests; \
-	cp Makefile $(BUILD_DIR)/apresentacao/Makefile; \
-	cp -r tests/. $(BUILD_DIR)/apresentacao/tests/; \
-	./$(BUILD_DIR)/remover_comentarios$(EXE) ferramentas/remover_comentarios.c $(BUILD_DIR)/apresentacao/ferramentas/remover_comentarios.c; \
-	for f in apps/*.c include/*/*.h src/*/*.c; do \
-		[ -f "$$f" ] || continue; \
-		mkdir -p "$(BUILD_DIR)/apresentacao/$$(dirname "$$f")"; \
-		./$(BUILD_DIR)/remover_comentarios$(EXE) "$$f" "$(BUILD_DIR)/apresentacao/$$f"; \
-	done; \
-	echo "Copia de apresentacao gerada em $(BUILD_DIR)/apresentacao/"
+avaliar: benchmark
 
-validar-imagens: $(BUILD_DIR)/test_pgm $(BUILD_DIR)/test_maxval
+verify verificar: test benchmark
+	@python3 scripts/verificar_benchmark.py \
+		--csv-gerado "$(BUILD_DIR)/benchmark/resultados.csv" \
+		--csv-referencia resultados/categoria_b/resultados.csv \
+		--artefatos "$(BUILD_DIR)/benchmark" \
+		--manifesto resultados/categoria_b/artefatos.sha256
+
+apresentacao: $(BUILD_DIR)/ferramentas/remover_comentarios$(EXE)
+	@set -e; \
+	rm -rf "$(BUILD_DIR)/apresentacao"; \
+	mkdir -p "$(BUILD_DIR)/apresentacao/apps" "$(BUILD_DIR)/apresentacao/ferramentas" \
+		"$(BUILD_DIR)/apresentacao/include" "$(BUILD_DIR)/apresentacao/src" \
+		"$(BUILD_DIR)/apresentacao/tests" "$(BUILD_DIR)/apresentacao/scripts"; \
+	cp Makefile "$(BUILD_DIR)/apresentacao/Makefile"; \
+	cp -r tests/. "$(BUILD_DIR)/apresentacao/tests/"; \
+	cp -r scripts/. "$(BUILD_DIR)/apresentacao/scripts/"; \
+	./"$(BUILD_DIR)/ferramentas/remover_comentarios$(EXE)" ferramentas/remover_comentarios.c \
+		"$(BUILD_DIR)/apresentacao/ferramentas/remover_comentarios.c"; \
+	for arquivo in apps/*.c include/*/*.h src/*/*.c; do \
+		[ -f "$$arquivo" ] || continue; \
+		mkdir -p "$(BUILD_DIR)/apresentacao/$$(dirname "$$arquivo")"; \
+		./"$(BUILD_DIR)/ferramentas/remover_comentarios$(EXE)" "$$arquivo" \
+			"$(BUILD_DIR)/apresentacao/$$arquivo"; \
+	done; \
+	echo "[APRESENTAÇÃO] árvore gerada em $(BUILD_DIR)/apresentacao/"
+
+validar-imagens: $(BUILD_DIR)/tests/test_pgm$(EXE) $(BUILD_DIR)/tests/test_maxval$(EXE)
 	@if [ -z "$(strip $(IMAGENS_VALIDACAO))" ]; then \
-		echo "Nenhuma imagem PGM encontrada em dados/oficiais/ ou dados/exemplos/."; \
-		echo "Coloque as imagens localmente antes de executar 'make validar-imagens'."; \
-		exit 1; \
+		echo "Nenhuma imagem PGM encontrada em dados/oficiais/ ou dados/exemplos/."; exit 1; \
 	fi
-	./$(BUILD_DIR)/test_pgm $(IMAGENS_VALIDACAO)
-	./$(BUILD_DIR)/test_maxval $(IMAGENS_VALIDACAO)
+	"$(BUILD_DIR)/tests/test_pgm$(EXE)" $(IMAGENS_VALIDACAO)
+	"$(BUILD_DIR)/tests/test_maxval$(EXE)" $(IMAGENS_VALIDACAO)
 
-clean:
-	rm -rf $(BUILD_DIR)/demo $(BUILD_DIR)/demo-v4 $(BUILD_DIR)/benchmark $(BUILD_DIR)/benchmark-v4 \
-		$(BUILD_DIR)/apresentacao $(BUILD_DIR)/execucao.*
-	rm -f encoder decoder avaliador $(PROGRAMAS) $(OBJETOS_COMPILADOS) $(OBJETOS_TESTES) \
-		$(addsuffix .exe,$(OBJETOS_TESTES)) $(BUILD_DIR)/remover_comentarios$(EXE) \
-		$(BUILD_DIR)/maxval_tmp_* $(BUILD_DIR)/tmp_bitstream_io.bin \
-		$(BUILD_DIR)/pgm_fixture.tmp $(BUILD_DIR)/pgm_saida.tmp \
+validar-build-dir:
+	@raiz_build='$(abspath build)'; diretorio_build='$(abspath $(BUILD_DIR))'; \
+	case "$$diretorio_build" in \
+		"$$raiz_build"|"$$raiz_build"/*) ;; \
+		*) echo "Erro: limpar só aceita BUILD_DIR dentro de build/."; exit 2 ;; \
+	esac; \
+	case "$$diretorio_build" in \
+		"$$raiz_build"/reference-*|"$$raiz_build"/auditoria-*) \
+			echo "Erro: diretório de evidência preservado: $$diretorio_build"; exit 2 ;; \
+		*) ;; \
+	esac
+
+limpar clean: validar-build-dir
+	rm -rf "$(BUILD_DIR)/demo" "$(BUILD_DIR)/demo-v4" \
+		"$(BUILD_DIR)/benchmark" "$(BUILD_DIR)/benchmark-v4" \
+		"$(BUILD_DIR)/apresentacao" "$(BUILD_DIR)/san" "$(BUILD_DIR)/execucao."*
+	rm -rf "$(BUILD_DIR)/apps" "$(BUILD_DIR)/src" "$(BUILD_DIR)/tests" "$(BUILD_DIR)/ferramentas"
+	rm -f "$(BUILD_DIR)"/*.o "$(BUILD_DIR)"/*.d "$(BUILD_DIR)"/test_* \
+		"$(BUILD_DIR)"/remover_comentarios$(EXE) \
+		"$(BUILD_DIR)"/maxval_tmp_* "$(BUILD_DIR)"/tmp_bitstream_io.bin \
+		"$(BUILD_DIR)"/pgm_fixture.tmp "$(BUILD_DIR)"/pgm_saida.tmp \
 		"$(BUILD_DIR)/pgm professor entrada.pgm" "$(BUILD_DIR)/pgm professor saida.pgm" \
-		$(BUILD_DIR)/volante_test_* $(BUILD_DIR)/met_test_*
+		"$(BUILD_DIR)"/volante_test_* "$(BUILD_DIR)"/met_test_*
+	rm -f encoder decoder avaliador encoder.exe decoder.exe avaliador.exe
+
+-include $(DEPENDENCIAS)

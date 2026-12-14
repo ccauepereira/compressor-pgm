@@ -22,16 +22,14 @@ git clone --branch entrega/main37-validacao git@github.com:ccauepereira/compress
 cd compressor-pgm-entrega
 git rev-parse HEAD
 gcc --version
-make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'
-make test
-make run
-make benchmark
-cmp build/benchmark/resultados.csv resultados/categoria_b/resultados.csv
-(cd build/benchmark && sha256sum -c ../../resultados/categoria_b/artefatos.sha256)
+make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11' compilar
+make testar
+make executar IMAGEM=dados/oficiais/house.pgm
+make verificar
 python3 scripts/auditar_robustez.py --saida build/auditoria-robustez-bruno
 ```
 
-Dependências: GCC C11, Make, Python 3 padrão, `sha256sum`; o avaliador usa `libm` para `log10`. Os programas de compressão, descompressão e avaliação são C independentes. Entradas oficiais (37 PGM) e manifesto estão versionados. Não precisa de arquivos locais da Marcela. O diretório indicado ao harness deve ainda não existir; ele se recusa a substituir resultados.
+Dependências: GCC C11, GNU Make, Python 3 padrão; o avaliador usa `libm` para `log10`. O verificador de CSV/SHA-256 usa somente `hashlib` da biblioteca padrão, sem depender de `sha256sum`. Os programas de compressão, descompressão e avaliação são C independentes. Entradas oficiais (37 PGM) e manifestos estão versionados. Não precisa de arquivos locais da Marcela. O diretório indicado ao harness deve ainda não existir; ele se recusa a substituir resultados.
 
 ## Checkpoint estável medido
 
@@ -89,3 +87,13 @@ Não foi encontrado contraexemplo de segurança funcional na auditoria executada
 Próxima tarefa recomendada para Bruno: clonar esta branch e repetir a sequência acima. A Marcela pode prosseguir pelos cinco módulos restantes apenas até 10h45, fazendo commit isolado, testes pertinentes e CSV/74 hashes por módulo; após 10h45, consolidar/documentar, sem iniciar nova refatoração. Atualizar este arquivo a cada checkpoint.
 
 Condições para integração final na `main`: `12f6bae` já é fast-forward de `origin/main` no estado verificado; publicar somente após autorização explícita da Marcela, nova consulta das refs, confirmação de ancestralidade e push fast-forward sem force. Não publicar os commits de refatoração como parte da versão estável sem validação completa e autorização separada. Bruno deve reproduzir a branch e a equipe deve revisar as pendências humanas/laboratoriais. A branch de continuidade pode receber checkpoints validados; nenhuma refatoração pode ser publicada na `main` sem essas condições.
+
+## Sessão 15 — Refatoração do Makefile
+
+- Referência no início: `f30936a`; branch `entrega/main37-validacao`, worktree limpo e sincronizado, `origin/main` em `f10f9a8`. `trabalho-final` e `main` não foram alteradas.
+- O Makefile passou de 338 para 238 linhas. As regras individuais de compilação e listas manuais de cabeçalhos foram substituídas por uma regra padrão com `-MMD -MP`; os testes de dependências provaram a recompilação após uma alteração de cabeçalho em diretório temporário. Os loops repetidos de `benchmark`/`benchmark-v4` e os fluxos `run`/`demo`/`demo-v4` foram centralizados em dois scripts Python padrão. O alvo `verificar` e o script de verificação comparam CSV e SHA-256 sem alterar as referências.
+- Comandos curtos: `compilar`, `executar IMAGEM=...`, `testar`, `avaliar`, `verificar`, `limpar`, `ajuda`. Os nomes antigos, V4, alvos individuais `check-*`, `validar-imagens` e `apresentacao` foram mantidos. `V=1` mostra os comandos de compilação.
+- Validação: build limpo e incremental estritos; cabeçalho alterado em cópia isolada; oito suítes C (53.310 verificações), 24 testes Python; 37 imagens no benchmark, PSNR médio 36,647659 dB, 1.163.264 bytes, bpp máximo 1,000000; CSV idêntico e 74/74 hashes; `make verificar` passou; ASan/UBSan/LSan passaram nas suítes em cópia descartável; árvore de apresentação passou as 24 provas Python e as oito suítes C; a ferramenta de comentários foi executada em 34 fontes e produziu arquivos byte a byte iguais.
+- Testados os fluxos `executar IMAGEM=...`, `demo`, `demo-v4`, `avaliar`, `verificar`, `benchmark-v4`, `apresentacao`, `limpar` e `ajuda`. O modo V4 produz atualmente 31,124067 dB, 1.161.699 bytes e máximo 0,999985 bpp. Seu CSV/manifesto histórico diverge em 18/74 hashes. A receita do Makefile original `f30936a` gerou CSV byte a byte igual ao alvo refatorado; esta divergência já existia antes da mudança do Makefile e os arquivos históricos foram preservados. A causa histórica específica não foi investigada nesta sessão.
+- O material individual fica em `estudos_marcela/15_makefile.md` e é ignorado pelo Git. O documento explica alvos, dependências automáticas, variáveis, regras padrão, variáveis automáticas, flags, incremento, `.PHONY`, limpeza segura e perguntas para a defesa.
+- Limite: execução em Linux; Windows não foi testado nesta sessão. Os fontes C, formato binário e algoritmos não foram alterados.

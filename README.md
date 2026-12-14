@@ -65,22 +65,31 @@ Sem opções, `./encoder entrada.pgm saida.bin` executa a referência histórica
 ## 5. Comandos simples do Makefile
 
 ```sh
-make            # compila encoder, decoder e avaliador (com -O2)
-make run        # executa uma demonstração real (house.pgm) em nova pasta dentro de build/
-make test       # executa as 8 suítes de teste em C e todos os testes em Python
-make benchmark  # avalia todas as imagens de BENCH_DIR (padrão: dados/oficiais) com a configuração escolhida
-make clean      # remove executáveis e temporários em build/ (preserva dados/, resultados/ e saidas/)
-make help       # exibe a lista de comandos principais e auxiliares
+make compilar
+make executar IMAGEM=dados/oficiais/house.pgm
+make testar
+make avaliar
+make verificar
+make limpar
+make ajuda
 ```
+
+`compilar` gera os três programas independentes: `encoder`, `decoder` e `avaliador`. `executar` processa uma imagem com os três programas; o caminho padrão é `DEMO_IMG`, e `IMAGEM=...` permite escolher outra imagem. `testar` executa as oito suítes C e todos os testes Python. `avaliar` roda o benchmark completo de `BENCH_DIR` (padrão `dados/oficiais`).
+
+`verificar` executa testes, benchmark oficial, comparação byte a byte do CSV versionado e conferência de todos os 74 hashes SHA-256. Divergência ou excedente do orçamento encerra o comando com erro. `limpar` apaga somente executáveis e saídas conhecidas do build; preserva `dados/`, `resultados/`, documentação, estudos e evidências locais de auditoria.
+
+Os nomes antigos continuam disponíveis: `make`, `make run`, `make test`, `make benchmark`, `make clean` e `make help`; `make verify` também é alias de `make verificar`. Permanecem `make check` (testes C), `make demo`, `make benchmark-v4`, `make demo-v4`, `make validar-imagens` e `make apresentacao`. Os alvos `make check-bitstream`, `make check-pgm`, `make check-ambtc`, `make check-volante`, `make check-volante-lambda`, `make check-metricas`, `make check-maxval` e `make check-passarinho` executam uma suíte C específica. A referência V4 não recebe as flags da configuração atual.
+
+`make V=1 compilar` mostra as linhas de comando completas do compilador. `CFLAGS`, `LDFLAGS`, `LDLIBS`, `BUILD_DIR`, `ENCODER_FLAGS`, `BENCH_PARAM`, `BENCH_DIR`, `IMAGEM` e o nome histórico `DEMO_IMG` podem ser definidos na linha de comando. A regra genérica de objetos gera dependências de cabeçalhos com `-MMD -MP`, de modo que uma alteração em `.h` recompila os módulos que o incluem.
 
 Alvos auxiliares úteis:
 
 - `make apresentacao`: compila [ferramentas/remover_comentarios.c](ferramentas/remover_comentarios.c) e gera uma cópia dos fontes sem comentários no corpo (preservando o cabeçalho de identificação) em `build/apresentacao/`.
-- `make demo`: executa a configuração escolhida em `build/demo/` (aceita `DEMO_IMG=caminho/imagem.pgm`).
+- `make demo`: executa a configuração escolhida em `build/demo/` (aceita `IMAGEM=...` ou `DEMO_IMG=...`).
 - `make benchmark-v4` e `make demo-v4`: executam a referência histórica anterior (encoder sem flags adicionais) em `build/benchmark-v4/` e `build/demo-v4/`.
 - `make validar-imagens`: valida leitura PGM e preservação de `maxval` nas imagens em `dados/`.
 
-`make run` cria sempre um diretório temporário novo (`build/execucao.XXXXXX`), imprime os arquivos gerados e as métricas (`Bytes`, `MSE`, `PSNR` e `bpp`) e nunca sobrescreve resultados anteriores.
+`make executar` cria sempre um diretório temporário novo (`build/execucao.XXXXXX`), imprime os caminhos dos artefatos e as métricas (`Bytes`, `MSE`, `PSNR` e `bpp`) e não sobrescreve resultados anteriores.
 
 ## 6. Fluxograma geral
 
@@ -206,10 +215,12 @@ Práticas de Engenharia de Software aplicadas diretamente no código:
 
 ```sh
 make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'
-make test
-make run
-make benchmark
+make testar
+make executar IMAGEM=dados/oficiais/house.pgm
+make verificar
 ```
+
+`make verificar` é o caminho único para repetir as suítes, o benchmark oficial, a comparação byte a byte do CSV e os 74 hashes. `make avaliar` executa somente o benchmark quando não for necessária a verificação integral.
 
 Para conferir também o manifesto SHA-256 dos 74 artefatos gerados (37 `.bin` + 37 `.pgm`):
 
@@ -270,6 +281,8 @@ Conforme exigido pelo enunciado do trabalho final (§5):
 ### Registro individual de Marcela
 
 Nos registros das sessões, Marcela usou o **ChatGPT** como tutor técnico, para formular hipóteses, pedir revisão crítica e elaborar prompts de investigação; e o **Codex** para implementação experimental, execução de experimentos e testes, auditoria e refatoração. Os registros disponíveis não identificam modelo ou versão do Codex/ChatGPT; nenhuma versão é presumida.
+
+Na Sessão 15, Marcela também simplificou o Makefile e validou a infraestrutura de compilação: regra genérica de objetos com dependências automáticas de cabeçalhos, aliases em português, saídas concisas com modo verboso opcional, benchmark/verificação compartilhados e limpeza restrita a artefatos conhecidos. A validação cobriu build incremental, mudança de cabeçalho em cópia isolada, testes C/Python, sanitizadores, benchmark oficial, CSV e hashes.
 
 As contribuições de pesquisa registradas incluem: M01, viabilidade da seleção por lambda e regressões da heurística; M2, bancada e oráculo exato, auditoria adversarial da dominância de Pareto e campanha determinística; S1, simplificação experimental do seletor; sessões AMBTC, avaliação de bases residuais, tons/mapas/limiares, inconsistência metodológica S10/S11 e hipóteses para 40 dB. Os arquivos e resultados permanecem na branch experimental [`trabalho-final`](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final): [M01/M2/S1](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final/experimentos/marcela_volante_b), [relatório cumulativo AMBTC](https://github.com/ccauepereira/compressor-pgm/blob/trabalho-final/experimentos/ambtc_continuidade.md), [S09–S12 AMBTC](https://github.com/ccauepereira/compressor-pgm/tree/trabalho-final/experimentos/ambtc_s09) e [Operação 40 dB](https://github.com/ccauepereira/compressor-pgm/blob/trabalho-final/experimentos/ambtc_s12_operacao_40db/RELATORIO_OPERACAO_40DB.md), separados da versão de entrega.
 
