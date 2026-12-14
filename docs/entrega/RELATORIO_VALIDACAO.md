@@ -2,6 +2,14 @@
 
 Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-validacao`. Resultado limitado aos procedimentos abaixo; não declara conformidade integral enquanto houver testes humanos/laboratoriais pendentes.
 
+## Atualização de estado — 14/12/2026, tarde
+
+- A `main` avançou por fast-forward até `d760878319dba22bf167a4f4790351aaa2d1a883`, o mesmo commit da branch `entrega/main37-validacao`, sem merge e sem force push. As menções a `origin/main` em `f10f9a8` e a "publicação aguardando autorização" neste arquivo descrevem o momento em que ele foi escrito.
+- Depois de `d760878`, Bruno subiu na `main` só documentação: `README.md` reorganizado, `docs/estudo/notebook_estudos.ipynb` corrigido e `docs/entrega/RELATORIO_FINAL.md`, `REVISAO_NOTEBOOK.md`, `DECLARACAO_IA_PENDENCIAS.md` e `evidencias/`. Código, `Makefile`, scripts, testes, `dados/` e `resultados/` continuam idênticos ao checkpoint `acb3c1b`.
+- Verificação no commit `5b51517e450bd0ffd1bbde9e23f1def7bf6e6238` da `main` (Ubuntu/WSL2, GCC 15.2.0, `-Werror`): `make verificar` passou com 53.310 verificações C, 24 testes Python, 37/37 imagens até 1 bpp, 1.163.264 bytes, PSNR médio 36,647659 dB, CSV idêntico e 74/74 hashes. `make apresentacao` gerou a cópia, que compilou e passou nos testes.
+- A `trabalho-final` não foi alterada (último commit em 13/12).
+- Pendências humanas e de laboratório continuam as mesmas listadas abaixo. Novidades: tempo local máximo de 10,8 s por imagem (não substitui o laboratório) e notebook corrigido em 6 células; a visualização no Jupyter ainda não foi registrada.
+
 ## Referência e isolamento
 
 - Bundle `~/Downloads/main37.bundle`: verificado; `f10f9a8cfb75fe45e3b2992b0f8cbf6a8f9e7e66` (`origin/main`) é ancestral de `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; a referência do bundle foi integrada por fast-forward em worktree isolado. `12f6bae` também é ancestral da branch de continuidade.
@@ -125,4 +133,4 @@ Nenhuma pendência foi removida. Não é possível afirmar conformidade integral
 2. Bruno executa tempo por imagem no laboratório, em particular 1024×1024, e reporta condições de máquina.
 3. A equipe/professor resolve as pendências de PGM, notebook, declaração IA e placeholders.
 4. Só então planejar refatoração incremental e medir hashes/CSV de regressão depois de cada módulo.
-5. Publicação na `main` só depois de revisão e autorização explícita da Marcela.
+5. Publicação na `main` só depois de revisão e autorização explícita da Marcela. (Atualização: a `main` avançou por fast-forward até `d760878`.)

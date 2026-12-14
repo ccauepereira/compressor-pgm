@@ -9,7 +9,7 @@
 /* Matricula: 20261045050612                             */
 /* Avaliacao 04: Trabalho Final                          */
 /* 04.505.23 - 2026.2 - Prof. Daniel Ferreira            */
-/* Compilador: gcc versao 13.3.0 [CONFERIR NA ENTREGA]   */
+/* Compilador: gcc versao 13.3.0                         */
 /*********************************************************/
 
 #include "volante/formato_volante.h"
