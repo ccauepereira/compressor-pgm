@@ -22,6 +22,7 @@
 
 #define METRICAS_BUFFER_LEITURA 4096U
 #define METRICAS_MAX_LINHA_CSV 1024U
+#define METRICAS_CSV_QUANTIDADE_CAMPOS 8U
 
 static MetricasErro validar_maxval_compativel(const struct pgm *original,
                                               const struct pgm *reconstruida) {
@@ -57,10 +58,10 @@ MetricasErro metricas_calcular(const struct pgm *original,
                                ResultadoMetricas *resultado_saida) {
     uint64_t total_pixels = 0U;
     uint64_t sse = 0U;
-    size_t quantidade;
-    size_t i;
-    MetricasErro erro_maxval;
-    ResultadoMetricas res;
+    size_t quantidade_pixels;
+    size_t indice_pixel;
+    MetricasErro erro_validacao_maxval;
+    ResultadoMetricas resultado_parcial;
 
     if (original == NULL || reconstruida == NULL || resultado_saida == NULL ||
         original->pData == NULL || reconstruida->pData == NULL) {
@@ -75,9 +76,9 @@ MetricasErro metricas_calcular(const struct pgm *original,
         return METRICAS_ERR_OVERFLOW;
     }
 
-    erro_maxval = validar_maxval_compativel(original, reconstruida);
-    if (erro_maxval != METRICAS_OK) {
-        return erro_maxval;
+    erro_validacao_maxval = validar_maxval_compativel(original, reconstruida);
+    if (erro_validacao_maxval != METRICAS_OK) {
+        return erro_validacao_maxval;
     }
 
     if (bytes_bitstream == 0U) {
@@ -87,39 +88,42 @@ MetricasErro metricas_calcular(const struct pgm *original,
         return METRICAS_ERR_OVERFLOW;
     }
 
-    quantidade = (size_t)original->c * (size_t)original->r;
-    for (i = 0U; i < quantidade; i++) {
-        if (original->pData[i] > original->mv ||
-            reconstruida->pData[i] > reconstruida->mv) {
+    quantidade_pixels = (size_t)original->c * (size_t)original->r;
+    for (indice_pixel = 0U; indice_pixel < quantidade_pixels; indice_pixel++) {
+        if (original->pData[indice_pixel] > original->mv ||
+            reconstruida->pData[indice_pixel] > reconstruida->mv) {
             return METRICAS_ERR_AMOSTRA;
         }
 
-        int64_t diferenca = (int64_t)original->pData[i] - (int64_t)reconstruida->pData[i];
-        uint64_t erro_quad = (uint64_t)(diferenca * diferenca);
+        int64_t diferenca = (int64_t)original->pData[indice_pixel] -
+                            (int64_t)reconstruida->pData[indice_pixel];
+        uint64_t erro_quadratico = (uint64_t)(diferenca * diferenca);
 
-        if (sse > UINT64_MAX - erro_quad) {
+        if (sse > UINT64_MAX - erro_quadratico) {
             return METRICAS_ERR_OVERFLOW;
         }
-        sse += erro_quad;
+        sse += erro_quadratico;
     }
 
-    res.largura = (size_t)original->c;
-    res.altura = (size_t)original->r;
-    res.total_pixels = total_pixels;
-    res.bytes_bitstream = bytes_bitstream;
-    res.sse = sse;
-    res.mse = (double)sse / (double)total_pixels;
-    res.bpp = (double)(bytes_bitstream * 8U) / (double)total_pixels;
+    resultado_parcial.largura = (size_t)original->c;
+    resultado_parcial.altura = (size_t)original->r;
+    resultado_parcial.total_pixels = total_pixels;
+    resultado_parcial.bytes_bitstream = bytes_bitstream;
+    resultado_parcial.sse = sse;
+    resultado_parcial.mse = (double)sse / (double)total_pixels;
+    resultado_parcial.bpp = (double)(bytes_bitstream * 8U) / (double)total_pixels;
 
     if (sse == 0U) {
-        res.psnr_infinito = true;
-        res.psnr = 0.0;
+        resultado_parcial.psnr_infinito = true;
+        resultado_parcial.psnr = 0.0;
     } else {
-        res.psnr_infinito = false;
-        res.psnr = 10.0 * log10((METRICAS_PICO_PSNR * METRICAS_PICO_PSNR) / res.mse);
+        resultado_parcial.psnr_infinito = false;
+        resultado_parcial.psnr =
+            10.0 * log10((METRICAS_PICO_PSNR * METRICAS_PICO_PSNR) /
+                         resultado_parcial.mse);
     }
 
-    *resultado_saida = res;
+    *resultado_saida = resultado_parcial;
     return METRICAS_OK;
 }
 
@@ -143,25 +147,27 @@ MetricasErro metricas_medir_tamanho_arquivo(const char *caminho,
     }
 
     for (;;) {
-        size_t lidos = fread(buffer, 1U, sizeof(buffer), arquivo);
+        size_t bytes_lidos = fread(buffer, 1U, sizeof(buffer), arquivo);
         if (total == 0U) {
-            const size_t tam = sizeof(METRICAS_CSV_CABECALHO) - 1U;
-            if (lidos > tam &&
-                memcmp(buffer, METRICAS_CSV_CABECALHO, tam) == 0 &&
-                (buffer[tam] == '\n' ||
-                 (lidos > tam + 1U && buffer[tam] == '\r' && buffer[tam + 1U] == '\n'))) {
+            const size_t tamanho_cabecalho_csv = sizeof(METRICAS_CSV_CABECALHO) - 1U;
+            if (bytes_lidos > tamanho_cabecalho_csv &&
+                memcmp(buffer, METRICAS_CSV_CABECALHO, tamanho_cabecalho_csv) == 0 &&
+                (buffer[tamanho_cabecalho_csv] == '\n' ||
+                 (bytes_lidos > tamanho_cabecalho_csv + 1U &&
+                  buffer[tamanho_cabecalho_csv] == '\r' &&
+                  buffer[tamanho_cabecalho_csv + 1U] == '\n'))) {
                 erro = METRICAS_ERR_BINARIO_CSV;
                 break;
             }
         }
-        if (lidos > 0U) {
-            if (total > UINT64_MAX - (uint64_t)lidos) {
+        if (bytes_lidos > 0U) {
+            if (total > UINT64_MAX - (uint64_t)bytes_lidos) {
                 erro = METRICAS_ERR_OVERFLOW;
                 break;
             }
-            total += (uint64_t)lidos;
+            total += (uint64_t)bytes_lidos;
         }
-        if (lidos < sizeof(buffer)) {
+        if (bytes_lidos < sizeof(buffer)) {
             if (ferror(arquivo) != 0) {
                 erro = METRICAS_ERR_IO;
             }
@@ -282,57 +288,58 @@ MetricasErro metricas_formatar_linha_csv(const char *nome_imagem,
 }
 
 static MetricasErro validar_cabecalho_csv(FILE *arquivo) {
-    const char *esperado = METRICAS_CSV_CABECALHO;
-    size_t pos = 0U;
-    int c = fgetc(arquivo);
+    const char *cabecalho_esperado = METRICAS_CSV_CABECALHO;
+    size_t indice_caractere = 0U;
+    int caractere_lido = fgetc(arquivo);
 
-    if (c == EOF) {
+    if (caractere_lido == EOF) {
         return ferror(arquivo) != 0 ? METRICAS_ERR_IO : METRICAS_ERR_CSV_VAZIO;
     }
-    while (c != EOF && c != '\r' && c != '\n') {
-        if (esperado[pos] == '\0' || c != (unsigned char)esperado[pos]) {
+    while (caractere_lido != EOF && caractere_lido != '\r' && caractere_lido != '\n') {
+        if (cabecalho_esperado[indice_caractere] == '\0' ||
+            caractere_lido != (unsigned char)cabecalho_esperado[indice_caractere]) {
             return METRICAS_ERR_CSV_CABECALHO;
         }
-        pos++;
-        c = fgetc(arquivo);
+        indice_caractere++;
+        caractere_lido = fgetc(arquivo);
     }
-    if (c == '\r') {
-        c = fgetc(arquivo);
+    if (caractere_lido == '\r') {
+        caractere_lido = fgetc(arquivo);
     }
     if (ferror(arquivo) != 0) {
         return METRICAS_ERR_IO;
     }
-    if (esperado[pos] != '\0') {
+    if (cabecalho_esperado[indice_caractere] != '\0') {
         return METRICAS_ERR_CSV_CABECALHO;
     }
-    return c == '\n' ? METRICAS_OK : METRICAS_ERR_CSV_INCOMPLETO;
+    return caractere_lido == '\n' ? METRICAS_OK : METRICAS_ERR_CSV_INCOMPLETO;
 }
 
 static MetricasErro validar_registros_csv(FILE *arquivo) {
-    unsigned int colunas = 1U;
+    unsigned int quantidade_colunas = 1U;
     bool campo_preenchido = false;
-    int c;
+    int caractere_lido;
 
-    while ((c = fgetc(arquivo)) != EOF) {
-        if (c == '\r') {
-            c = fgetc(arquivo);
-            if (c != '\n') {
+    while ((caractere_lido = fgetc(arquivo)) != EOF) {
+        if (caractere_lido == '\r') {
+            caractere_lido = fgetc(arquivo);
+            if (caractere_lido != '\n') {
                 return ferror(arquivo) != 0 ? METRICAS_ERR_IO : METRICAS_ERR_CSV_INCOMPLETO;
             }
         }
-        if (c == '\n') {
-            if (colunas != 8U || !campo_preenchido) {
+        if (caractere_lido == '\n') {
+            if (quantidade_colunas != METRICAS_CSV_QUANTIDADE_CAMPOS || !campo_preenchido) {
                 return METRICAS_ERR_CSV_INCOMPLETO;
             }
-            colunas = 1U;
+            quantidade_colunas = 1U;
             campo_preenchido = false;
-        } else if (c == ',') {
-            if (colunas == 8U || !campo_preenchido) {
+        } else if (caractere_lido == ',') {
+            if (quantidade_colunas == METRICAS_CSV_QUANTIDADE_CAMPOS || !campo_preenchido) {
                 return METRICAS_ERR_CSV_INCOMPLETO;
             }
-            colunas++;
+            quantidade_colunas++;
             campo_preenchido = false;
-        } else if (c == 0 || c == '"') {
+        } else if (caractere_lido == 0 || caractere_lido == '"') {
             return METRICAS_ERR_CSV_INCOMPLETO;
         } else {
             campo_preenchido = true;
@@ -341,7 +348,9 @@ static MetricasErro validar_registros_csv(FILE *arquivo) {
     if (ferror(arquivo) != 0) {
         return METRICAS_ERR_IO;
     }
-    return colunas == 1U && !campo_preenchido ? METRICAS_OK : METRICAS_ERR_CSV_INCOMPLETO;
+    return quantidade_colunas == 1U && !campo_preenchido
+               ? METRICAS_OK
+               : METRICAS_ERR_CSV_INCOMPLETO;
 }
 
 static MetricasErro escrever_texto_completo(FILE *arquivo, const char *texto) {
@@ -388,9 +397,9 @@ MetricasErro metricas_anexar_csv(const char *caminho_csv,
     }
 
     if (erro == METRICAS_OK) {
-        size_t tamanho = strlen(linha);
-        linha[tamanho] = '\n';
-        if (fwrite(linha, 1U, tamanho + 1U, arquivo) != tamanho + 1U ||
+        size_t tamanho_linha = strlen(linha);
+        linha[tamanho_linha] = '\n';
+        if (fwrite(linha, 1U, tamanho_linha + 1U, arquivo) != tamanho_linha + 1U ||
             fflush(arquivo) == EOF) {
             erro = METRICAS_ERR_IO;
         }
