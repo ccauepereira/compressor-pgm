@@ -13,7 +13,7 @@ Data: 14/12/2026. Worktree: `../compressor-pgm-entrega`, branch `entrega/main37-
 ## Rodadas de benchmark e relação com a referência
 
 1. **Baseline exato:** worktree detached no commit `12f6bae3cf467e774f812b83ced8f24d69cf4dac`; build estrito, `make test` (53.310 verificações C e 24 testes Python), `make benchmark`, `cmp` do CSV e verificação integral do manifesto: 74/74 hashes aprovados. Resultado: média `36,647659 dB`, bytes `1.163.264`, bpp máximo `1,000000`, 0/37 acima do teto.
-2. **Após refatorações:** branch de continuidade até `dd2404b`; build e testes estritos (53.310 verificações C e 24 testes Python), benchmark completo, CSV idêntico e 74/74 hashes aprovados. ASan/UBSan com leak detection passaram após a limpeza de comentários. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
+2. **Após refatorações:** branch de continuidade até `dd2404b`; build e testes estritos (53.310 verificações C e 24 testes Python), benchmark completo, CSV idêntico e 74/74 hashes aprovados. Uma rodada final isolada ASan/UBSan sobre todos os módulos, com LeakSanitizer ativo, também passou nas suítes sem relatório. Os resultados medidos coincidem com o baseline nas 37 entradas; isso não torna os fontes textualmente iguais nem prova equivalência para todas as entradas.
 3. **Execução interrompida:** uma repetição redundante de `make benchmark` foi cancelada após 24 bitstreams; não foi considerada benchmark completo e não embasa métricas, CSV ou hashes.
 
 Até `dd2404b`, oito módulos C foram refatorados: `src/ambtc/ambtc.c`, `src/volante/interpolacao_mapa.c`, `src/avaliacao/metricas.c`, `src/imagem/pgm.c`, `src/formato/bitstream.c`, `src/volante/predicao.c`, `src/volante/residual.c` e `src/volante/misto.c`. Os diffs revisados tratam de nomes locais e constantes descritivas (incluindo a substituição dos literais `7`/`49` por constantes derivadas na interpolação); nenhuma alteração foi intencionalmente feita à sintaxe binária, CLI, lógica matemática ou critérios de desempate. A comparação de saída cobre a suíte e as 37 imagens oficiais.
@@ -22,7 +22,7 @@ Até `dd2404b`, oito módulos C foram refatorados: `src/ambtc/ambtc.c`, `src/vol
 | --- | --- | --- | --- |
 | Build estrito C11 | `make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'` | compilou encoder, decoder, avaliador e testes sem avisos | Aprovado |
 | Suítes C e Python | `make test` | 8 suítes C, 53.310 verificações; 24 testes Python | Aprovado |
-| ASan/UBSan | build isolado com `-fsanitize=address,undefined`, `halt_on_error=1`, leak detection ativa | suítes acima passaram sem relatório de ASan/UBSan/LSan | Aprovado para estes testes |
+| ASan/UBSan final | `BUILD_DIR=build/san`, `-fsanitize=address,undefined`, `ASAN_OPTIONS=detect_leaks=1:halt_on_error=1`, `UBSAN_OPTIONS=halt_on_error=1` | suíte inteira no build isolado; sem relatório de ASan, UBSan ou LSan | Aprovado para estes testes |
 | Independência dos programas | Makefile liga `encoder`, `decoder`, `avaliador` separadamente; benchmark executa os três via arquivos | fluxo completo reproduzido | Aprovado |
 | Corpus oficial | `dados/oficiais/` | 37 PGM | Aprovado |
 | Benchmark e CSV | `make benchmark`; `cmp` do CSV | CSV reproduzido byte a byte; 37 linhas | Aprovado |
