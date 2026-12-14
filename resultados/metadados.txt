@@ -1,10 +1,17 @@
-data=2026-12-13T01:48:00-03:00
-branch=main (reorganizado em trabalho-final)
+data=2026-12-13T23:55:00-03:00
+branch=main
+configuracao=mapa compacto de dois tons com residuo opcional no VOLANTE (assinatura 0xAC, subversao 0)
 compilador=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
-flags=-Wall -Wextra -pedantic -std=c11 (0 avisos)
-build=make
-imagens=39 (dados/oficiais), SHA-256 39/39 conferidos
-categoria_b=./encoder IMG BIN
-categoria_b_resumo=39/39 <= 1.0 bpp | bytes_totais=1202812 | bpp_max=1.000000 | psnr_medio_exato=31.896791506 dB (31.896792 dB) | psnr_medio_csv_6casas=31.896791 dB | 78/78 artefatos (39 .bin + 39 .pgm) SHA-256 identicos a referencia validada
-depois=./decoder BIN PGM e ./avaliador IMG PGM BIN --parametros volante --csv resultados.csv
-manifesto=resultados/categoria_b/artefatos_v1_m01.sha256 (39 .bin + 39 .pgm)
+flags=-Wall -Wextra -Werror -pedantic -O2 -std=c11 (0 avisos)
+build=make CFLAGS='-Wall -Wextra -Werror -pedantic -O2 -std=c11'
+imagens=39 (dados/oficiais)
+comando_encoder=./encoder IMG BIN --preditivo=95 --residuo-ajustado --omitir-flag-final --mapa-ambtc=ambos
+comando_decoder=./decoder BIN PGM
+comando_avaliador=./avaliador IMG PGM BIN --parametros ambtc_mapa_D --csv resultados.csv
+categoria_b_resumo=39/39 <= 1.0 bpp | bytes_totais=1188226 | bpp_max=1.000000 | psnr_medio=inf (2 exatas: gray21.512.pgm e ruler.512.pgm com SSE=0; media auxiliar das 37 finitas: 36.647659 dB)
+csv=resultados/categoria_b/resultados.csv
+manifesto=resultados/categoria_b/artefatos.sha256 (78 entradas: 39 bitstreams/*.bin + 39 reconstruidas/*.pgm; 78/78 conferidos contra ../sensor-data-artefatos-entrega/artefatos.sha256)
+artefatos_externos=../sensor-data-artefatos-entrega/ (fora do Git; regeneraveis por make benchmark ou python3 scripts/avaliar_volante.py)
+referencia_historica_csv=resultados/categoria_b/resultados_v4_historico.csv (encoder sem flags adicionais; 39/39 <= 1.0 bpp; 1202812 bytes; media 39 imagens 31.896791 dB; media auxiliar das mesmas 37 finitas 31.123974 dB)
+referencia_historica_manifesto=resultados/categoria_b/artefatos_v4_historico.sha256
+pendencia_tempo=medicao do limite de 60 s por imagem no computador do laboratorio continua pendente
